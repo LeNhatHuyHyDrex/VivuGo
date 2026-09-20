@@ -1,0 +1,13 @@
+node_modules
+*.min.js
+package-lock.json
+next
+**/.next
+.workbuddy-ai
+dist
+build
+.env*
+dart_define*
+firebase_cauhinh
+coverage
+.nyc_output

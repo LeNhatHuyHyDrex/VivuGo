@@ -1,0 +1,170 @@
+# =============================================================================
+# VivuGo — .gitignore
+# =============================================================================
+# Mục tiêu số 1: KHÔNG BAO GIỜ commit secret.
+# Xem docs/ENVIRONMENT_STRATEGY.md để biết nguồn secret và cách nạp.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# SECRET SOURCES — bắt buộc ignore
+# -----------------------------------------------------------------------------
+# Nguồn secret local của dự án. Chứa API key thật của Google Places, Weather,
+# Resend, payOS, Supabase, Cloudinary.
+/cau hinh.txt
+/cau hinh*.txt
+
+# Firebase Admin service-account credentials.
+/firebase_cauhinh/
+**/firebase_cauhinh/
+*firebase-adminsdk*.json
+**/*firebase-adminsdk*.json
+serviceAccount*.json
+**/serviceAccount*.json
+google-services.json
+**/google-services.json
+GoogleService-Info.plist
+**/GoogleService-Info.plist
+
+# Mọi file .env trừ file mẫu
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Android signing
+*.jks
+*.keystore
+key.properties
+**/key.properties
+android/app/upload-keystore.jks
+
+# iOS signing
+*.p12
+*.mobileprovision
+*.cer
+
+# SSH / deploy
+*.pem
+id_rsa*
+id_ed25519*
+.ssh/
+
+# Backup của file cấu hình MCP / công cụ
+*.bak
+*.bak-*
+*.orig
+
+# -----------------------------------------------------------------------------
+# Node / Next.js
+# -----------------------------------------------------------------------------
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+.pnpm-store/
+.yarn/
+next-env.d.ts
+.turbo/
+.vercel/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# NestJS
+backend/dist/
+backend/coverage/
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# -----------------------------------------------------------------------------
+# Flutter / Dart
+# -----------------------------------------------------------------------------
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+**/build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.metadata
+mobile/android/local.properties
+mobile/android/app/debug/
+mobile/android/app/profile/
+mobile/android/app/release/
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+mobile/ios/Flutter/Flutter.framework
+mobile/ios/Flutter/Flutter.podspec
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/flutter_export_environment.sh
+
+# Flutter: không commit secret runtime
+mobile/assets/env/
+mobile/env.json
+mobile/dart_define*.json
+mobile/.env
+mobile/.env.*
+
+# -----------------------------------------------------------------------------
+# Python (scripts, tooling)
+# -----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# -----------------------------------------------------------------------------
+# Database / Prisma
+# -----------------------------------------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+backend/prisma/*.db
+backend/prisma/migrations/dev.db*
+pgdata/
+*.dump
+*.sql.gz
+
+# -----------------------------------------------------------------------------
+# IDE / OS
+# -----------------------------------------------------------------------------
+.vscode/*
+!.vscode/settings.json.example
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+logs/
+npm-debug.log*
+yarn-error.log*
+
+# -----------------------------------------------------------------------------
+# WorkBuddy / agent runtime
+# -----------------------------------------------------------------------------
+# Giữ .workbuddy-ai/memory và skills; chỉ bỏ cache sinh ra khi chạy.
+.workbuddy-ai/tmp/
+.workbuddy-ai/cache/
+.workbuddy-ai/**/__pycache__/
+
+# -----------------------------------------------------------------------------
+# Tài liệu nội bộ không phát hành
+# -----------------------------------------------------------------------------
+docs/private/
+docs/figma-assets/
+docs/evidence-samples/
+
+# Local WorkBuddy project data and accidental Windows device-name entry.
+.workbuddy-ai/
+/NUL

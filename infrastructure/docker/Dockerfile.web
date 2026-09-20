@@ -1,0 +1,34 @@
+# VivuGo Next.js app — root workspace build (the repository has one lockfile).
+FROM node:22.15-alpine AS builder
+WORKDIR /app
+ARG APP_DIR=web
+
+COPY package.json package-lock.json ./
+COPY backend/package.json backend/package.json
+COPY web/package.json web/package.json
+COPY admin/package.json admin/package.json
+COPY partner/package.json partner/package.json
+RUN npm ci
+
+COPY . .
+RUN npm --workspace ${APP_DIR} run build
+
+FROM node:22.15-alpine AS runner
+WORKDIR /app
+ARG APP_DIR=web
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN addgroup --system --gid 1001 vivugo && \
+    adduser --system --uid 1001 vivugo
+
+COPY --from=builder /app/${APP_DIR}/public ./public
+COPY --from=builder --chown=vivugo:vivugo /app/${APP_DIR}/.next/standalone ./
+COPY --from=builder --chown=vivugo:vivugo /app/${APP_DIR}/.next/static ./.next/static
+
+USER vivugo
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD wget --no-verbose --tries=1 --spider http://localhost:${PORT:-3000} || exit 1
+
+CMD ["node", "server.js"]

@@ -1,0 +1,45 @@
+{
+  "name": "vivugo-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VivuGo — AI-powered travel platform (monorepo)",
+  "workspaces": [
+    "web",
+    "admin",
+    "partner",
+    "backend"
+  ],
+  "scripts": {
+    "backend:dev": "cd backend && npm run start:dev",
+    "backend:build": "cd backend && npm run build",
+    "backend:test": "cd backend && npm run test",
+    "web:dev": "cd web && npm run dev",
+    "web:build": "cd web && npm run build",
+    "admin:dev": "cd admin && npm run dev",
+    "admin:build": "cd admin && npm run build",
+    "partner:dev": "cd partner && npm run dev",
+    "partner:build": "cd partner && npm run build",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "format:check": "prettier --check .github/workflows/ci.yml infrastructure/DEPLOYMENT_RUNBOOK.md infrastructure/docker/docker-compose.yml eslint.config.mjs scripts/ai-smoke-test.mjs backend/prisma/seed.mjs",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "test:e2e": "echo 'e2e not configured yet'",
+    "security:audit": "npm audit --audit-level=high",
+    "security:secrets": "gitleaks detect --no-git --source .",
+    "db:migrate": "cd backend && npx prisma migrate dev",
+    "db:seed": "cd backend && npx prisma db seed",
+    "db:reset": "cd backend && npx prisma migrate reset",
+    "db:studio": "cd backend && npx prisma studio",
+    "clean": "rm -rf node_modules */node_modules */dist */.next"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=22.15.0 <23",
+    "npm": ">=10.9.0"
+  }
+}

@@ -1,0 +1,53 @@
+import { CatalogService } from './catalog.service';
+
+describe('CatalogService', () => {
+  const service = new CatalogService();
+
+  it('returns deterministic ranking with catalog trust metadata', () => {
+    const response = service.list({ city: 'Đà Nẵng' });
+
+    expect(response.data).toHaveLength(3);
+    expect(response.data[0].ranking.score).toBeGreaterThanOrEqual(response.data[1].ranking.score);
+    expect(response.data[0].provenance.ownership).toBe('EXTERNAL_DISCOVERY');
+    expect(response.data[0].cta.canBook).toBe(false);
+  });
+
+  it('filters only truly bookable accommodation inventory', () => {
+    const response = service.list({ bookableOnly: true });
+
+    expect(response.data).toHaveLength(1);
+    expect(response.data[0]).toEqual(expect.objectContaining({
+      type: 'ACCOMMODATION',
+      bookability: 'VIVUGO_BOOKABLE',
+    }));
+    expect(response.data[0].cta).toEqual(expect.objectContaining({
+      canBook: true,
+      primaryAction: 'BOOK',
+    }));
+  });
+
+  it('never enables booking for stale or unavailable data', () => {
+    const stale = service.getBySlug('nha-hang-bien-xanh');
+
+    expect(stale?.provenance.source.freshness).toBe('STALE');
+    expect(stale?.cta.canBook).toBe(false);
+    expect(stale?.cta.primaryAction).toBe('UNAVAILABLE');
+  });
+
+  it('returns undefined for unknown slug', () => {
+    expect(service.getBySlug('does-not-exist')).toBeUndefined();
+  });
+
+  it('calculates safe CTA from all truth signals', () => {
+    expect(CatalogService.ctaFor('VIVUGO_BOOKABLE', 'FRESH', 'VERIFIED')).toEqual({
+      canViewDetails: true,
+      canBook: true,
+      primaryAction: 'BOOK',
+    });
+    expect(CatalogService.ctaFor('VIVUGO_BOOKABLE', 'STALE', 'VERIFIED')).toEqual(expect.objectContaining({
+      canBook: false,
+      primaryAction: 'UNAVAILABLE',
+      reason: 'STALE',
+    }));
+  });
+});

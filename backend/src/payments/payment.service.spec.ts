@@ -1,0 +1,16 @@
+import { ConfigService } from '@nestjs/config';
+import { PaymentService } from './payment.service';
+import { BookingService } from '../booking/booking.service';
+import { createHmac } from 'node:crypto';
+
+describe('PaymentService', () => {
+  let payments: PaymentService;
+  let bookings: BookingService;
+  const input = { userId: 'user-a', accommodationId: 'accommodation-demo-001', roomTypeId: 'room-demo-garden', checkIn: '2099-10-01', checkOut: '2099-10-03', adults: 2, children: 0, roomsCount: 1, guestName: 'A', guestEmail: 'a@example.com' };
+  beforeEach(() => { bookings = new BookingService(); payments = new PaymentService({ get: (key: string) => key === 'PAYOS_CHECKSUM_KEY' ? 'secret' : 'mock' } as ConfigService, bookings); });
+
+  it('creates a mock QR payment idempotently for the same pending booking', () => { const booking = bookings.create(input, 'booking-key').booking; const first = payments.create({ bookingId: booking.id, userId: 'user-a', provider: 'MOCK' }, 'payment-key'); const second = payments.create({ bookingId: booking.id, userId: 'user-a', provider: 'MOCK' }, 'payment-key'); expect(first.id).toBe(second.id); expect(first.qrPayload).toContain(booking.bookingCode); });
+  it('allows simulate success only in mock environment and marks booking paid', () => { const booking = bookings.create(input, 'booking-key').booking; const payment = payments.create({ bookingId: booking.id, userId: 'user-a', provider: 'MOCK' }, 'payment-key'); expect(payments.simulateSuccess(payment.id, 'user-a').status).toBe('SUCCESS'); expect(bookings.get(booking.id).status).toBe('PAID'); });
+  it('verifies webhook signature and deduplicates event delivery', () => { const booking = bookings.create(input, 'booking-key').booking; const payment = payments.create({ bookingId: booking.id, userId: 'user-a', provider: 'PAYOS' }, 'payment-key'); const payload = { event_id: 'evt-1', order_code: payment.providerOrderCode, code: '00', amount: payment.amountMinor }; const raw = JSON.stringify(payload); const sig = createHmac('sha256', 'secret').update(raw).digest('hex'); expect(payments.webhook('PAYOS', raw, sig, { eventId: 'evt-1', orderCode: payment.providerOrderCode, code: '00', amount: payment.amountMinor })).toEqual({ status: 'ok' }); expect(payments.webhook('PAYOS', raw, sig, { eventId: 'evt-1', orderCode: payment.providerOrderCode, code: '00', amount: payment.amountMinor })).toEqual({ status: 'duplicate' }); expect(bookings.get(booking.id).status).toBe('PAID'); });
+  it('marks declined webhook as failed without confirming booking', () => { const booking = bookings.create(input, 'booking-key').booking; const payment = payments.create({ bookingId: booking.id, userId: 'user-a', provider: 'PAYOS' }, 'payment-key'); const payload = { event_id: 'evt-fail', order_code: payment.providerOrderCode, code: '01', desc: 'declined' }; const raw = JSON.stringify(payload); const sig = createHmac('sha256', 'secret').update(raw).digest('hex'); payments.webhook('PAYOS', raw, sig, { eventId: 'evt-fail', orderCode: payment.providerOrderCode, code: '01', desc: 'declined' }); expect(payments.get(payment.id).status).toBe('FAILED'); expect(bookings.get(booking.id).status).toBe('PENDING_PAYMENT'); });
+});

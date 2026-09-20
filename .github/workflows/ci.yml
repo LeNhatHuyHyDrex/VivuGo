@@ -1,0 +1,172 @@
+# VivuGo CI — runs on every push and PR to main
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # Job 1: Secret scan — MUST pass before anything else
+  secret-scan:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        if: always
+
+  # Job 2: Dependency audit
+  dependency-audit:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+    needs: secret-scan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+        continue-on-error: false
+
+  # Job 3: Lint + format check (all apps)
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    needs: secret-scan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+
+  # Job 3: Typecheck (web apps + backend)
+  typecheck:
+    name: Type Check
+    runs-on: ubuntu-latest
+    needs: secret-scan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  # Job 4: Backend test
+  backend-test:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    needs: [secret-scan, lint]
+    services:
+      postgres:
+        image: postgis/postgis:15-3.4-alpine
+        env:
+          POSTGRES_USER: vivugo_test
+          POSTGRES_PASSWORD: vivugo_test
+          POSTGRES_DB: vivugo_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U vivugo_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: 'postgresql://vivugo_test:vivugo_test@localhost:5432/vivugo_test?schema=public'
+      DIRECT_URL: 'postgresql://vivugo_test:vivugo_test@localhost:5432/vivugo_test?schema=public'
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm --workspace backend exec -- prisma generate
+      - name: Validate database migrations when present
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find backend/prisma/migrations -mindepth 1 -maxdepth 1 -type d -print -quit 2>/dev/null | grep -q .; then
+            npm --workspace backend exec -- prisma migrate deploy
+          else
+            echo "No Prisma migrations committed; skipping deploy check until the migration phase adds them."
+          fi
+      - run: npm --workspace backend test -- --coverage --verbose
+
+  # Job 5: Flutter analyze (mobile)
+  flutter-analyze:
+    name: Flutter Analyze
+    runs-on: ubuntu-latest
+    needs: secret-scan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: 'stable'
+          cache: true
+          cache-key: flutter-${{ hashFiles('**/pubspec.lock') }}
+      - working-directory: mobile
+        run: flutter pub get
+      - working-directory: mobile
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+  # Job 6: Build check (all apps compile)
+  build-check:
+    name: Build Check
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck, backend-test]
+    strategy:
+      matrix:
+        app: [backend, web, admin, partner]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - working-directory: ${{ matrix.app }}
+        run: npm run build
+        env:
+          NODE_ENV: production
+          DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/vivugo?schema=public'
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck, backend-test]
+    strategy:
+      matrix:
+        include:
+          - image: backend
+            dockerfile: infrastructure/docker/Dockerfile.backend
+            app_dir: backend
+          - image: web
+            dockerfile: infrastructure/docker/Dockerfile.web
+            app_dir: web
+          - image: admin
+            dockerfile: infrastructure/docker/Dockerfile.web
+            app_dir: admin
+          - image: partner
+            dockerfile: infrastructure/docker/Dockerfile.web
+            app_dir: partner
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: >-
+          docker build
+          --file ${{ matrix.dockerfile }}
+          --tag vivugo-${{ matrix.image }}:ci
+          --build-arg APP_DIR=${{ matrix.app_dir }}
+          .
