@@ -10,5 +10,5 @@ export class PaymentController {
   @Get('payments/:id') get(@Req() req: Request, @Param('id') id: string) { return { data: this.payments.get(id, this.userId(req)) }; }
   @Post('payments/:id/simulate-success') simulate(@Req() req: Request, @Param('id') id: string) { return { data: this.payments.simulateSuccess(id, this.userId(req)) }; }
   @Post('webhooks/payments/:provider') webhook(@Param('provider') provider: PaymentProvider, @Headers('x-payos-signature') signature: string, @Body() body: Record<string, unknown>) { const rawBody = JSON.stringify(body); return this.payments.webhook(provider, rawBody, signature, { eventId: String(body.event_id ?? body.id ?? ''), orderCode: String(body.order_code ?? body.orderCode ?? ''), code: String(body.code ?? ''), desc: body.desc as string | undefined, amount: body.amount as number | undefined, transactionId: body.reference as string | undefined }); }
-  private userId(req: Request): string { return (req.headers['x-user-id'] as string | undefined)?.trim() || 'demo-user'; }
+  private userId(req: Request): string { return (req as Request & { user?: { id?: string } }).user?.id || 'demo-user'; }
 }

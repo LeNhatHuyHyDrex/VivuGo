@@ -12,5 +12,5 @@ export class BookingController {
   @Post('bookings/:id/confirm') confirm(@Param('id') id: string) { return { data: this.bookingService.confirm(id) }; }
   @Post('bookings/:id/cancel') cancel(@Req() req: Request, @Param('id') id: string, @Body() body: { reason: string }) { return { data: this.bookingService.requestCancel(id, this.userId(req), body.reason) }; }
   @Get('bookings/:id/timeline') timeline(@Req() req: Request, @Param('id') id: string) { return { data: this.bookingService.timeline(id, this.userId(req)) }; }
-  private userId(req: Request): string { return (req.headers['x-user-id'] as string | undefined)?.trim() || 'demo-user'; }
+  private userId(req: Request): string { return (req as Request & { user?: { id?: string } }).user?.id || 'demo-user'; }
 }

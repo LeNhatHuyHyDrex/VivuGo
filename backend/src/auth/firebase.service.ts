@@ -24,16 +24,12 @@ export class FirebaseService implements OnModuleInit {
     if (this.initialized) return;
 
     const projectId = process.env.FIREBASE_PROJECT_ID;
-    const keyPath = process.env.FIREBASE_PRIVATE_KEY_PATH;
+    const keyPath = process.env.FIREBASE_PRIVATE_KEY_PATH ?? process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    const privateKey = process.env.FIREBASE_PRIVATE_KEY;
 
-    if (!projectId || !keyPath) {
+    if (!projectId || (!keyPath && !privateKey)) {
       // In test/CI environments, skip initialization.
       // The guard will reject requests without valid tokens anyway.
-      return;
-    }
-
-    const resolvedPath = path.resolve(process.cwd(), keyPath);
-    if (!fs.existsSync(resolvedPath)) {
       return;
     }
 
@@ -44,8 +40,10 @@ export class FirebaseService implements OnModuleInit {
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       const { getAuth } = require('firebase-admin/auth');
 
-      const raw = fs.readFileSync(resolvedPath, 'utf-8');
-      const serviceAccount = JSON.parse(raw);
+      const serviceAccount = keyPath
+        ? JSON.parse(fs.readFileSync(path.resolve(process.cwd(), keyPath), 'utf-8'))
+        : { project_id: projectId, client_email: process.env.FIREBASE_CLIENT_EMAIL, private_key: privateKey?.replace(/\\\\n/g, '\\n') };
+      if (!serviceAccount.client_email || !serviceAccount.private_key) return;
 
       if (admin.getApps().length === 0) {
         admin.initializeApp({

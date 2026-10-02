@@ -15,7 +15,7 @@ export class PaymentService {
 
   constructor(private readonly config: ConfigService, private readonly bookings: BookingService) {
     this.checksumKey = this.config.get<string>('PAYOS_CHECKSUM_KEY') ?? '';
-    this.environment = this.config.get<string>('PAYMENT_ENVIRONMENT') ?? 'mock';
+    this.environment = this.config.get<string>('PAYMENT_ENVIRONMENT') ?? 'production';
   }
 
   create(input: CreatePaymentInput, idempotencyKey: string): Payment {
@@ -25,6 +25,8 @@ export class PaymentService {
     const prior = [...this.payments.values()].find((payment) => payment.bookingId === booking.id && payment.status === 'PENDING');
     if (prior) return prior;
     const provider = input.provider ?? 'MOCK';
+    if (provider === 'MOCK' && this.environment !== 'mock') throw new ConflictException('Mock payment is disabled outside PAYMENT_ENVIRONMENT=mock.');
+    if (provider === 'PAYOS' && !this.checksumKey) throw new ConflictException('Payment provider is not configured.');
     const payment: Payment = { id: randomUUID(), bookingId: booking.id, provider, status: 'PENDING', amountMinor: booking.totalMinor, currency: 'VND', providerOrderCode: this.orderCode(), checkoutUrl: provider === 'MOCK' ? undefined : undefined, qrPayload: provider === 'MOCK' ? `VIVUGO|${booking.bookingCode}|${booking.totalMinor}` : undefined, expiresAt: booking.expiresAt, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     this.payments.set(payment.id, payment); return payment;
   }

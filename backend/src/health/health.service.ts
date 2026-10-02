@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../database/prisma.service';
 
 export interface ReadinessResult {
   status: 'ok' | 'degraded';
@@ -19,12 +20,19 @@ export class HealthService {
     };
   }
 
-  ready(): ReadinessResult {
-    // Database probe is intentionally isolated until Prisma is wired in Phiên 11.
-    // Do not claim database health before an actual query succeeds.
+  constructor(private readonly prisma: PrismaService) {}
+
+  async ready(): Promise<ReadinessResult> {
+    let database: ReadinessResult['checks']['database'] = 'error';
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+      database = 'ok';
+    } catch {
+      database = 'error';
+    }
     return {
-      status: 'degraded',
-      checks: { config: 'ok', database: 'not_configured' },
+      status: database === 'ok' ? 'ok' : 'degraded',
+      checks: { config: 'ok', database },
       timestamp: new Date().toISOString(),
     };
   }
