@@ -15,6 +15,7 @@ import { DecodedFirebaseToken } from './auth.types';
 @Injectable()
 export class FirebaseService implements OnModuleInit {
   private initialized = false;
+  private initializationStatus: 'not_configured' | 'credential_file_missing' | 'initialized' | 'initialization_failed' = 'not_configured';
 
   onModuleInit() {
     this.initializeApp();
@@ -32,8 +33,10 @@ export class FirebaseService implements OnModuleInit {
       return;
     }
 
-    const resolvedPath = path.resolve(process.cwd(), keyPath);
-    if (!fs.existsSync(resolvedPath)) {
+    const candidates = [path.resolve(process.cwd(), keyPath), path.resolve(__dirname, '../../', keyPath), path.resolve(__dirname, '../../../', keyPath)];
+    const resolvedPath = candidates.find((candidate) => fs.existsSync(candidate));
+    if (!resolvedPath) {
+      this.initializationStatus = 'credential_file_missing';
       return;
     }
 
@@ -54,6 +57,7 @@ export class FirebaseService implements OnModuleInit {
         });
       }
       this.initialized = true;
+      this.initializationStatus = 'initialized';
     } catch {
       // Initialization failure is non-fatal at bootstrap.
       // verifyToken will return null when not initialized.
@@ -86,5 +90,9 @@ export class FirebaseService implements OnModuleInit {
 
   isInitialized(): boolean {
     return this.initialized;
+  }
+
+  status() {
+    return { initialized: this.initialized, state: this.initializationStatus, projectConfigured: Boolean(process.env.FIREBASE_PROJECT_ID), credentialPathConfigured: Boolean(process.env.FIREBASE_PRIVATE_KEY_PATH) };
   }
 }

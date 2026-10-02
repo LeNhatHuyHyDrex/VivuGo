@@ -4,8 +4,16 @@ import { PrismaClient } from '@prisma/client';
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   async onModuleInit() {
-    // Connection is intentionally not probed during Phiên 10 bootstrap.
-    // Session 11 adds schema/migrations and enables the readiness DB query.
+    // Startup remains independent from database availability; readiness probes it.
+  }
+
+  async probe(timeoutMs = 2_000): Promise<'ok' | 'error'> {
+    try {
+      await Promise.race([this.$queryRaw`SELECT 1`, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('database probe timeout')), timeoutMs))]);
+      return 'ok';
+    } catch {
+      return 'error';
+    }
   }
 
   async onModuleDestroy() {

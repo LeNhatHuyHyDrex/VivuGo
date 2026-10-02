@@ -17,7 +17,7 @@ async function bootstrap() {
   app.use(helmet());
   app.setGlobalPrefix('v1', { exclude: ['health/(.*)'] });
   app.enableCors({
-    origin: (process.env.CORS_ORIGINS ?? '').split(',').map((origin) => origin.trim()).filter(Boolean),
+    origin: (process.env.CORS_ORIGINS ?? '').split(',').map((origin) => origin.trim()).filter(Boolean).concat(process.env.NODE_ENV === 'production' ? [] : ['http://10.0.2.2:3000', 'http://localhost:3000']),
     credentials: true,
   });
   app.useGlobalPipes(

@@ -14,6 +14,7 @@ import { BookingModule } from './booking/booking.module';
 import { PaymentModule } from './payments/payment.module';
 import { AiModule } from './ai/ai.module';
 import { TripModule } from './trips/trip.module';
+import * as path from 'path';
 
 @Module({
   imports: [
@@ -22,7 +23,7 @@ import { TripModule } from './trips/trip.module';
       cache: true,
       expandVariables: false,
       validate: validateEnvironment,
-      envFilePath: ['.env.local', '.env'],
+      envFilePath: [path.resolve(__dirname, '../.env.local'), path.resolve(__dirname, '../.env'), path.resolve(process.cwd(), '.env.local'), path.resolve(process.cwd(), '.env')],
     }),
     HealthModule,
     DatabaseModule,
