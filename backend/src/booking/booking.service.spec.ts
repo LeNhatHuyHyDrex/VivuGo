@@ -12,7 +12,11 @@ describe('BookingService', () => {
     expect(result.nights).toBe(2);
     expect(result.available).toBe(true);
     expect(result.subtotal.amountMinor).toBe(2500000);
-    expect(result.subtotal.formatted).toContain('2.500.000');
+    expect(result.subtotal.formatted).toBe('2.500.000 VND');
+  });
+
+  it('resolves contract availability requests by accommodation id', () => {
+    expect(service.availabilityForAccommodation('accommodation-demo-001', input.checkIn, input.checkOut).roomTypeId).toBe('room-demo-garden');
   });
 
   it('creates an expiring payment booking and timeline event', () => {
@@ -49,5 +53,13 @@ describe('BookingService', () => {
     const booking = service.create(input, 'key-1').booking;
     expect(() => service.requestCancel(booking.id, 'user-b', 'wrong user')).toThrow('Booking not found');
     expect(service.requestCancel(booking.id, 'user-a', 'Changed plan').status).toBe('CANCELLED');
+  });
+
+  it('checks ownership before user confirms completion', () => {
+    const booking = service.create(input, 'key-1').booking;
+    service.markPaid(booking.id);
+    service.confirm(booking.id);
+    expect(() => service.complete(booking.id, 'user-b')).toThrow('Booking not found');
+    expect(service.complete(booking.id, 'user-a').status).toBe('COMPLETED');
   });
 });

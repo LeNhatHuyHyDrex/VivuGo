@@ -21,10 +21,34 @@ export class CatalogController {
     });
   }
 
+  @Get('accommodations')
+  accommodations(@Query('city') city?: string, @Query('bookable_only') bookableOnly?: string, @Query('limit', new ParseIntPipe({ optional: true })) limit?: number) {
+    return this.catalogService.list({ type: 'ACCOMMODATION', city, bookableOnly: bookableOnly === 'true', limit });
+  }
+
+  @Get('places')
+  places(@Query('city') city?: string, @Query('limit', new ParseIntPipe({ optional: true })) limit?: number) {
+    return this.catalogService.list({ type: 'PLACE', city, limit });
+  }
+
+  @Get('restaurants')
+  restaurants(@Query('city') city?: string, @Query('limit', new ParseIntPipe({ optional: true })) limit?: number) {
+    return this.catalogService.list({ type: 'RESTAURANT', city, limit });
+  }
+
   @Get('items/:slug')
   getBySlug(@Param('slug') slug: string) {
     const item = this.catalogService.getBySlug(slug);
     if (!item) throw new NotFoundException('Catalog item not found.');
     return { data: item };
   }
+
+  @Get('accommodations/:slug')
+  accommodationBySlug(@Param('slug') slug: string) { return this.getBySlug(slug); }
+
+  @Get('places/:slug')
+  placeBySlug(@Param('slug') slug: string) { return this.getBySlug(slug); }
+
+  @Get('restaurants/:slug')
+  restaurantBySlug(@Param('slug') slug: string) { return this.getBySlug(slug); }
 }

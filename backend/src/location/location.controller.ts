@@ -11,7 +11,7 @@ export class LocationController {
     @Query('lng') lng = '108.2022',
     @Query('radius_km') radiusKm = '10',
   ) {
-    return this.locationService.markers({ lat: Number(lat), lng: Number(lng) }, Number(radiusKm));
+    return { data: this.locationService.markers({ lat: Number(lat), lng: Number(lng) }, Number(radiusKm)) };
   }
 
   @Get('weather')
@@ -20,6 +20,6 @@ export class LocationController {
     @Query('lng') lng = '108.2022',
     @Query('date') date = new Date().toISOString().slice(0, 10),
   ) {
-    return this.locationService.weather({ lat: Number(lat), lng: Number(lng) }, date);
+    return { data: await this.locationService.weather({ lat: Number(lat), lng: Number(lng) }, date) };
   }
 }

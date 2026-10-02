@@ -23,6 +23,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
         details: [],
         request_id: requestId,
         retryable: status >= 500 || status === 429,
+        timestamp: new Date().toISOString(),
       },
     });
   }
