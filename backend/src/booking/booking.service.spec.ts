@@ -31,6 +31,8 @@ describe('BookingService', () => {
     expect(() => service.create({ ...input, roomsCount: 2 }, 'key-1')).toThrow('reused with a different body');
   });
 
+  it('rejects invalid guest and room counts before inventory lookup', () => { expect(() => service.create({ ...input, adults: 0 }, 'invalid-guest')).toThrow('Guest counts'); expect(() => service.create({ ...input, guestEmail: 'not-an-email' }, 'invalid-email')).toThrow('Guest contact'); });
+
   it('supports paid, confirmed, completed transitions and blocks invalid transition', () => {
     const booking = service.create(input, 'key-1').booking;
     service.markPaid(booking.id);
