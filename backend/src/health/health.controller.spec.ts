@@ -23,6 +23,6 @@ describe('HealthController', () => {
     await expect(controller.ready()).rejects.toMatchObject({
       response: expect.objectContaining({ status: 'degraded', checks: { config: 'ok', database: 'error' } }),
       status: HttpStatus.SERVICE_UNAVAILABLE,
-    } satisfies Partial<HttpException>);
+    });
   });
 });
