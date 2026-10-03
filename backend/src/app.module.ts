@@ -1,4 +1,4 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+﻿import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { HealthModule } from './health/health.module';
 import { validateEnvironment } from './config/environment.validation';
@@ -14,6 +14,7 @@ import { BookingModule } from './booking/booking.module';
 import { PaymentModule } from './payments/payment.module';
 import { AiModule } from './ai/ai.module';
 import { TripModule } from './trips/trip.module';
+import { NotificationModule } from './notifications/notification.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { TripModule } from './trips/trip.module';
     PaymentModule,
     AiModule,
     TripModule,
+    NotificationModule,
   ],
 })
 export class AppModule implements NestModule {
@@ -42,3 +44,4 @@ export class AppModule implements NestModule {
     consumer.apply(RequestIdMiddleware, RateLimitMiddleware).forRoutes('*');
   }
 }
+
