@@ -312,6 +312,101 @@
   @media (min-width: 640px) { .section-container { padding-left: 1.5rem; padding-right: 1.5rem; } }
   @media (min-width: 1024px) { .section-container { padding-left: 2rem; padding-right: 2rem; } }
 
+  /* LocalgoAi-inspired traveler flow: same VivuGo tokens, richer motion and map composition. */
+  .planner-reference-hero, .itinerary-reference-hero {
+    color: #fff;
+    background: linear-gradient(115deg, rgba(38, 24, 60, .97), rgba(15, 44, 60, .92)), url('/images/hero-vietnam.jpg') center/cover;
+  }
+  .planner-reference-hero-inner { display: flex; min-height: 23rem; align-items: center; justify-content: space-between; gap: 2rem; padding-top: 4rem; padding-bottom: 4rem; }
+  .planner-reference-hero h1 { margin-top: .75rem; font-size: clamp(2.25rem, 5vw, 4.25rem); line-height: 1.02; letter-spacing: -.06em; }
+  .planner-reference-hero h1 em { color: #9ee6d4; font-style: normal; }
+  .planner-intro { max-width: 38rem; margin-top: 1.25rem; color: rgba(255,255,255,.75); font-size: 1.05rem; }
+  .planner-overline { font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+  .planner-orbit { position: relative; display: grid; width: 10rem; height: 10rem; place-items: center; border: 1px solid rgba(158,230,212,.35); border-radius: 50%; color: #9ee6d4; font-size: 2rem; animation: vivugo-orbit 8s linear infinite; }
+  .planner-orbit i { position: absolute; inset: 1.2rem; border: 1px dashed rgba(255,255,255,.3); border-radius: 50%; }
+  .planner-reference-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; padding-top: 3rem; }
+  .planner-reference-steps ol { margin-top: 1.5rem; border-left: 1px solid var(--vivugo-neutral-200); }
+  .planner-reference-steps li button { display: flex; width: 100%; align-items: center; gap: .75rem; padding: .9rem .5rem .9rem 1rem; color: var(--vivugo-neutral-500); text-align: left; font-size: .82rem; transition: color var(--vivugo-duration-fast), transform var(--vivugo-duration-fast); }
+  .planner-reference-steps li button span { display: grid; width: 2rem; height: 2rem; flex: 0 0 auto; place-items: center; border: 1px solid var(--vivugo-neutral-300); border-radius: 50%; background: #fff; font-size: .7rem; font-weight: 800; }
+  .planner-reference-steps li.is-active button, .planner-reference-steps li.is-done button { color: var(--vivugo-teal-700); font-weight: 700; transform: translateX(.2rem); }
+  .planner-reference-steps li.is-active button span, .planner-reference-steps li.is-done button span { border-color: var(--vivugo-teal-500); background: var(--vivugo-teal-50); }
+  .planner-trust-note, .itinerary-trust-strip { display: flex; gap: .7rem; margin-top: 2rem; padding: 1rem; border-radius: var(--vivugo-radius-lg); background: var(--vivugo-teal-50); color: var(--vivugo-teal-800); font-size: .76rem; }
+  .planner-trust-note p, .itinerary-trust-strip p { margin-top: .25rem; color: var(--vivugo-teal-700); line-height: 1.4; }
+  .planner-reference-card { overflow: hidden; border: 1px solid var(--vivugo-neutral-200); border-radius: 1.25rem; background: #fff; box-shadow: var(--vivugo-shadow-lg); }
+  .planner-card-top, .planner-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem; font-size: .75rem; color: var(--vivugo-neutral-500); }
+  .planner-progress { height: .25rem; background: var(--vivugo-neutral-100); }
+  .planner-progress span { display: block; height: 100%; background: var(--vivugo-teal-500); transition: width var(--vivugo-duration-emphasis) var(--vivugo-easing-enter); }
+  .planner-selection { margin: 1rem 1.5rem 0; padding: .7rem 1rem; border-radius: .75rem; background: var(--vivugo-mint-50); color: var(--vivugo-mint-700); font-size: .8rem; }
+  .planner-step-content { min-height: 25rem; padding: 2rem 1.5rem; animation: vivugo-step-in var(--vivugo-duration-emphasis) var(--vivugo-easing-enter) both; }
+  .planner-kicker { color: var(--vivugo-teal-600); font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .planner-step-content h2 { margin-top: .6rem; font-size: clamp(1.5rem, 3vw, 2rem); }
+  .planner-muted { margin-top: .5rem; color: var(--vivugo-neutral-500); }
+  .planner-destination-grid, .planner-preference-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-top: 1.75rem; }
+  .planner-choice, .planner-preference { position: relative; display: flex; min-height: 7rem; flex-direction: column; align-items: flex-start; gap: .25rem; border: 1px solid var(--vivugo-neutral-200); border-radius: var(--vivugo-radius-lg); padding: 1rem; text-align: left; transition: border-color var(--vivugo-duration-fast), background var(--vivugo-duration-fast), transform var(--vivugo-duration-fast); }
+  .planner-choice:hover, .planner-preference:hover { transform: translateY(-2px); border-color: var(--vivugo-teal-400); }
+  .planner-choice.is-selected, .planner-preference.is-selected { border-color: var(--vivugo-teal-500); background: var(--vivugo-teal-50); }
+  .planner-choice-icon, .planner-preference span { color: var(--vivugo-teal-600); font-size: 1.6rem; }
+  .planner-choice small { color: var(--vivugo-neutral-500); font-size: .7rem; }
+  .planner-choice b, .planner-preference b { position: absolute; top: .7rem; right: .7rem; color: var(--vivugo-teal-700); }
+  .planner-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+  .planner-form-grid label, .planner-budget { display: grid; gap: .4rem; color: var(--vivugo-neutral-700); font-size: .82rem; font-weight: 600; }
+  .planner-form-grid input { border: 1px solid var(--vivugo-neutral-300); border-radius: .6rem; padding: .7rem; }
+  .planner-number-field { display: flex; align-items: center; justify-content: space-between; margin-top: 2rem; padding: 1.2rem; border: 1px solid var(--vivugo-neutral-200); border-radius: .8rem; }
+  .planner-number-field div { display: flex; align-items: center; gap: 1rem; }
+  .planner-number-field button { width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--vivugo-teal-50); color: var(--vivugo-teal-700); font-size: 1.25rem; }
+  .planner-number-field small { color: var(--vivugo-neutral-500); }
+  .planner-budget { margin-top: 1.5rem; }
+  .planner-budget > span { color: var(--vivugo-teal-700); font-size: 1.1rem; }
+  .planner-budget input { accent-color: var(--vivugo-teal-600); }
+  .planner-range-labels { display: flex; justify-content: space-between; color: var(--vivugo-neutral-400); font-size: .7rem; }
+  .planner-summary-line { display: flex; justify-content: space-between; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--vivugo-neutral-100); color: var(--vivugo-neutral-500); font-size: .82rem; }
+  .planner-ai-explain { display: flex; gap: .75rem; margin-top: 1.5rem; padding: 1rem; border-radius: .8rem; background: var(--vivugo-purple-50); color: var(--vivugo-purple-700); font-size: .82rem; }
+  .planner-status, .itinerary-status { margin: 0 1.5rem 1.25rem; color: var(--vivugo-teal-700); font-size: .82rem; }
+  .planner-save { color: var(--vivugo-neutral-500); font-size: .82rem; }
+  .itinerary-reference { background: #f1f7f5; }
+  .itinerary-reference-hero { background: linear-gradient(115deg, rgba(11,92,70,.96), rgba(15,44,60,.92)); }
+  .itinerary-hero-button, .itinerary-save-button { border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: .7rem 1rem; color: #fff; font-size: .82rem; }
+  .itinerary-save-button { border-color: transparent; background: #54cdb4; color: #063025; font-weight: 700; }
+  .itinerary-reference-shell { display: grid; grid-template-columns: minmax(0, .9fr) minmax(24rem, 1.1fr); gap: 1.5rem; padding-top: 2rem; padding-bottom: 4rem; }
+  .itinerary-reference-list { min-width: 0; }
+  .itinerary-day-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; padding: .5rem; border-radius: 1rem; background: #fff; box-shadow: var(--vivugo-shadow-sm); }
+  .itinerary-day-tabs button { display: grid; gap: .2rem; padding: .75rem .5rem; border-radius: .7rem; color: var(--vivugo-neutral-500); font-size: .78rem; }
+  .itinerary-day-tabs button small { font-size: .68rem; }
+  .itinerary-day-tabs button.is-active { background: var(--vivugo-teal-50); color: var(--vivugo-teal-700); }
+  .itinerary-stop-list { display: grid; gap: .75rem; margin-top: 1rem; }
+  .itinerary-stop-card { display: flex; gap: .9rem; padding: 1.1rem; border: 1px solid var(--vivugo-neutral-200); border-radius: 1rem; background: #fff; box-shadow: var(--vivugo-shadow-sm); animation: vivugo-step-in var(--vivugo-duration-standard) var(--vivugo-easing-enter) both; }
+  .itinerary-stop-index { display: grid; width: 2rem; height: 2rem; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--vivugo-teal-700); color: #fff; font-size: .8rem; font-weight: 800; }
+  .itinerary-stop-card h2 { margin-top: .35rem; font-size: 1rem; }
+  .itinerary-kicker { color: var(--vivugo-teal-600); font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .itinerary-stop-time { margin-top: .25rem; color: var(--vivugo-neutral-700); font-size: .82rem; }
+  .itinerary-stop-source { margin-top: .6rem; color: var(--vivugo-neutral-400); font-size: .7rem; }
+  .itinerary-stop-cost { margin-top: .35rem; color: var(--vivugo-teal-700); font-size: .8rem; font-weight: 700; }
+  .itinerary-remove { height: 2rem; color: var(--vivugo-neutral-400); font-size: 1.3rem; }
+  .itinerary-bottom-summary { display: flex; justify-content: space-between; margin-top: 1rem; padding: 1rem; color: var(--vivugo-neutral-500); font-size: .8rem; }
+  .itinerary-bottom-summary strong { color: var(--vivugo-teal-700); }
+  .itinerary-empty { padding: 2rem; border: 1px dashed var(--vivugo-neutral-300); border-radius: 1rem; text-align: center; color: var(--vivugo-neutral-500); }
+  .itinerary-reference-map { position: sticky; top: 5.5rem; align-self: start; overflow: hidden; border: 1px solid var(--vivugo-neutral-200); border-radius: 1.2rem; background: #fff; box-shadow: var(--vivugo-shadow-lg); }
+  .itinerary-map-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.2rem; }
+  .itinerary-map-toolbar h2 { margin-top: .2rem; font-size: 1rem; }
+  .map-icon-button { width: 2rem; height: 2rem; border-radius: 50%; background: var(--vivugo-neutral-100); color: var(--vivugo-teal-700); }
+  .itinerary-map-canvas { position: relative; height: 30rem; overflow: hidden; background: #d9f0ed; }
+  .map-water { position: absolute; inset: 0 0 0 65%; background: #a8ddea; opacity: .8; transform: skewX(-12deg); }
+  .map-grid { position: absolute; inset: 0; opacity: .55; background-image: linear-gradient(32deg, transparent 47%, rgba(255,255,255,.8) 48%, transparent 50%), linear-gradient(116deg, transparent 47%, rgba(255,255,255,.7) 48%, transparent 50%); background-size: 7rem 5rem, 6rem 8rem; }
+  .map-route { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map-route path { fill: none; stroke: var(--vivugo-purple-500); stroke-width: 1.2; stroke-dasharray: 4 2; animation: vivugo-route 1.2s var(--vivugo-easing-enter) both; }
+  .map-stop { position: absolute; z-index: 1; display: grid; gap: .25rem; justify-items: center; transform: translate(-50%, -50%); }
+  .map-stop span { display: grid; width: 2rem; height: 2rem; place-items: center; border: 3px solid #fff; border-radius: 50%; background: var(--vivugo-teal-700); color: #fff; box-shadow: var(--vivugo-shadow-md); font-size: .75rem; font-weight: 800; transition: transform var(--vivugo-duration-fast); }
+  .map-stop:hover span { transform: scale(1.15); }
+  .map-stop small { max-width: 8rem; border-radius: .35rem; padding: .25rem .4rem; background: rgba(255,255,255,.9); color: var(--vivugo-neutral-700); font-size: .62rem; white-space: nowrap; }
+  .map-legend { position: absolute; right: 1rem; bottom: 1rem; display: grid; gap: .3rem; padding: .55rem .7rem; border-radius: .65rem; background: rgba(255,255,255,.9); color: var(--vivugo-neutral-700); font-size: .65rem; }
+  .map-legend i { display: inline-block; width: .8rem; height: .2rem; margin-right: .3rem; background: var(--vivugo-purple-500); vertical-align: middle; }
+  .map-legend .legend-bookable { height: .8rem; width: .8rem; border-radius: 50%; background: var(--vivugo-teal-700); }
+  .itinerary-map-actions { display: flex; justify-content: flex-end; gap: .6rem; padding: 1rem; }
+  @keyframes vivugo-step-in { from { opacity: 0; transform: translateY(.6rem); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes vivugo-route { from { stroke-dashoffset: 80; opacity: .2; } to { stroke-dashoffset: 0; opacity: 1; } }
+  @keyframes vivugo-orbit { to { transform: rotate(360deg); } }
+  @media (max-width: 767px) { .planner-reference-hero-inner { min-height: 20rem; padding-top: 3rem; padding-bottom: 3rem; } .planner-orbit { display: none; } .planner-reference-layout, .itinerary-reference-shell { grid-template-columns: 1fr; } .planner-reference-steps { order: 0; } .planner-reference-steps ol { display: flex; border: 0; overflow-x: auto; } .planner-reference-steps li { min-width: 10rem; } .planner-trust-note { margin-top: 1rem; } .planner-destination-grid, .planner-preference-grid { grid-template-columns: repeat(2, 1fr); } .itinerary-reference-map { position: relative; top: auto; order: -1; } .itinerary-map-canvas { height: 20rem; } }
+
   /* Screen reader only */
   .sr-only {
     position: absolute;

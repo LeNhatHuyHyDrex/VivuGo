@@ -1,29 +1,78 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 
-const steps = ['Điểm đến', 'Ngày & người', 'Ngân sách', 'Sở thích'];
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/v1';
 const destinations = ['Đà Nẵng', 'Huế', 'Hội An'];
 const preferences = ['Thiên nhiên', 'Ẩm thực', 'Biển', 'Di sản', 'Nghỉ dưỡng'];
+const steps = ['Điểm đến & thời gian', 'Ngân sách & người đi', 'Phong cách hành trình'];
 
 export default function PlannerPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [step, setStep] = useState(0);
   const [destination, setDestination] = useState('Đà Nẵng');
+  const [selectedEntityIds, setSelectedEntityIds] = useState<string[]>([]);
   const [startDate, setStartDate] = useState('2099-10-01');
   const [endDate, setEndDate] = useState('2099-10-03');
   const [travelers, setTravelers] = useState(2);
   const [budget, setBudget] = useState(5000000);
   const [selected, setSelected] = useState<string[]>(['Thiên nhiên']);
-  const [saved, setSaved] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState('');
-  const dateValid = endDate > startDate;
-  const valid = destination && dateValid && travelers > 0 && budget >= 0;
+  const [generating, setGenerating] = useState(false);
 
-  useEffect(() => { const draft = localStorage.getItem('vivugo-planner-draft'); if (draft) { try { const value = JSON.parse(draft); setDestination(value.destination ?? 'Đà Nẵng'); setStartDate(value.startDate ?? '2099-10-01'); setEndDate(value.endDate ?? '2099-10-03'); setTravelers(value.travelers ?? 2); setBudget(value.budget ?? 5000000); setSelected(value.selected ?? ['Thiên nhiên']); setSaved(true); } catch { localStorage.removeItem('vivugo-planner-draft'); } } }, []);
-  const summary = useMemo(() => `${destination} · ${startDate} → ${endDate} · ${travelers} người`, [destination, startDate, endDate, travelers]);
-  function togglePreference(value: string) { setSelected((items) => items.includes(value) ? items.filter((item) => item !== value) : [...items, value]); }
-  function saveDraft() { localStorage.setItem('vivugo-planner-draft', JSON.stringify({ destination, startDate, endDate, travelers, budget, selected })); setSaved(true); setMessage('Đã lưu bản nháp trên thiết bị.'); }
-  function generate() { if (!valid) return; saveDraft(); setGenerating(true); setMessage('Đang lấy dữ liệu địa điểm và kiểm tra ràng buộc tuyến đường...'); window.setTimeout(() => { setGenerating(false); window.location.href = '/itinerary'; }, 800); }
-  return <div className="section-container max-w-4xl py-10"><div className="mx-auto max-w-3xl"><p className="text-sm font-semibold uppercase tracking-[0.15em] text-vivugo-purple-600">AI PLANNER · SELECTION FIRST</p><h1 className="mt-2 text-3xl font-bold text-vivugo-neutral-900">Lên chuyến đi có căn cứ</h1><p className="mt-2 text-vivugo-neutral-500">Bạn chọn ràng buộc. VivuGo chỉ đề xuất từ dữ liệu địa điểm đã kiểm chứng và giữ nguồn cho từng điểm.</p><div className="mt-8 flex items-center gap-2 overflow-x-auto pb-2">{steps.map((label, index) => <div key={label} className="flex min-w-max items-center gap-2"><span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${index <= step ? 'bg-vivugo-purple-600 text-white' : 'bg-vivugo-neutral-100 text-vivugo-neutral-500'}`}>{index + 1}</span><span className={`text-sm ${index === step ? 'font-semibold text-vivugo-neutral-900' : 'text-vivugo-neutral-500'}`}>{label}</span>{index < steps.length - 1 && <span className="mx-1 h-px w-8 bg-vivugo-neutral-200" />}</div>)}</div><section className="card mt-5 p-6 sm:p-8"><div className="min-h-[270px]">{step === 0 && <div><h2 className="text-xl font-semibold">Bạn muốn đi đâu?</h2><div className="mt-6 grid gap-3 sm:grid-cols-3">{destinations.map((value) => <button type="button" key={value} onClick={() => setDestination(value)} className={`rounded-xl border p-5 text-left transition-colors ${destination === value ? 'border-vivugo-purple-500 bg-vivugo-purple-50' : 'border-vivugo-neutral-200 hover:border-vivugo-purple-300'}`}><span className="text-2xl" aria-hidden="true">{value === 'Đà Nẵng' ? '⌁' : value === 'Huế' ? '⌂' : '◌'}</span><p className="mt-3 font-semibold">{value}</p><p className="mt-1 text-sm text-vivugo-neutral-500">Dữ liệu catalog grounded</p></button>)}</div></div>}{step === 1 && <div><h2 className="text-xl font-semibold">Khi nào và đi cùng ai?</h2><div className="mt-6 grid gap-4 sm:grid-cols-2"><label className="text-sm font-medium">Ngày bắt đầu<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="input-field mt-2" /></label><label className="text-sm font-medium">Ngày kết thúc<input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="input-field mt-2" /></label><label className="text-sm font-medium">Số người<input type="number" min={1} max={20} value={travelers} onChange={(event) => setTravelers(Number(event.target.value))} className="input-field mt-2" /></label></div>{!dateValid && <p className="mt-3 text-sm text-vivugo-red-700">Ngày kết thúc phải sau ngày bắt đầu.</p>}</div>}{step === 2 && <div><h2 className="text-xl font-semibold">Ngân sách dự kiến</h2><label className="mt-8 block text-sm font-medium">Ngân sách tổng<input type="number" min={0} step={100000} value={budget} onChange={(event) => setBudget(Number(event.target.value))} className="input-field mt-2 text-lg" /></label><p className="mt-3 text-sm text-vivugo-neutral-500">VivuGo dùng ngân sách để xếp hạng, không bịa giá. Giá booking thật sẽ được kiểm tra lại ở bước checkout.</p></div>}{step === 3 && <div><h2 className="text-xl font-semibold">Bạn thích trải nghiệm nào?</h2><div className="mt-6 flex flex-wrap gap-3">{preferences.map((value) => <button type="button" key={value} onClick={() => togglePreference(value)} className={`rounded-full border px-4 py-2 text-sm transition-colors ${selected.includes(value) ? 'border-vivugo-purple-500 bg-vivugo-purple-50 text-vivugo-purple-700' : 'border-vivugo-neutral-200 text-vivugo-neutral-700 hover:border-vivugo-purple-300'}`}>{value}</button>)}</div></div>}</div><div className="mt-6 border-t border-vivugo-neutral-200 pt-5"><p className="text-sm text-vivugo-neutral-500">{summary}</p><div className="mt-4 flex flex-wrap justify-between gap-3"><button type="button" onClick={saveDraft} className="btn-secondary">Lưu bản nháp</button><div className="flex gap-3"><button type="button" disabled={step === 0} onClick={() => setStep((value) => value - 1)} className="btn-secondary disabled:opacity-40">Quay lại</button>{step < steps.length - 1 ? <button type="button" disabled={step === 1 && !dateValid} onClick={() => setStep((value) => value + 1)} className="btn-primary disabled:opacity-40">Tiếp tục</button> : <button type="button" disabled={!valid || generating} onClick={generate} className="btn-primary disabled:opacity-40">{generating ? 'Đang tạo...' : 'Tạo lịch trình'}</button>}</div></div>{saved && <p role="status" className="mt-3 text-xs text-vivugo-mint-700">{message || 'Bản nháp đã được giữ lại.'}</p>}{!saved && message && <p role="status" className="mt-3 text-xs text-vivugo-mint-700">{message}</p>}</div></section></div></div>;
+  useEffect(() => {
+    const selectedQuery = searchParams.get('selected');
+    if (selectedQuery) setSelectedEntityIds(selectedQuery.split(',').map((value) => value.trim()).filter(Boolean));
+    const saved = window.localStorage.getItem('vivugo-planner-draft');
+    if (!saved) return;
+    try {
+      const draft = JSON.parse(saved) as Record<string, unknown>;
+      setDestination(String(draft.destination ?? 'Đà Nẵng'));
+      setStartDate(String(draft.startDate ?? '2099-10-01'));
+      setEndDate(String(draft.endDate ?? '2099-10-03'));
+      setTravelers(Number(draft.travelers ?? 2));
+      setBudget(Number(draft.budget ?? 5000000));
+      setSelected(Array.isArray(draft.selected) ? draft.selected.map(String) : ['Thiên nhiên']);
+    } catch { window.localStorage.removeItem('vivugo-planner-draft'); }
+  }, [searchParams]);
+
+  const valid = Boolean(destination.trim()) && endDate > startDate && travelers >= 1 && travelers <= 20 && budget >= 0;
+  const days = useMemo(() => Math.max(1, Math.round((new Date(endDate).getTime() - new Date(startDate).getTime()) / 86400000)), [startDate, endDate]);
+
+  function saveDraft() {
+    window.localStorage.setItem('vivugo-planner-draft', JSON.stringify({ destination, startDate, endDate, travelers, budget, selected }));
+    setMessage('Đã lưu bản nháp trên thiết bị.');
+  }
+
+  async function generate() {
+    if (!valid || generating) return;
+    saveDraft(); setGenerating(true); setMessage('Đang kiểm tra dữ liệu catalog…');
+    try {
+      const response = await fetch(`${API_BASE}/ai/planner/generate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ destination, startDate, endDate, travelers, budgetMinor: budget, currency: 'VND', preferences: selected, transport: 'MOTORBIKE', ...(selectedEntityIds.length > 0 ? { entityIds: selectedEntityIds } : {}) }) });
+      if (!response.ok) throw new Error('planner request failed');
+      const result = (await response.json()) as { data: unknown };
+      window.sessionStorage.setItem('vivugo-latest-plan', JSON.stringify(result.data)); router.push('/itinerary');
+    } catch { setMessage('Không thể tạo lịch trình. Hãy kiểm tra backend và thử lại.'); }
+    finally { setGenerating(false); }
+  }
+
+  function next() { if (step === 0 && (!destination || endDate <= startDate)) return; setStep((current) => Math.min(2, current + 1)); }
+  function back() { setStep((current) => Math.max(0, current - 1)); }
+
+  return (
+    <main className="planner-reference min-h-screen pb-16">
+      <section className="planner-reference-hero"><div className="section-container planner-reference-hero-inner"><div><p className="planner-overline">VivuGo · AI travel planner</p><h1>Thiết kế hành trình<br /><em>theo cách của bạn.</em></h1><p className="planner-intro">Chọn vài điều bạn quan tâm. VivuGo tạo lịch trình dựa trên dữ liệu catalog có nguồn, để bạn luôn biết điều gì đã được kiểm chứng.</p></div><div className="planner-orbit" aria-hidden="true"><span>✦</span><i /></div></div></section>
+      <div className="section-container planner-reference-layout">
+        <aside className="planner-reference-steps" aria-label="Tiến trình lập kế hoạch"><p className="planner-overline text-vivugo-teal-700">Tạo hành trình</p><ol>{steps.map((label, index) => <li key={label} className={index === step ? 'is-active' : index < step ? 'is-done' : ''}><button type="button" onClick={() => index <= step && setStep(index)} disabled={index > step}><span>{index < step ? '✓' : `0${index + 1}`}</span>{label}</button></li>)}</ol><div className="planner-trust-note"><span>✦</span><div><strong>AI có căn cứ</strong><p>Chỉ dùng dữ liệu VivuGo và hiển thị cảnh báo khi thông tin chưa đủ.</p></div></div></aside>
+        <section className="planner-reference-card" aria-labelledby="planner-step-title"><div className="planner-card-top"><span>Bước {step + 1} / 3</span><span>{Math.round(((step + 1) / 3) * 100)}%</span></div><div className="planner-progress"><span style={{ width: `${((step + 1) / 3) * 100}%` }} /></div>{selectedEntityIds.length > 0 && <div className="planner-selection">✓ Đã mang theo {selectedEntityIds.length} địa điểm từ Explore.</div>}
+          <div className="planner-step-content" key={step}>
+            {step === 0 && <><p className="planner-kicker">Bắt đầu từ nơi bạn muốn đến</p><h2 id="planner-step-title">Bạn muốn đi đâu?</h2><p className="planner-muted">Chọn điểm đến và khoảng thời gian. Bạn có thể thay đổi mọi thứ sau đó.</p><div className="planner-destination-grid">{destinations.map((value) => <button key={value} type="button" onClick={() => setDestination(value)} className={destination === value ? 'planner-choice is-selected' : 'planner-choice'}><span className="planner-choice-icon">{value === 'Đà Nẵng' ? '◒' : value === 'Huế' ? '⌂' : '◌'}</span><strong>{value}</strong><small>Điểm đến trong catalog</small>{destination === value && <b>✓</b>}</button>)}</div><div className="planner-form-grid"><label>Ngày bắt đầu<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label><label>Ngày kết thúc<input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} /></label></div>{endDate <= startDate && <p className="planner-error">Ngày kết thúc phải sau ngày bắt đầu.</p>}</>}
+            {step === 1 && <><p className="planner-kicker">Để VivuGo cân đối lịch trình</p><h2 id="planner-step-title">Chuyến đi của bạn có bao nhiêu người?</h2><p className="planner-muted">Thông tin này chỉ dùng để điều chỉnh gợi ý và ngân sách, không tự động đặt dịch vụ.</p><div className="planner-number-field"><label>Số người</label><div><button type="button" onClick={() => setTravelers(Math.max(1, travelers - 1))} aria-label="Giảm số người">−</button><strong>{travelers}</strong><button type="button" onClick={() => setTravelers(Math.min(20, travelers + 1))} aria-label="Tăng số người">+</button></div><small>Tối đa 20 người / kế hoạch</small></div><label className="planner-budget">Ngân sách dự kiến <span>{new Intl.NumberFormat('vi-VN').format(budget)} ₫</span><input type="range" min="0" max="50000000" step="500000" value={budget} onChange={(event) => setBudget(Number(event.target.value))} /><span className="planner-range-labels"><small>Không giới hạn</small><small>50 triệu ₫</small></span></label><div className="planner-summary-line"><span>{destination}</span><span>{days} ngày · {travelers} người</span></div></>}
+            {step === 2 && <><p className="planner-kicker">Một chút cảm hứng cho AI</p><h2 id="planner-step-title">Bạn thích trải nghiệm nào?</h2><p className="planner-muted">Chọn một hoặc nhiều phong cách. AI sẽ giải thích cách các lựa chọn ảnh hưởng đến lịch trình.</p><div className="planner-preference-grid">{preferences.map((value) => <button key={value} type="button" onClick={() => setSelected((items) => items.includes(value) ? items.filter((item) => item !== value) : [...items, value])} className={selected.includes(value) ? 'planner-preference is-selected' : 'planner-preference'}><span>{value === 'Thiên nhiên' ? '⌁' : value === 'Ẩm thực' ? '♨' : value === 'Biển' ? '∿' : value === 'Di sản' ? '⌂' : '✧'}</span><strong>{value}</strong>{selected.includes(value) && <b>✓</b>}</button>)}</div><div className="planner-ai-explain"><span>✦</span><div><strong>Gợi ý từ VivuGo AI</strong><p>{selected.length ? `Bạn đang ưu tiên ${selected.join(', ').toLowerCase()}.` : 'Chọn phong cách để nhận giải thích phù hợp.'}</p></div></div></>}
+          </div><div className="planner-actions"><button type="button" onClick={saveDraft} className="planner-save">Lưu bản nháp</button><div className="flex gap-3">{step > 0 && <button type="button" onClick={back} className="btn-secondary">Quay lại</button>}{step < 2 ? <button type="button" onClick={next} className="btn-primary rounded-full px-6">Tiếp tục →</button> : <button type="button" disabled={!valid || generating} onClick={generate} className="btn-ai rounded-full px-6 disabled:opacity-40">{generating ? 'Đang tạo…' : 'Tạo lịch trình ✦'}</button>}</div></div>{message && <p role="status" className="planner-status">{message}</p>}</section>
+      </div>
+    </main>
+  );
 }

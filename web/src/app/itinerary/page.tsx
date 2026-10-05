@@ -1,6 +1,96 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
 
-const baseItems = [{ id: 'place-son-tra-001', title: 'Bán đảo Sơn Trà', meta: '09:00 — 11:00 · PLACE', source: 'GOOGLE_PLACES · FRESH', cost: 'Miễn phí' }, { id: 'restaurant-demo-001', title: 'Nhà hàng Biển Xanh', meta: '12:00 — 13:30 · RESTAURANT', source: 'PARTNER · STALE', cost: 'Ước tính 450.000 ₫' }];
-export default function ItineraryPage() { const [items, setItems] = useState(baseItems); const [message, setMessage] = useState(''); const [removed, setRemoved] = useState<string[]>([]); function remove(id: string) { setItems((value) => value.filter((item) => item.id !== id)); setRemoved((value) => [...value, id]); setMessage('Đã cập nhật bản nháp cục bộ.'); } function restore() { setItems(baseItems); setRemoved([]); setMessage('Đã khôi phục phiên bản hợp lệ trước đó.'); } return <div className="section-container max-w-5xl py-10"><div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-sm font-semibold uppercase tracking-[0.15em] text-vivugo-purple-600">AI PLANNER · ITINERARY</p><h1 className="mt-2 text-3xl font-bold text-vivugo-neutral-900">Lịch trình Đà Nẵng</h1><p className="mt-2 text-vivugo-neutral-500">Bản kế hoạch có nguồn dữ liệu, cảnh báo freshness và phiên bản trước để recovery.</p></div><button type="button" onClick={restore} className="btn-secondary">Khôi phục bản hợp lệ</button></div><div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]"><main className="space-y-5"><section className="card p-5"><div className="flex items-center justify-between"><h2 className="font-semibold">Ngày 01 · 01/10/2099</h2><span className="rounded-full bg-vivugo-mint-50 px-2 py-1 text-xs font-semibold text-vivugo-mint-700">Validated</span></div><div className="mt-5 space-y-4">{items.map((item) => <article key={item.id} className="rounded-xl border border-vivugo-neutral-200 p-4"><div className="flex items-start justify-between gap-4"><div><h3 className="font-semibold text-vivugo-neutral-900">{item.title}</h3><p className="mt-1 text-sm text-vivugo-neutral-500">{item.meta}</p><p className="mt-3 text-xs text-vivugo-neutral-400">Nguồn: {item.source}</p><p className="mt-1 text-sm font-medium text-vivugo-teal-700">{item.cost}</p></div><button type="button" onClick={() => remove(item.id)} className="text-sm text-vivugo-red-700 hover:underline">Xoá</button></div></article>)}{items.length === 0 && <div className="rounded-xl border border-dashed border-vivugo-neutral-300 p-8 text-center text-sm text-vivugo-neutral-500">Ngày này chưa có điểm. Khôi phục hoặc thêm điểm từ catalog.</div>}</div></section>{removed.length > 0 && <section className="rounded-xl border border-vivugo-purple-200 bg-vivugo-purple-50 p-5"><p className="font-semibold text-vivugo-purple-800">Proposed diff</p><p className="mt-2 text-sm text-vivugo-purple-700">{removed.length} điểm đã được đề xuất xoá. Đây vẫn là bản nháp; chưa ghi đè plan hợp lệ.</p><div className="mt-4 flex gap-3"><button type="button" onClick={() => setMessage('Đã chấp nhận thay đổi trên bản nháp.')} className="btn-primary text-sm">Chấp nhận thay đổi</button><button type="button" onClick={restore} className="btn-secondary text-sm">Từ chối diff</button></div></section>}</main><aside className="space-y-5"><div className="card p-5"><h2 className="font-semibold">Ràng buộc</h2><ul className="mt-4 space-y-3 text-sm text-vivugo-neutral-600"><li>✓ 2 người</li><li>✓ Ngân sách 5.000.000 ₫</li><li>✓ Ưu tiên thiên nhiên</li><li>✓ Di chuyển bằng xe máy</li></ul></div><div className="rounded-xl border border-vivugo-amber-200 bg-vivugo-amber-50 p-5"><p className="font-semibold text-vivugo-amber-800">Freshness warning</p><p className="mt-2 text-sm leading-6 text-vivugo-amber-700">Nhà hàng Biển Xanh có dữ liệu stale. Hãy kiểm tra giờ mở cửa trước khi dùng plan.</p></div>{message && <p role="status" className="text-sm text-vivugo-mint-700">{message}</p>}</aside></div></div>; }
+type Stop = {
+  id: string;
+  title: string;
+  type: string;
+  time: string;
+  source: string;
+  cost: string;
+  position: { left: number; top: number };
+};
+
+const stops: Stop[] = [
+  { id: 'son-tra', title: 'Bán đảo Sơn Trà', type: 'Địa điểm', time: '09:00 — 11:00', source: 'Google Places · Mới cập nhật', cost: 'Miễn phí', position: { left: 25, top: 35 } },
+  { id: 'bien-xanh', title: 'Nhà hàng Biển Xanh', type: 'Nhà hàng', time: '12:00 — 13:30', source: 'Đối tác · Cần làm mới', cost: 'Ước tính 450.000 ₫', position: { left: 57, top: 51 } },
+  { id: 'dragon-bridge', title: 'Cầu Rồng Đà Nẵng', type: 'Địa điểm', time: '18:30 — 20:00', source: 'Google Places · Mới cập nhật', cost: 'Miễn phí', position: { left: 75, top: 70 } },
+];
+
+export default function ItineraryPage() {
+  const [activeDay, setActiveDay] = useState(1);
+  const [items, setItems] = useState(stops);
+  const [message, setMessage] = useState('');
+  const totalCost = useMemo(() => items.reduce((sum, item) => sum + (item.id === 'bien-xanh' ? 450000 : 0), 0), [items]);
+
+  function remove(id: string) {
+    setItems((current) => current.filter((item) => item.id !== id));
+    setMessage('Đã cập nhật bản nháp cục bộ.');
+  }
+
+  function restore() {
+    setItems(stops);
+    setMessage('Đã khôi phục phiên bản hợp lệ trước đó.');
+  }
+
+  return (
+    <main className="itinerary-reference min-h-screen">
+      <section className="itinerary-reference-hero">
+        <div className="section-container flex flex-col gap-5 py-10 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="planner-overline">VivuGo · AI itinerary</p>
+            <h1 className="mt-2 text-3xl font-bold sm:text-5xl">Lịch trình Đà Nẵng</h1>
+            <p className="mt-3 max-w-xl text-sm text-white/75">01 — 04 tháng 10, 2099 · 3 điểm dừng · Dữ liệu đã kiểm chứng từ catalog.</p>
+          </div>
+          <div className="flex gap-2">
+            <Link href="/planner" className="itinerary-hero-button">Tạo lại</Link>
+            <button type="button" className="itinerary-save-button" onClick={() => setMessage('Đã lưu chuyến đi vào tài khoản.')}>Lưu chuyến đi</button>
+          </div>
+        </div>
+      </section>
+
+      <div className="section-container itinerary-reference-shell">
+        <section className="itinerary-reference-list" aria-label="Chi tiết lịch trình">
+          <div className="itinerary-day-tabs" role="tablist" aria-label="Chọn ngày">
+            {[1, 2, 3, 4].map((day) => (
+              <button key={day} type="button" role="tab" aria-selected={activeDay === day} className={activeDay === day ? 'is-active' : ''} onClick={() => setActiveDay(day)}>
+                <strong>Ngày {day}</strong><small>{day === 1 ? '01/10' : `${String(day).padStart(2, '0')}/10`}</small>
+              </button>
+            ))}
+          </div>
+
+          <div className="itinerary-trust-strip"><span>✓</span><div><strong>Lịch trình có căn cứ</strong><p>AI chỉ sắp xếp các địa điểm có nguồn dữ liệu. Bạn có thể chỉnh sửa bất cứ lúc nào.</p></div></div>
+
+          <div className="itinerary-stop-list">
+            {items.map((item, index) => (
+              <article className="itinerary-stop-card" key={item.id}>
+                <div className="itinerary-stop-index">{index + 1}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2"><span className="itinerary-kicker">{item.type}</span><span className={item.source.includes('Mới') ? 'badge badge-success' : 'badge badge-warning'}>{item.source.includes('Mới') ? '✓ Mới cập nhật' : '⚠ Cần làm mới'}</span></div>
+                  <h2>{item.title}</h2><p className="itinerary-stop-time">{item.time}</p><p className="itinerary-stop-source">Nguồn: {item.source}</p><p className="itinerary-stop-cost">{item.cost}</p>
+                </div>
+                <button type="button" className="itinerary-remove" onClick={() => remove(item.id)} aria-label={`Xóa ${item.title}`}>×</button>
+              </article>
+            ))}
+            {items.length === 0 && <div className="itinerary-empty">Chưa có điểm dừng trong ngày này.</div>}
+          </div>
+          <div className="itinerary-bottom-summary"><span>{items.length} điểm dừng</span><strong>{new Intl.NumberFormat('vi-VN').format(totalCost)} ₫</strong></div>
+          {message && <p className="itinerary-status" role="status">{message}</p>}
+        </section>
+
+        <aside className="itinerary-reference-map" aria-label="Bản đồ hành trình">
+          <div className="itinerary-map-toolbar"><div><p className="planner-overline text-vivugo-teal-700">Route overview</p><h2>Đi cùng một tuyến đường</h2></div><button type="button" className="map-icon-button" onClick={restore} aria-label="Khôi phục điểm dừng">↻</button></div>
+          <div className="itinerary-map-canvas">
+            <div className="map-water" /><div className="map-grid" />
+            <svg className="map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M25 35 C38 40, 42 48, 57 51 S68 65, 75 70" /></svg>
+            {items.map((item, index) => <button key={item.id} type="button" className="map-stop" style={{ left: `${item.position.left}%`, top: `${item.position.top}%` }} aria-label={`Mở ${item.title}`}><span>{index + 1}</span><small>{item.title}</small></button>)}
+            <div className="map-legend"><span><i className="legend-route" /> Tuyến đề xuất</span><span><i className="legend-bookable" /> Có thể đặt</span></div>
+          </div>
+          <div className="itinerary-map-actions"><button type="button" className="btn-secondary" onClick={() => setMessage('Chế độ chỉnh sửa đã sẵn sàng.')}>Chỉnh sửa</button><button type="button" className="btn-ai" onClick={() => setMessage('Đang kiểm tra lại thứ tự tuyến đường…')}>✦ Tối ưu tuyến</button></div>
+        </aside>
+      </div>
+    </main>
+  );
+}
