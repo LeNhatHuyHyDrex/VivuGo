@@ -11,35 +11,40 @@ It must not be confused with historical roadmap progress.
 
 ## Active Tasks
 
-| Phase | Owner | Status | Task |
-|---|---|---|---|
-| 11 | WorkBuddy AI | BLOCKED | Phase 11 takeover — `backend/.env.local` still has localhost placeholders; real Supabase connection strings not configured |
-| 39 | WorkBuddy AI | PARTIAL | Security hardening — PII/secret redaction + guard tests + limiter hardening + CI audit done; provider-console items deferred |
-| 13 | WorkBuddy AI | BLOCKED/PARTIAL | Flutter foundation / client setup |
-| 41 | WorkBuddy AI | BLOCKED/PARTIAL | Accessibility, performance and animation polish — web/admin/partner portion complete; Flutter verification pending |
-| 40 | Codex takeover slice | PARTIAL | Repository CI/CD and Docker readiness verified; real deployment evidence remains external |
+| Phase | Owner                | Status          | Task                                                                                                                         |
+| ----- | -------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Public | Claude Code          | IN_PROGRESS     | Consolidate Localgo Vite client into canonical `web/`, preserve Next.js at `web-reference-next/`, and finish Firebase/profile/reset/favorites contracts |
+| 11    | Claude Code (historical WorkBuddy evidence) | DONE           | Prisma schema/migration applied to configured local Supabase runtime; idempotent demo seed verified                         |
+| 39    | WorkBuddy AI         | PARTIAL        | PII/secret redaction, guards, limiter hardening, CI audit done; provider-console and release evidence remain               |
+| 13    | WorkBuddy AI         | PARTIAL        | Flutter scaffold, auth, API client, notifications, maps/weather UI; analyze/tests/debug APK pass, device/emulator verification remains |
+| 41    | WorkBuddy AI         | PARTIAL        | Web/admin/partner audit done; Flutter/device accessibility/performance verification remains                                |
+| 40    | Codex takeover slice | PARTIAL        | Repository CI/CD and Docker readiness verified; real deployment evidence intentionally excluded from current scope          |
 
 ## READY Tasks
 
 List only tasks whose dependencies are satisfied.
 
-_(none currently — WorkBuddy owns all phases, but Phase 11 needs an external Supabase credential; Phase 13/41 need Firebase client config; Phase 38 remains blocked by the board/runbook conflict.)_
+- **Localgo Stage 1:** Firebase-backed session shell and `/v1` profile/preferences integration in `VivuGo-localgo-ui/localgo-web/src/`; no root `web/` or `mobile/` changes.
+- **UI video-reference slice:** historical WorkBuddy task remains pending until its file scope is explicitly re-scoped.
+
+_No deployment task is active. Backend/mobile local verification is strong. Frontend reachability is blocked by the host safe-delete guard terminating Next.js dev/build cleanup. Remaining local verification depends on a real Firebase ID token for authenticated acceptance, browser/manual runs for the three frontends, and Android emulator/device checks. Production deploy, DNS, HTTPS and VPS/Vercel evidence are intentionally out of scope._
 
 ## BLOCKED Tasks
 
 List the active blocked tasks and their blockers.
 
-| Phase | Owner | Blocker | Needed From | Resolving Config/File |
-|-------|-------|---------|-------------|------------------------|
-| 11 | WorkBuddy AI | `backend/.env.local` has `localhost:5432`; real Supabase `DATABASE_URL`/`DIRECT_URL` with password are not configured | Project owner / Supabase connection dialog | Put real values only in ignored `backend/.env.local` |
-| 13 | WorkBuddy (partial) | Firebase client config missing (Android package name, SHA-1/SHA-256, `google-services.json`/`GoogleService-Info.plist`) | Project owner / Firebase console | `mobile/android/app/google-services.json`, `mobile/ios/Runner/GoogleService-Info.plist` |
-| 42 | WorkBuddy AI | Prisma migrations and seed are absent; verified Supabase `DATABASE_URL`/`DIRECT_URL` are unavailable | Project owner / Supabase connection dialog | Ignored `backend/.env.local`, then reviewed `backend/prisma/migrations/` and `backend/prisma/seed.ts` |
+| Phase | Owner               | Blocker                                                                                                                 | Needed From                                | Resolving Config/File                                                                                 |
+| ----- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| 11    | WorkBuddy AI        | `backend/.env.local` has `localhost:5432`; real Supabase `DATABASE_URL`/`DIRECT_URL` with password are not configured   | Project owner / Supabase connection dialog | Put real values only in ignored `backend/.env.local`                                                  |
+| 13    | WorkBuddy (partial) | Firebase client config missing (Android package name, SHA-1/SHA-256, `google-services.json`/`GoogleService-Info.plist`) | Project owner / Firebase console           | `mobile/android/app/google-services.json`, `mobile/ios/Runner/GoogleService-Info.plist`               |
+| 42    | WorkBuddy AI        | Prisma migrations and seed are absent; verified Supabase `DATABASE_URL`/`DIRECT_URL` are unavailable                    | Project owner / Supabase connection dialog | Ignored `backend/.env.local`, then reviewed `backend/prisma/migrations/` and `backend/prisma/seed.ts` |
 
 ## Historical Progress
 
 Historical roadmap phases do NOT define the current active phase.
 
 The active task is determined by:
+
 1. `TASK_BOARD.md`
 2. `CURRENT_WORK.md`
 3. dependency state
@@ -62,23 +67,36 @@ Each active task must record: **Agent / Task / Phase / Status / Started / Files 
 
 ## Active Tasks
 
-### 1. WorkBuddy — Flutter scaffold & verification
+### 0. WorkBuddy AI — Video-reference UI adaptation
 
 | Field | Value |
-|-------|-------|
-| **Agent** | WorkBuddy |
-| **Task** | Flutter app scaffold & SDK verification |
-| **Phase** | 13 |
-| **Status** | BLOCKED/PARTIAL |
-| **Started** | 2026-09-19 |
-| **Files being modified** | `mobile/pubspec.yaml`, `mobile/lib/`, `mobile/android/`, `mobile/ios/` (no changes while blocked) |
-| **Dependencies** | Phase 09 (monorepo scaffold) — DONE. Blocked on Firebase client config (Android package name, SHA-1/SHA-256, `google-services.json`) |
-| **Expected handoff** | WorkBuddy AI continues backend/API integration directly; no DeepSeek handoff required |
+| --- | --- |
+| **Agent** | WorkBuddy AI |
+| **Task** | Adapt selected-location planning patterns from the isolated video prototype into web Explore and mobile Explore without copying desktop layout |
+| **Phase** | 41 / local UI slice |
+| **Status** | PARTIAL — Explore selection dock completed; planner handoff and mobile bottom-sheet itinerary remain |
+| **Started** | 2026-10-05 |
+| **Files being modified** | `web/src/app/explore/page.tsx`, `web/src/components/explore/explore-results.tsx`, `mobile/lib/main.dart` |
+| **Dependencies** | Existing catalog/map/planner contracts; no architecture change |
+| **Expected handoff** | Continue with selected IDs in planner request and mobile planner map + draggable sheet |
+
+### 1. WorkBuddy — Flutter scaffold & verification
+
+| Field                    | Value                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Agent**                | WorkBuddy                                                                                                                            |
+| **Task**                 | Flutter app scaffold & SDK verification                                                                                              |
+| **Phase**                | 13                                                                                                                                   |
+| **Status**               | BLOCKED/PARTIAL                                                                                                                      |
+| **Started**              | 2026-09-19                                                                                                                           |
+| **Files being modified** | `mobile/pubspec.yaml`, `mobile/lib/`, `mobile/android/`, `mobile/ios/` (no changes while blocked)                                    |
+| **Dependencies**         | Phase 09 (monorepo scaffold) — DONE. Blocked on Firebase client config (Android package name, SHA-1/SHA-256, `google-services.json`) |
+| **Expected handoff**     | WorkBuddy AI continues backend/API integration directly; no DeepSeek handoff required                                                |
 
 ### 2. WorkBuddy AI — Security hardening takeover (Phase 39)
 
-| Field | Value |
-|-------|-------|
+| Field                    | Value                                                                                                                                                                                                                                                 |
+| --- | --- |
 | **Agent** | WorkBuddy AI |
 | **Task** | Security hardening audit and implementation in `backend/src/common/` and backend modules |
 | **Phase** | 39 |
@@ -93,8 +111,8 @@ Each active task must record: **Agent / Task / Phase / Status / Started / Files 
 
 ### 3. WorkBuddy — Accessibility, performance and animation polish (Phase 41)
 
-| Field | Value |
-|-------|-------|
+| Field                    | Value                                                                                                                                            |
+| --- | --- |
 | **Agent** | WorkBuddy |
 | **Task** | Complete remaining Flutter/device accessibility and performance verification |
 | **Phase** | 41 |
@@ -106,8 +124,8 @@ Each active task must record: **Agent / Task / Phase / Status / Started / Files 
 
 ### 4. WorkBuddy — Shared Phase 38 candidate (not claimable)
 
-| Field | Value |
-|-------|-------|
+| Field                    | Value                                                                                                                                                                          |
+| --- | --- |
 | **Agent** | WorkBuddy / Shared Primary candidate |
 | **Task** | Phase 38 board/runbook conflict requires owner resolution before claim |
 | **Phase** | 38 |
@@ -119,8 +137,8 @@ Each active task must record: **Agent / Task / Phase / Status / Started / Files 
 
 ### 5. WorkBuddy AI takeover — Supabase schema push (Phase 11 completion)
 
-| Field | Value |
-|-------|-------|
+| Field                    | Value                                                                                                     |
+| --- | --- |
 | **Agent** | WorkBuddy AI |
 | **Task** | Take over Phase 11: verify configuration, apply Prisma schema, seed data, and migration checks |
 | **Phase** | 11 |
@@ -137,7 +155,7 @@ Each active task must record: **Agent / Task / Phase / Status / Started / Files 
 ### Historical — DeepSeek Firebase Auth + RBAC enforcement (Phase 12)
 
 | Field | Value |
-|-------|-------|
+| --- | --- |
 | **Agent** | DeepSeek |
 | **Task** | Firebase Auth integration + RBAC guards |
 | **Phase** | 12 |
@@ -155,8 +173,8 @@ See `HANDOFF.md` for details.
 
 The following files are being modified and should NOT be touched by the other agent until handoff:
 
-- **WorkBuddy AI holds:** all project files as primary agent, subject to the active task scope and roadmap DoD.
-- **Claude Code holds:** none unless explicitly assigned.
+- **Claude Code holds:** `VivuGo-localgo-ui/localgo-web/src/` for the Localgo Stage 1 integration shell; narrowly scoped backend contract files only when listed in the active task.
+- **WorkBuddy AI holds:** no current exclusive lock; historical root `web/`/`mobile/` work must be re-scoped before modification.
 - **DeepSeek Harness holds:** none; historical ownership does not create a lock.
 
 ## Verified State Override — 2026-09-20
@@ -165,3 +183,84 @@ The following files are being modified and should NOT be touched by the other ag
 - Phase 42 is `PARTIAL`: `backend/prisma/migrations/202609200001_init/` and `backend/prisma/seed.mjs` exist; the opt-in seed ran twice without duplication. No real catalog records were invented.
 
 The older blocked rows above are historical context and are superseded by this verified-state override: Phase 11 has a live migration/status verification, while Phase 42 remains PARTIAL because deployment, catalog provenance, backup/restore, and non-destructive rehearsal evidence are still open.
+
+## User-directed Local Release Candidate Slice — 2026-09-20
+
+- **Agent:** WorkBuddy AI
+- **Status:** IN_PROGRESS
+- **Scope:** Connect public Explore and AI Planner/Itinerary flows to the local backend; document the evidence-based feature audit and manual checklist.
+- **Files changed:** `web/src/app/explore/page.tsx`, `web/src/app/planner/page.tsx`, `web/src/app/itinerary/page.tsx`, `web/src/app/layout.tsx`, `web/src/app/page.tsx`, `web/src/app/not-found.tsx`, `README.md`, `docs/LOCAL_RELEASE_CANDIDATE_AUDIT.md`, `docs/LOCAL_MANUAL_TEST_CHECKLIST.md`.
+- **Verification:** Workspace typecheck, backend tests (19 suites / 102 tests), backend build, web/admin/partner builds, format check, and local backend catalog/planner/availability smoke checks pass. Weather provider, Prisma migration status, AI provider smoke, Firebase auth, and Flutter device verification remain blocked or partial as documented.
+- **Non-scope:** VPS, Vercel, DNS, HTTPS, production deployment, and unrelated infrastructure work.
+
+## Weather Provider Manager — 2026-09-20
+
+- **Agent:** WorkBuddy AI
+- **Status:** PARTIAL
+- **Scope:** Open-Meteo default provider, WeatherAPI secondary provider, normalized weather response, provider-aware cache, automatic fallback, persisted `system_settings` configuration, protected Admin API/UI, Traveler place weather panel, and AI tool integration.
+- **Verification:** Backend typecheck passed; 25 suites / 120 tests passed; Open-Meteo passed through `/v1/weather`; `weather.get` passed through `WeatherService`; WeatherAPI direct smoke passed without logging credentials; unauthenticated Admin config request was denied.
+- **Blockers:** Current ignored Prisma URLs still target unreachable local PostgreSQL, so provider selection persistence cannot be smoke-tested against the database. Admin Firebase client/session is not wired, so the UI cannot yet obtain the bearer token required by the protected endpoints.
+- **Non-scope:** No deployment, commit, push, or production provider configuration.
+
+## Database/catalog continuation — 2026-09-20
+
+- **Status:** IN_PROGRESS/PARTIAL.
+- **Completed:** Supabase pooler configuration verified locally; Prisma migration status is up to date; `/health/ready` now performs a real database probe; seed is idempotent; public catalog reads persisted Prisma rows with demo fallback.
+- **Evidence:** Backend typecheck/build PASS; 25 suites / 121 tests PASS; persisted catalog endpoint smoke PASS; secret/config files remain ignored.
+- **Remaining:** Persist booking, availability, trips, payment, claims/listings, and community domains; wire authenticated Firebase sessions for Admin/Partner/Traveler.
+
+## Booking & Payment Prisma persistence — 2026-09-20
+
+- **Agent:** WorkBuddy AI
+- **Status:** DONE (local slice).
+- **Scope:** Replace in-memory `BookingService`/`PaymentService` storage with Prisma-backed persistence on the existing schema, preserving routes, domain types, transactional holds, and idempotency.
+- **Files changed:** `backend/src/booking/{booking.service.ts,booking.controller.ts,booking.module.ts,booking.service.spec.ts,booking.module.spec.ts}`, `backend/src/payments/{payment.service.ts,payment.controller.ts,payment.module.ts,payment.service.spec.ts}`.
+- **Verification:** Backend typecheck PASS; 26 suites / 160 tests PASS; backend build PASS.
+- **Non-scope:** No deployment, web, mobile, schema/migration, or seed changes. Live database smoke not run in this session.
+
+## Admin/Partner local auth & session UX — 2026-09-20
+
+- **Agent:** WorkBuddy AI
+- **Status:** DONE (local slice).
+- **Scope:** Firebase email sign-in/sign-out, a session-aware route gate, and an authenticated API client with Firebase ID token injection for the Admin and Partner portals. Reuses the existing backend `POST /v1/auth/session` contract.
+- **Files changed:** `admin/src/lib/{api-client.ts,session.tsx}` (new), `admin/src/components/auth-gate.tsx`, `admin/src/app/layout.tsx`, `admin/src/app/weather-settings/page.tsx`, `partner/src/lib/{api-client.ts,session.tsx}` (new), `partner/src/components/auth-gate.tsx`, `partner/src/app/layout.tsx`, `partner/src/app/weather-settings/page.tsx`, `.env.example`.
+- **Verification:** Admin and Partner typecheck PASS; Admin and Partner ESLint PASS; Admin and Partner production build PASS. No unit-test runner is configured in `admin`/`partner`, so verification is typecheck + lint + build.
+- **Non-scope:** No deployment, backend, schema, or route-contract changes; live sign-in against a running backend/Firebase was not exercised.
+
+## Mobile local auth & session integration — 2026-09-20
+
+- **Agent:** WorkBuddy AI
+- **Status:** DONE (local slice).
+- **Scope:** Firebase email login/register/logout UI, a session controller mirroring the Admin/Partner pattern, and an authenticated API client with Firebase ID token injection for the Flutter app. Reuses the existing backend `POST /v1/auth/session` contract and preserves the existing navigation shell. Also corrects the Trips call to `GET /v1/trips`, which derives the owner from the bearer token rather than a query parameter.
+- **Files changed:** `mobile/lib/{api_client.dart,session.dart,auth_view.dart}` (new), `mobile/lib/main.dart`, `mobile/test/widget_test.dart`, `mobile/test/{api_client_test.dart,auth_view_test.dart,session_controller_test.dart,support/fake_auth.dart}` (new).
+- **Verification:** `flutter analyze` PASS (0 issues); `flutter test` PASS (28 tests across 4 suites). No device/emulator build.
+- **Non-scope:** No deployment, backend, schema, route-contract, or seed changes; live sign-in against a running backend/Firebase was not exercised. Phase 13 Firebase client config and Phase 41 device verification remain blocked on external configuration.
+
+## Trip-group + AI Prisma persistence — 2026-09-20
+
+- **Agent:** WorkBuddy AI
+- **Status:** DONE (local slice).
+- **Scope:** Replace the remaining in-memory AI and trip-grouping storage with Prisma-backed persistence on the existing schema, preserving routes, controller contracts and the existing tests.
+- **Files changed:** `backend/src/trips/trip-group.service.ts`, `backend/src/trips/trip-group.service.spec.ts`, `backend/src/trips/trip.module.spec.ts` (new), `backend/src/ai/ai-control.service.ts`, `backend/src/ai/ai-control.controller.ts`, `backend/src/ai/ai-control.service.spec.ts`, `backend/src/ai/ai.module.spec.ts` (new), `backend/src/ai/planner.service.ts`, `backend/src/ai/planner.service.spec.ts`, `backend/src/ai/ai.controller.ts`, `agent/DECISIONS.md`.
+- **Verification:** Backend typecheck PASS; 28 suites / 182 tests PASS; backend build PASS; ESLint PASS on `src/ai` and `src/trips`. 15 new tests cover the Prisma grouping path, the persisted control snapshot, `ai_runs` traces, and module wiring (proving `PrismaService` is injected rather than silently falling back).
+- **Persistence map:** grouping → `trip_groups` + `trips.trip_group_id`/`fingerprint`/`fingerprint_version`; AI control config → `system_settings['ai.control.config']`; planner traces → `ai_runs` (authenticated actors only).
+- **Limitations:** No trip-verification-evidence table (verification stays in memory); `ai_runs.user_id` / `ai_prompts.created_by` are NOT NULL user FKs so anonymous planner calls keep the in-memory trace window; `ai_*` tables cannot hold the full control snapshot; `system_settings.updated_by` is null (no actor on the AI-control endpoints). See `agent/DECISIONS.md` D-011.
+- **Non-scope:** No deployment, schema/migration, seed, web/mobile UI, or route-contract changes; no live database smoke in this session.
+
+## Web traveler community/trips/bookings/checkout integration — 2026-09-20
+
+- **Agent:** WorkBuddy AI
+- **Status:** DONE (local slice).
+- **Scope:** Replace the remaining demo/local-only behavior in the public web traveler flows with authenticated backend API calls against the existing controller contracts, and add loading/error/empty states. Excludes deploy.
+- **Files changed:** `web/src/lib/api-client.ts`, `web/src/app/community/page.tsx`, `web/src/app/bookings/page.tsx`, `web/src/app/checkout/page.tsx`, `web/src/app/itinerary/page.tsx`, `web/src/app/accommodations/[slug]/page.tsx`.
+- **Verification:** web `npm run typecheck` PASS; web `npm run lint` PASS; web `npm run build` PASS.
+- **Limitations:** `room-demo-garden` remains the only room type the public checkout can reference because no public room-type listing endpoint exists; the community feed author is rendered as a stable `@<ownerId>` handle because `CommunityEntry` does not expose a display name; `trip` ratings remain in memory on the backend by design.
+
+## Localgo canonical web migration — 2026-10-06
+
+- **Agent:** Claude Code
+- **Status:** IN_PROGRESS — implementation and local verification complete; staged-diff review and commit remain.
+- **Scope:** Consolidated the cloned Localgo Vite/React client into `web/`; preserved the prior Next.js client under `web-reference-next/`; integrated Firebase session/profile/password-reset behavior; removed unsupported favorites and phone-profile assumptions; updated root scripts, docs, and static Vite/Nginx serving.
+- **Verification:** Canonical web `npm run typecheck` PASS; `npm run build` PASS; migration-touched web files targeted ESLint PASS. Full web lint remains failing with approximately 424 inherited Localgo errors and is documented as a pre-existing baseline issue. Backend `tsc --noEmit`, `nest build`, and Jest completed; admin and partner typecheck/build PASS.
+- **Known issues:** Favorites backend routes are absent, so the client shows an explicit unavailable state. Sass deprecation and unresolved runtime asset warnings remain non-blocking. No live Firebase acceptance, Docker image build, mobile device verification, commit, or push.
+- **Remaining work:** Review untracked/generated files, confirm the package-lock dependency delta, update the roadmap/decision/handoff evidence, stage only the intended migration candidate, run secret/generated-file scans, then create a local commit with the required attribution. Do not push.

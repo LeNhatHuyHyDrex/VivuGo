@@ -316,7 +316,8 @@ model User {
   pushTokens        PushToken[]
   auditLogs         AuditLog[]
   systemSettings    SystemSetting[]
-  mediaUploaded     MediaAsset[]
+  mediaUploaded     MediaAsset[]            @relation("mediaUploader")
+  mediaModerated    MediaAsset[]            @relation("mediaModerator")
   claimsDecided     AccommodationClaim[]    @relation("claimDecider")
   claimEvents       ClaimReviewEvent[]
   listingChecks     ListingReadinessCheck[]
@@ -506,11 +507,16 @@ model MediaAsset {
   bytes              BigInt?
   sortOrder          Int                 @default(0) @map("sort_order")
   moderationState    TripModerationState @default(NONE) @map("moderation_state")
+  rejectionReason    String?             @map("rejection_reason")
+  isCover            Boolean             @default(false) @map("is_cover")
+  moderatedBy        String?             @map("moderated_by") @db.Uuid
+  moderatedAt        DateTime?           @map("moderated_at") @db.Timestamptz(6)
   uploadedBy         String?             @map("uploaded_by") @db.Uuid
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   deletedAt          DateTime?           @map("deleted_at") @db.Timestamptz(6)
 
-  uploader      User?           @relation(fields: [uploadedBy], references: [id])
+  uploader      User?           @relation("mediaUploader", fields: [uploadedBy], references: [id])
+  moderator     User?           @relation("mediaModerator", fields: [moderatedBy], references: [id])
   claimEvidence ClaimEvidence[]
   coverTrips    Trip[]          @relation("tripCoverMedia")
 

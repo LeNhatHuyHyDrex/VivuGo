@@ -1,20 +1,230 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Req } from '@nestjs/common';
-import type { Request } from 'express';
+import { Body, Controller, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { AuthenticatedUser } from '../auth/auth.types';
+import { CurrentUser, RequirePermissions } from '../auth/decorators';
+import { FirebaseAuthGuard } from '../auth/firebase-auth.guard';
 import { ListingService } from './listing.service';
 
+/**
+ * Partner accommodation management (PA-09…PA-18).
+ *
+ * Every handler resolves the acting partner from the verified bearer token via `@CurrentUser`;
+ * the old `x-user-id` header and `demo-partner-user` fallback are removed (RBAC §3.3). The service
+ * layer still filters each query by that partner's own profile, so partner A can never read or
+ * mutate partner B's listings.
+ */
+@ApiTags('partner-listings')
+@ApiBearerAuth()
+@UseGuards(FirebaseAuthGuard)
 @Controller('partner')
 export class ListingController {
   constructor(private readonly listingService: ListingService) {}
-  @Post('accommodations') create(@Req() req: Request, @Body() body: { name: string; description: string; city: string; address: string; media_count?: number; amenities?: string[]; verification_status?: 'PENDING' | 'VERIFIED' | 'UNVERIFIED' }) { return { data: this.listingService.createListing({ partnerUserId: this.userId(req), name: body.name, description: body.description, city: body.city, address: body.address, mediaCount: body.media_count, amenities: body.amenities, verificationStatus: body.verification_status }) }; }
-  @Get('accommodations/:id/readiness') readiness(@Req() req: Request, @Param('id') id: string) { return { data: this.listingService.readiness(id, this.userId(req)) }; }
-  @Post('accommodations/:id/activate') activate(@Req() req: Request, @Param('id') id: string) { return { data: this.listingService.activate(id, this.userId(req)) }; }
-  @Post('accommodations/:id/suspend') suspend(@Req() req: Request, @Param('id') id: string) { return { data: this.listingService.suspend(id, this.userId(req)) }; }
-  @Get('accommodations/:id/room-types') rooms(@Req() req: Request, @Param('id') id: string) { return { data: this.listingService.listRoomTypes(id, this.userId(req)) }; }
-  @Post('accommodations/:id/room-types') room(@Req() req: Request, @Param('id') id: string, @Body() body: { name: string; description: string; max_occupancy: number; max_adults: number; max_children: number; total_units: number }) { return { data: this.listingService.createRoomType({ listingId: id, name: body.name, description: body.description, maxOccupancy: body.max_occupancy, maxAdults: body.max_adults, maxChildren: body.max_children, totalUnits: body.total_units }, this.userId(req)) }; }
-  @Patch('room-types/:id') updateRoom(@Req() req: Request, @Param('id') id: string, @Body() body: Record<string, unknown>) { return { data: this.listingService.updateRoomType(id, this.userId(req), { name: body.name as string | undefined, description: body.description as string | undefined, maxOccupancy: body.max_occupancy as number | undefined, maxAdults: body.max_adults as number | undefined, maxChildren: body.max_children as number | undefined, totalUnits: body.total_units as number | undefined }) }; }
-  @Put('room-types/:id/rates') rates(@Req() req: Request, @Param('id') id: string, @Body() body: { stay_date: string; price_minor: number; currency?: 'VND'; min_stay_nights?: number; closed_to_arrival?: boolean; closed_to_departure?: boolean }) { return { data: this.listingService.upsertRate({ roomTypeId: id, stayDate: body.stay_date, priceMinor: body.price_minor, currency: body.currency ?? 'VND', minStayNights: body.min_stay_nights ?? 1, closedToArrival: body.closed_to_arrival ?? false, closedToDeparture: body.closed_to_departure ?? false }, this.userId(req)) }; }
-  @Put('room-types/:id/inventory') inventory(@Req() req: Request, @Param('id') id: string, @Body() body: { stay_date: string; total_units: number; status?: 'OPEN' | 'CLOSED' | 'STOP_SELL'; booked_units?: number; held_units?: number; version?: number }) { return { data: this.listingService.upsertInventory({ roomTypeId: id, stayDate: body.stay_date, totalUnits: body.total_units, status: body.status ?? 'OPEN', bookedUnits: body.booked_units, heldUnits: body.held_units, version: body.version }, this.userId(req)) }; }
-  @Post('accommodations/:id/policies') policy(@Req() req: Request, @Param('id') id: string, @Body() body: { type: 'CANCELLATION' | 'CHECK_IN_CHECK_OUT' | 'CHILDREN' | 'PETS' | 'PAYMENT' | 'HOUSE_RULES' | 'OTHER'; title: string; description: string; is_refundable?: boolean; free_cancel_until_hours?: number }) { return { data: this.listingService.upsertPolicy({ listingId: id, type: body.type, title: body.title, description: body.description, isRefundable: body.is_refundable, freeCancelUntilHours: body.free_cancel_until_hours }, this.userId(req)) }; }
-  private userId(req: Request): string { return (req.headers['x-user-id'] as string | undefined)?.trim() || 'demo-partner-user'; }
-}
 
+  @Get('accommodations')
+  @RequirePermissions('accommodation.manage.own_property')
+  async list(@CurrentUser() user: AuthenticatedUser) {
+    return { data: await this.listingService.listListings(user.id) };
+  }
+
+  @Post('accommodations')
+  @RequirePermissions('accommodation.manage.own_property')
+  async create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body()
+    body: {
+      name: string;
+      description: string;
+      city: string;
+      address: string;
+      /** Deprecated compatibility field. Real media must be uploaded and confirmed after creation. */
+      media_count?: number;
+      amenities?: string[];
+      verification_status?: 'PENDING' | 'VERIFIED' | 'UNVERIFIED';
+    }
+  ) {
+    return {
+      data: await this.listingService.createListing({
+        partnerUserId: user.id,
+        name: body.name,
+        description: body.description,
+        city: body.city,
+        address: body.address,
+        mediaCount: body.media_count,
+        amenities: body.amenities,
+        verificationStatus: body.verification_status,
+      }),
+    };
+  }
+
+  @Get('accommodations/:id/readiness')
+  @RequirePermissions('accommodation.manage.own_property')
+  async readiness(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return { data: await this.listingService.readiness(id, user.id) };
+  }
+
+  @Post('accommodations/:id/activate')
+  @RequirePermissions('accommodation.activate.own_property')
+  async activate(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return { data: await this.listingService.activate(id, user.id) };
+  }
+
+  @Post('accommodations/:id/suspend')
+  @RequirePermissions('accommodation.manage.own_property')
+  async suspend(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return { data: await this.listingService.suspend(id, user.id) };
+  }
+
+  @Get('accommodations/:id/room-types')
+  @RequirePermissions('room.manage.own_property')
+  async rooms(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return { data: await this.listingService.listRoomTypes(id, user.id) };
+  }
+
+  @Post('accommodations/:id/room-types')
+  @RequirePermissions('room.manage.own_property')
+  async room(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body()
+    body: {
+      name: string;
+      description: string;
+      max_occupancy: number;
+      max_adults: number;
+      max_children: number;
+      total_units: number;
+    }
+  ) {
+    return {
+      data: await this.listingService.createRoomType(
+        {
+          listingId: id,
+          name: body.name,
+          description: body.description,
+          maxOccupancy: body.max_occupancy,
+          maxAdults: body.max_adults,
+          maxChildren: body.max_children,
+          totalUnits: body.total_units,
+        },
+        user.id
+      ),
+    };
+  }
+
+  @Patch('room-types/:id')
+  @RequirePermissions('room.manage.own_property')
+  async updateRoom(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() body: Record<string, unknown>
+  ) {
+    return {
+      data: await this.listingService.updateRoomType(id, user.id, {
+        name: body.name as string | undefined,
+        description: body.description as string | undefined,
+        maxOccupancy: body.max_occupancy as number | undefined,
+        maxAdults: body.max_adults as number | undefined,
+        maxChildren: body.max_children as number | undefined,
+        totalUnits: body.total_units as number | undefined,
+      }),
+    };
+  }
+
+  @Put('room-types/:id/rates')
+  @RequirePermissions('rate.manage.own_property')
+  async rates(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body()
+    body: {
+      stay_date: string;
+      price_minor: number;
+      currency?: 'VND';
+      min_stay_nights?: number;
+      closed_to_arrival?: boolean;
+      closed_to_departure?: boolean;
+    }
+  ) {
+    return {
+      data: await this.listingService.upsertRate(
+        {
+          roomTypeId: id,
+          stayDate: body.stay_date,
+          priceMinor: body.price_minor,
+          currency: body.currency ?? 'VND',
+          minStayNights: body.min_stay_nights ?? 1,
+          closedToArrival: body.closed_to_arrival ?? false,
+          closedToDeparture: body.closed_to_departure ?? false,
+        },
+        user.id
+      ),
+    };
+  }
+
+  @Put('room-types/:id/inventory')
+  @RequirePermissions('inventory.manage.own_property')
+  async inventory(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body()
+    body: {
+      stay_date: string;
+      total_units: number;
+      status?: 'OPEN' | 'CLOSED' | 'STOP_SELL';
+      booked_units?: number;
+      held_units?: number;
+      version?: number;
+    }
+  ) {
+    return {
+      data: await this.listingService.upsertInventory(
+        {
+          roomTypeId: id,
+          stayDate: body.stay_date,
+          totalUnits: body.total_units,
+          status: body.status ?? 'OPEN',
+          bookedUnits: body.booked_units,
+          heldUnits: body.held_units,
+          version: body.version,
+        },
+        user.id
+      ),
+    };
+  }
+
+  @Post('accommodations/:id/policies')
+  @RequirePermissions('accommodation.manage.own_property')
+  async policy(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body()
+    body: {
+      type:
+        | 'CANCELLATION'
+        | 'CHECK_IN_CHECK_OUT'
+        | 'CHILDREN'
+        | 'PETS'
+        | 'PAYMENT'
+        | 'HOUSE_RULES'
+        | 'OTHER';
+      title: string;
+      description: string;
+      is_refundable?: boolean;
+      free_cancel_until_hours?: number;
+    }
+  ) {
+    return {
+      data: await this.listingService.upsertPolicy(
+        {
+          listingId: id,
+          type: body.type,
+          title: body.title,
+          description: body.description,
+          isRefundable: body.is_refundable,
+          freeCancelUntilHours: body.free_cancel_until_hours,
+        },
+        user.id
+      ),
+    };
+  }
+}

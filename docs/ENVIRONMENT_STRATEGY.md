@@ -21,7 +21,7 @@
 
 | Môi trường | Mục đích | Backend | Web/Admin/Partner | Database | Mobile |
 |---|---|---|---|---|---|
-| `local` | dev hằng ngày, emulator | NestJS `localhost:3000` | Next.js `localhost:3001–3003` | Supabase (dùng chung) hoặc Postgres local | Flutter debug build |
+| `local` | dev hằng ngày, emulator | NestJS `localhost:3000` | Localgo Vite `localhost:3010`; Next.js admin/partner `localhost:3002–3003` | Supabase (dùng chung) hoặc Postgres local | Flutter debug build |
 | `staging` | test trước demo, rehearsal | Docker trên VPS | Vercel Preview | Supabase nhánh riêng nếu có | Flutter profile build |
 | `production` | demo đồ án | Docker trên VPS + Nginx + HTTPS | Vercel Production | Supabase production | APK release |
 
@@ -100,12 +100,14 @@ Nhóm bắt buộc để chạy được: `NODE_ENV`, `PORT`, `DATABASE_URL`, `D
 
 ### 4.2. Web công khai (`web/.env.local`)
 
+The canonical public client is the Localgo Vite application. Its browser-visible configuration uses `VITE_*` names:
+
 | Loại | Biến | Ghi chú |
 |---|---|---|
-| Public | `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY_WEB` | an toàn khi lộ |
-| Server-only | `SUPABASE_SECRET_KEY` (nếu web có route handler cần), `API_INTERNAL_TOKEN` | **không** có prefix `NEXT_PUBLIC_` |
+| Public | `VITE_API_BASE_URL`, `VITE_FIREBASE_*`, `VITE_GOOGLE_CLIENT_ID`, `VITE_FACEBOOK_APP_ID` | an toàn khi lộ; restrict provider settings |
+| Server-only | Không có | Public Vite web không có server route; secrets chỉ ở backend |
 
-**Quy tắc cứng:** biến nào có prefix `NEXT_PUBLIC_` thì coi như công khai. Không đặt `SUPABASE_SECRET_KEY`, `CLOUDINARY_API_SECRET`, `RESEND_API_KEY`, `PAYMENT_*` vào web dưới bất kỳ hình thức nào.
+**Quy tắc cứng:** mọi biến `VITE_*` đều được nhúng vào browser bundle. Không đặt `CLOUDINARY_API_SECRET`, `RESEND_API_KEY`, `PAYMENT_*`, Firebase Admin credentials hoặc database keys vào web dưới bất kỳ hình thức nào. `web-reference-next/` là bản Next.js lưu để rollback/reference, không phải public client hiện tại.
 
 ### 4.3. Admin / Partner (`admin/.env.local`, `partner/.env.local`)
 
@@ -157,7 +159,7 @@ Các biến:
 | Firebase Admin | Project owner | `firebase_cauhinh/` qua `GOOGLE_APPLICATION_CREDENTIALS` | secret manager hoặc file quyền `600` trên VPS | tất cả client bundle, Git |
 | Firebase client config | Project owner | app local config | Vercel env / Firebase config file theo app | server secret fields |
 | Google backend key | Project owner | `backend/.env.local` | VPS `.env` | client bundle |
-| Google web/mobile key | Project owner | `web/.env.local` / `mobile/dart_define.dev.json` | Vercel env / release dart define | không giới hạn restriction |
+| Google web/mobile key | Project owner | `web/.env.local` / `mobile/dart_define.dev.json` | Vercel env / release dart define | phải giới hạn theo domain/package; không dùng key unrestricted |
 | Cloudinary / Resend / payOS signing | Project owner | `backend/.env.local` | VPS `.env` | web, mobile, Git |
 | AI provider key | Project owner | `backend/.env.local` khi được cung cấp | VPS `.env` | Admin UI, `ai_providers` database table, client |
 | Deploy credentials | Project owner | không lưu trong repo | GitHub Actions Secrets / SSH agent | `.env.example`, chat, Git |

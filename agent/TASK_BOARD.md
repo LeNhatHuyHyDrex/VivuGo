@@ -1,10 +1,10 @@
 # TASK_BOARD.md — VivuGo Phase Allocation
 
-> **Rule:** Primary owner is WorkBuddy AI for all phases. Claude Code is optional backup. DeepSeek Harness is inactive historical attribution only. See `AGENT_COORDINATION.md` §2–4.
+> **Rule:** Primary owner is Claude Code for all phases unless a current task explicitly records another scoped owner. WorkBuddy AI attribution is historical. DeepSeek Harness is inactive historical attribution only. See `AGENT_COORDINATION.md` §2–4.
 
 ## Legend
 
-- **Owner:** WorkBuddy AI = primary owner for all domains · Claude Code = optional backup · DeepSeek Harness = inactive historical attribution
+- **Owner:** Claude Code = primary owner for all domains · WorkBuddy AI = historical attribution · DeepSeek Harness = inactive historical attribution
 - **Status:** DONE ✅ · IN_PROGRESS 🔄 · READY ▫️ · TODO ⬜ · BLOCKED 🚫 · PARTIAL ⚠️
 - **Dependency:** Phase(s) that must be DONE before this can start
 

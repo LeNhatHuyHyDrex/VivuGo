@@ -1,5 +1,6 @@
-import { HttpException, HttpStatus } from '@nestjs/common';
+import { HttpStatus } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { PrismaService } from '../database/prisma.service';
 import { HealthController } from './health.controller';
 import { HealthService } from './health.service';
 
@@ -9,7 +10,13 @@ describe('HealthController', () => {
   beforeEach(async () => {
     const module = await Test.createTestingModule({
       controllers: [HealthController],
-      providers: [HealthService],
+      providers: [
+        HealthService,
+        {
+          provide: PrismaService,
+          useValue: { $queryRaw: jest.fn().mockResolvedValue([{ result: 1 }]) },
+        },
+      ],
     }).compile();
     controller = module.get(HealthController);
   });
@@ -20,22 +27,29 @@ describe('HealthController', () => {
     );
   });
 
-  it('does not claim readiness before database wiring exists', () => {
-    // The controller throws HttpException(503) when DB is not yet wired.
-    expect(() => controller.ready()).toThrow(HttpException);
-    try {
-      controller.ready();
-      fail('Expected HttpException to be thrown');
-    } catch (e) {
-      expect(e).toBeInstanceOf(HttpException);
-      expect((e as HttpException).getStatus()).toBe(HttpStatus.SERVICE_UNAVAILABLE);
-      const payload = (e as HttpException).getResponse() as Record<string, unknown>;
-      expect(payload).toEqual(
-        expect.objectContaining({
-          status: 'degraded',
-          checks: expect.objectContaining({ database: 'not_configured' }),
-        })
-      );
-    }
+  it('reports readiness after a successful database probe', async () => {
+    await expect(controller.ready()).resolves.toEqual(
+      expect.objectContaining({
+        status: 'ok',
+        checks: expect.objectContaining({ database: 'ok' }),
+      })
+    );
+  });
+
+  it('returns 503 when the database probe fails', async () => {
+    const module = await Test.createTestingModule({
+      controllers: [HealthController],
+      providers: [
+        HealthService,
+        {
+          provide: PrismaService,
+          useValue: { $queryRaw: jest.fn().mockRejectedValue(new Error('database unavailable')) },
+        },
+      ],
+    }).compile();
+
+    await expect(module.get(HealthController).ready()).rejects.toMatchObject({
+      status: HttpStatus.SERVICE_UNAVAILABLE,
+    });
   });
 });

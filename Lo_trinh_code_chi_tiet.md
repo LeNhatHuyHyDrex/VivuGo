@@ -39,6 +39,7 @@
 
 ```md
 **Nhật ký phiên**
+
 - Ngày:
 - Trạng thái:
 - Kết quả:
@@ -87,17 +88,17 @@ Không dùng microservices ở MVP. Redis chỉ thêm khi có nhu cầu đo đư
 
 ## 1.4. Bộ tài liệu đặc tả (đọc kèm theo phiên)
 
-| Tài liệu | Trạng thái | Dùng cho phiên |
-|---|---|---|
-| `PROJECT_CONTEXT_VivuGo.md` | có sẵn | mọi phiên |
-| `docs/ENVIRONMENT_STRATEGY.md` | **mới** | 00, 09, 40, 42 |
-| `.gitignore`, `.env.example` | **mới** | 00, 09 |
-| `docs/ux/SCREEN_ID_REGISTRY.md` | **mới** | 02, 13–38 |
-| `docs/database/ERD.md` | **mới** | 05, 11, 24, 25, 37 |
-| `docs/api/API_CONTRACT.md` | **mới** | 07, 10, 14–33 |
-| `docs/api/RBAC_MATRIX.md` | **mới** | 07, 12, 40 |
-| `docs/VivuGo_UX_ARCHITECTURE.md` / `_REVIEW.md` | có sẵn | 02 |
-| `docs/design/VIVUGO_UI_UX_DESIGN_SYSTEM.md` | có sẵn | 03 |
+| Tài liệu                                        | Trạng thái | Dùng cho phiên     |
+| ----------------------------------------------- | ---------- | ------------------ |
+| `PROJECT_CONTEXT_VivuGo.md`                     | có sẵn     | mọi phiên          |
+| `docs/ENVIRONMENT_STRATEGY.md`                  | **mới**    | 00, 09, 40, 42     |
+| `.gitignore`, `.env.example`                    | **mới**    | 00, 09             |
+| `docs/ux/SCREEN_ID_REGISTRY.md`                 | **mới**    | 02, 13–38          |
+| `docs/database/ERD.md`                          | **mới**    | 05, 11, 24, 25, 37 |
+| `docs/api/API_CONTRACT.md`                      | **mới**    | 07, 10, 14–33      |
+| `docs/api/RBAC_MATRIX.md`                       | **mới**    | 07, 12, 40         |
+| `docs/VivuGo_UX_ARCHITECTURE.md` / `_REVIEW.md` | có sẵn     | 02                 |
+| `docs/design/VIVUGO_UI_UX_DESIGN_SYSTEM.md`     | có sẵn     | 03                 |
 
 Ba tài liệu **mới** (ERD, API contract, RBAC) là bản `PROPOSED` — Phiên 05 và 07 có nhiệm vụ
 **rà soát và chốt**, không phải viết lại từ đầu.
@@ -108,24 +109,24 @@ Ba tài liệu **mới** (ERD, API contract, RBAC) là bản `PROPOSED` — Phi�
 
 ## 2.1. Inventory đã đọc
 
-| # | Frame | Node ID | Nhận xét chính |
-|---:|---|---|---|
-| 1 | VivuGo Mobile Home (Locked Living Atlas) | `8:3300` | Home dày thông tin, trust/source tốt, AI entry rõ. |
-| 2 | Concept B: Modern AI Travel | `8:3613` | Concept mobile nhẹ hơn; cần quyết định dùng như alternative hay bỏ. |
-| 3 | VivuGo Desktop Home (Refined Living Atlas) | `8:3946` | Living Atlas nổi bật, bố cục bản đồ/curation tốt. |
-| 4 | VivuGo Mobile Explore & Map Split | `8:4508` | Card rất dài; cần list/map mode rõ và sticky controls. |
-| 5 | VivuGo Accommodation Detail (Bookable) | `8:4784` | Trust, room selection và sticky CTA tốt; cần state unavailable/price changed. |
-| 6 | VivuGo Mobile Booking & Payment State | `8:4999` | Payment transparency tốt; phải thêm delayed webhook/expired/retry. |
-| 7 | VivuGo Mobile AI Planner Wizard | `8:5267` | Selection-first tốt; cần draft persistence và validation states. |
-| 8 | VivuGo Mobile AI Itinerary Editor | `8:5487` | Timeline chi tiết; cần diff/reorder/recovery từ plan invalid. |
-| 9 | VivuGo Partner Claim & Verification Portal | `8:5822` | Evidence-rich; cần responsive/tablet/mobile và upload errors. |
-| 10 | VivuGo Mobile Community Trip & Use This Trip | `8:6208` | Attribution tốt; cần privacy/moderation/report/use flow. |
-| 11 | VivuGo Mobile Booking Confirmed & Pass | `8:6462` | Peak moment mạnh; cần offline pass và accessibility QR. |
-| 12 | VivuGo Admin Partner Claim Review & Audit | `8:6680` | Audit UI tốt; cần không tự động hóa quyết định dựa trust score. |
-| 13 | VivuGo Mobile My Trips & Itinerary Hub | `8:7085` | Lifecycle rõ; cần Create Trip và private/public distinction. |
-| 14 | VivuGo Web Booking & Checkout Summary | `8:7356` | Cost transparency tốt; cần responsive mobile web và validation. |
-| 15 | VivuGo Mobile Profile & Account Hub | `8:7754` | Account hub đầy đủ; cần data/session/privacy flows. |
-| 16 | VivuGo Web Explore & Interactive Map Split | `8:8048` | Split-view hợp lý; map còn mang tính minh họa, cần state/interaction thật. |
+|   # | Frame                                        | Node ID  | Nhận xét chính                                                                |
+| --: | -------------------------------------------- | -------- | ----------------------------------------------------------------------------- |
+|   1 | VivuGo Mobile Home (Locked Living Atlas)     | `8:3300` | Home dày thông tin, trust/source tốt, AI entry rõ.                            |
+|   2 | Concept B: Modern AI Travel                  | `8:3613` | Concept mobile nhẹ hơn; cần quyết định dùng như alternative hay bỏ.           |
+|   3 | VivuGo Desktop Home (Refined Living Atlas)   | `8:3946` | Living Atlas nổi bật, bố cục bản đồ/curation tốt.                             |
+|   4 | VivuGo Mobile Explore & Map Split            | `8:4508` | Card rất dài; cần list/map mode rõ và sticky controls.                        |
+|   5 | VivuGo Accommodation Detail (Bookable)       | `8:4784` | Trust, room selection và sticky CTA tốt; cần state unavailable/price changed. |
+|   6 | VivuGo Mobile Booking & Payment State        | `8:4999` | Payment transparency tốt; phải thêm delayed webhook/expired/retry.            |
+|   7 | VivuGo Mobile AI Planner Wizard              | `8:5267` | Selection-first tốt; cần draft persistence và validation states.              |
+|   8 | VivuGo Mobile AI Itinerary Editor            | `8:5487` | Timeline chi tiết; cần diff/reorder/recovery từ plan invalid.                 |
+|   9 | VivuGo Partner Claim & Verification Portal   | `8:5822` | Evidence-rich; cần responsive/tablet/mobile và upload errors.                 |
+|  10 | VivuGo Mobile Community Trip & Use This Trip | `8:6208` | Attribution tốt; cần privacy/moderation/report/use flow.                      |
+|  11 | VivuGo Mobile Booking Confirmed & Pass       | `8:6462` | Peak moment mạnh; cần offline pass và accessibility QR.                       |
+|  12 | VivuGo Admin Partner Claim Review & Audit    | `8:6680` | Audit UI tốt; cần không tự động hóa quyết định dựa trust score.               |
+|  13 | VivuGo Mobile My Trips & Itinerary Hub       | `8:7085` | Lifecycle rõ; cần Create Trip và private/public distinction.                  |
+|  14 | VivuGo Web Booking & Checkout Summary        | `8:7356` | Cost transparency tốt; cần responsive mobile web và validation.               |
+|  15 | VivuGo Mobile Profile & Account Hub          | `8:7754` | Account hub đầy đủ; cần data/session/privacy flows.                           |
+|  16 | VivuGo Web Explore & Interactive Map Split   | `8:8048` | Split-view hợp lý; map còn mang tính minh họa, cần state/interaction thật.    |
 
 Figma hiện có **6 styles và 0 published components**. Vì vậy giao diện đẹp về concept nhưng chưa phải design system implementation-ready.
 
@@ -165,11 +166,11 @@ Motion VivuGo phải “calm, geographic, trustworthy”, không biến app thà
 
 ### Token đề xuất
 
-| Token | Thời lượng | Dùng cho |
-|---|---:|---|
-| `motion.instant` | 80–100 ms | pressed/ripple/selection feedback |
-| `motion.fast` | 140–180 ms | chip, icon, small state change |
-| `motion.standard` | 220–280 ms | card expand, sheet, tab content |
+| Token             | Thời lượng | Dùng cho                                             |
+| ----------------- | ---------: | ---------------------------------------------------- |
+| `motion.instant`  |  80–100 ms | pressed/ripple/selection feedback                    |
+| `motion.fast`     | 140–180 ms | chip, icon, small state change                       |
+| `motion.standard` | 220–280 ms | card expand, sheet, tab content                      |
 | `motion.emphasis` | 320–420 ms | success pass, route reveal, major spatial transition |
 
 Easing:
@@ -238,14 +239,14 @@ Nếu repo từng bị push công khai hoặc `cau hinh.txt` bị chia sẻ ra n
 
 ## 3.4. Bẫy đã biết
 
-| Bẫy | Xử lý |
-|---|---|
-| Flutter không đọc được `NEXT_PUBLIC_*` | mobile dùng `--dart-define-from-file`, biến riêng (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) |
-| `GOOGLE_APPLICATION_CREDENTIALS` với private key nhiều dòng bị hỏng khi copy | ưu tiên trỏ tới file JSON, không tách 3 biến rời |
-| `localhost` trong app mobile là chính điện thoại | dùng `10.0.2.2` (emulator) hoặc LAN IP (máy thật) |
-| Android 9+ chặn HTTP cleartext | `network_security_config.xml` **chỉ ở debug build** |
-| `.env` lọt vào bundle Next.js | chỉ biến `NEXT_PUBLIC_*` mới ra client; kiểm bằng build output |
-| `cau hinh.txt` có 2 key Google Places khác nhau | key server cho backend, key mobile cho app — không dùng lẫn |
+| Bẫy                                                                          | Xử lý                                                                                   |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Flutter không đọc được `NEXT_PUBLIC_*`                                       | mobile dùng `--dart-define-from-file`, biến riêng (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) |
+| `GOOGLE_APPLICATION_CREDENTIALS` với private key nhiều dòng bị hỏng khi copy | ưu tiên trỏ tới file JSON, không tách 3 biến rời                                        |
+| `localhost` trong app mobile là chính điện thoại                             | dùng `10.0.2.2` (emulator) hoặc LAN IP (máy thật)                                       |
+| Android 9+ chặn HTTP cleartext                                               | `network_security_config.xml` **chỉ ở debug build**                                     |
+| `.env` lọt vào bundle Next.js                                                | chỉ biến `NEXT_PUBLIC_*` mới ra client; kiểm bằng build output                          |
+| `cau hinh.txt` có 2 key Google Places khác nhau                              | key server cho backend, key mobile cho app — không dùng lẫn                             |
 
 ---
 
@@ -332,6 +333,7 @@ flutter run
 **User cần bổ sung:** xác nhận tên domain dự kiến và Android package name dự kiến (cần cho Firebase config và giới hạn key).
 
 **DoD:**
+
 - `git check-ignore -v` chứng minh chặn đúng `cau hinh.txt` + `firebase_cauhinh/` + `.env*`.
 - `.env.example` chỉ chứa placeholder, đủ biến cho 5 app.
 - Bảng owner/scope hoàn chỉnh.
@@ -340,9 +342,10 @@ flutter run
 - `git status` sạch, không thấy file secret.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-17
 - Trạng thái: [x] Hoàn thành
-- Kết quả: Xác nhận .gitignore chặn đúng 9 pattern secret (cau hinh.txt, firebase_cauhinh/, .env*, google-services.json, *.jks, dart_define*.json). Secret scan pass 0 findings. ADR-000 đã ghi. ENVIRONMENT_STRATEGY.md bổ sung quy ước Gitleaks (§4.6). CONTRIBUTING.md tạo mới với quy tắc secret + nghiệp vụ cứng.
+- Kết quả: Xác nhận .gitignore chặn đúng 9 pattern secret (cau hinh.txt, firebase_cauhinh/, .env*, google-services.json, _.jks, dart_define_.json). Secret scan pass 0 findings. ADR-000 đã ghi. ENVIRONMENT_STRATEGY.md bổ sung quy ước Gitleaks (§4.6). CONTRIBUTING.md tạo mới với quy tắc secret + nghiệp vụ cứng.
 - File thay đổi: .gitignore (tạo mới), .env.example (tạo mới), docs/ENVIRONMENT_STRATEGY.md (tạo mới + cập nhật §4.6), docs/architecture/adr/ADR-000-credential-handling.md (tạo mới), CONTRIBUTING.md (tạo mới), Lo_trinh_code.md (cập nhật checklist Phiên 00 → [x]).
 - Migration/API thay đổi: Không (phiên đặc tả, chưa code).
 - Test đã chạy: git check-ignore -v (9/9 paths blocked), git grep secret-pattern scan (PASS: 0 credential values).
@@ -370,22 +373,23 @@ flutter run
 
 **ADR phải ghi (đánh số từ ADR-001):**
 
-| ADR | Nội dung |
-|---|---|
-| ADR-000 | Không rotate key hiện có (ghi ở Phiên 00) |
-| ADR-001 | Modular monolith, không microservices |
+| ADR     | Nội dung                                                           |
+| ------- | ------------------------------------------------------------------ |
+| ADR-000 | Không rotate key hiện có (ghi ở Phiên 00)                          |
+| ADR-001 | Modular monolith, không microservices                              |
 | ADR-002 | Layout monorepo (5 app, shared package chỉ tạo khi có ≥2 consumer) |
-| ADR-003 | Phạm vi web công khai |
-| ADR-004 | Booking là first-class route, không phải tab thứ 6 |
-| ADR-005 | AI Operator là permission bundle, không phải role |
-| ADR-006 | Chế độ payment (mock / payOS sandbox) |
-| ADR-007 | Cancellation/refund ở P0 hay P1 |
+| ADR-003 | Phạm vi web công khai                                              |
+| ADR-004 | Booking là first-class route, không phải tab thứ 6                 |
+| ADR-005 | AI Operator là permission bundle, không phải role                  |
+| ADR-006 | Chế độ payment (mock / payOS sandbox)                              |
+| ADR-007 | Cancellation/refund ở P0 hay P1                                    |
 
 **Output:** ADR đánh số, decision log và updated scope matrix.
 
 **DoD:** không còn câu hỏi P0 ngăn ERD/API; mọi quyết định có lý do/trade-off.
 
 **Nhật ký phiên:**
+
 - Trạng thái: [x] Hoàn thành
 - Kết quả: Tạo ADR-001 tổng hợp 7 decisions (modular monolith, monorepo layout, web scope, booking route, AI Operator permission bundle, payment mock+payOS, cancellation P1). Mọi decision có context/lý do/trade-off/consequences. Provider table và language/theme decisions kèm theo.
 - File thay đổi: docs/architecture/adr/ADR-001-mvp-scope-and-architecture-decisions.md (tạo mới), Lo_trinh_code.md (Phiên 01 → [x]).
@@ -416,6 +420,7 @@ flutter run
 6. Tách Create/Save/Complete/Publish/Derived Trip.
 7. Booking Hub riêng (`BK-11`, `BK-12`); thêm delayed webhook, payment reconciliation, inventory/price change.
 8. Partner: claim conflict, evidence rejected, listing readiness, activate/suspend.
+
 - Admin: payment detail/provider status/AI validation failure.
 - Chốt P0 bằng vertical slice thay vì cố làm 120 màn hình.
 
@@ -424,6 +429,7 @@ flutter run
 **DoD:** ID duy nhất; screen count đúng; P0 routes và recovery states đầy đủ.
 
 **Nhật ký phiên:**
+
 - Trạng thái: [x] Hoàn thành (trừ 1 mục `[!]` chờ user rename frame Figma)
 - Kết quả: Áp migration ID vào `docs/VivuGo_UX_ARCHITECTURE.md` — Traveler `AI-01…14` → `TP-01…14`
   (mục 7.3), Admin AI `AI-01…12` → `AC-01…12` (tách thành mục 7.8 riêng). Xác minh bằng grep:
@@ -475,6 +481,7 @@ Tạo token cho:
 **DoD:** một source of truth; sample Button/Card/Status/Timeline render tương đương mobile/web/Figma; contrast AA.
 
 **Nhật ký phiên:**
+
 - Trạng thái: [x] Hoàn thành phần đặc tả (sample render chuyển sang Phiên 14/17 khi có code)
 - Kết quả: Tạo `docs/design/DESIGN_TOKENS.md` — nguồn chuẩn duy nhất với 3 lớp token.
   Palette lấy trực tiếp từ 2 frame Figma đã xem lại (01-mobile-home, 07-ai-planner-wizard):
@@ -484,8 +491,8 @@ Tạo token cho:
   8/12/16/20/full, elevation tinted shadow 4 mức, motion tokens khớp language đã chốt
   (90/160/250/360ms + 3 easing). Semantic: action/ai/status(5)/source(4)/trust(3)/surface/text.
   Component inventory 16 component P0 với variants/states. Mapping code: Flutter ThemeExtension
-  + Tailwind CSS variables (cấm raw hex). Figma Variables: hướng dẫn user tạo tay (API chỉ đọc).
-  Chốt responsive/safe-area/dark mode P1/reduced motion + contrast AA checklist.
+  - Tailwind CSS variables (cấm raw hex). Figma Variables: hướng dẫn user tạo tay (API chỉ đọc).
+    Chốt responsive/safe-area/dark mode P1/reduced motion + contrast AA checklist.
 - File thay đổi: docs/design/DESIGN_TOKENS.md (tạo mới), Lo_trinh_code.md (Phiên 03 → tick).
 - Migration/API thay đổi: Không.
 - Test đã chạy: Xem lại 2 frame Figma để grounded palette; contrast tính tay cho các cặp chính.
@@ -496,6 +503,7 @@ Tạo token cho:
   kiểm ở Phiên 14/17.
 
 **Nhật ký phiên (tiếp — Phase 03 code implementation)**
+
 - Ngày: 2026-09-19
 - Trạng thái: [-] IN_PROGRESS
 - Kết quả:
@@ -555,6 +563,7 @@ Tạo token cho:
 **DoD:** sơ đồ có mũi tên, trust boundary, secret boundary và failure path chính.
 
 **Nhật ký phiên:**
+
 - Trạng thái: [x] Hoàn thành
 - Kết quả: Tạo `docs/architecture/SYSTEM_ARCHITECTURE.md` — 7 sơ đồ Mermaid: component
   (4 client → gateway → 12 module → adapters → DB/providers, đánh dấu trust + secret boundary),
@@ -594,12 +603,14 @@ Tạo token cho:
 7. Kiểm tra tính đủ của index ở ERD §12 so với các query chính.
 
 **DoD:**
+
 - `ERD.md` chuyển từ `PROPOSED` sang `CHỐT`, các câu hỏi mở đã có câu trả lời.
 - Mọi bảng có khóa chính, mọi quan hệ có cardinality và hành vi xóa (`CASCADE`/`RESTRICT`/`SET NULL`).
 - Danh sách ràng buộc nghiệp vụ §14 khớp với test sẽ viết ở Phiên 24–26.
 - Không còn bảng nào mà tên cột/kiểu dữ liệu còn mơ hồ.
 
 **Nhật ký phiên:**
+
 - Trạng thái: [x] Hoàn thành
 - Kết quả: Rà soát toàn bộ ERD (792 dòng, 54 bảng gốc) → nâng status ACCEPTED. Chốt 7 câu hỏi
   mở §13: (1) DB chung local/staging + 4 guard (migrate qua DIRECT_URL, seed idempotent, cấm
@@ -608,7 +619,7 @@ Tạo token cho:
   tính từ reviews qua trigger, cấm nhập tay; (6) system_settings 3 key cache 60s; (7) bảng
   retention §13.1 (evidence 12 tháng, audit 1 năm, ai_runs 90 ngày, webhook 180 ngày,
   notification đã-read 90 ngày, job nightly ở Phiên 39). §14 chuyển thành TB-01…TB-12 đánh số
-  + ánh xạ phiên test (12/22/24/26/30/31/32).
+  - ánh xạ phiên test (12/22/24/26/30/31/32).
 - File thay đổi: docs/database/ERD.md (4 edit), Lo_trinh_code.md (tick).
 - Migration/API thay đổi: thêm bảng `promotions` vào scope Prisma Phiên 11.
 - Test đã chạy: đọc cấu trúc + đếm bảng.
@@ -636,6 +647,7 @@ Tạo token cho:
 **DoD:** transition table + guards + transaction boundary + recovery procedure.
 
 **Nhật ký phiên:**
+
 - Trạng thái: [x] Hoàn thành
 - Kết quả: Tạo `docs/architecture/STATE_MACHINES.md` — 5 state machine: booking (6 state,
   transition table guard/actor/TX boundary + reconcile recovery), payment (5 state tách khỏi
@@ -678,6 +690,7 @@ Tạo token cho:
 13. Chốt danh sách 20 test bắt buộc ở §6 — đây là đầu vào trực tiếp cho Phiên 12.
 
 **DoD:**
+
 - Hai file chuyển từ `PROPOSED` sang `CHỐT`.
 - Mọi error code P0 có mapping nội bộ.
 - Mọi endpoint P0 có: method, path, quyền, request/response, status, error code.
@@ -685,6 +698,7 @@ Tạo token cho:
 - Quyết định về `partner_id` và 404-vs-403 đã ghi thành ADR.
 
 **Nhật ký phiên:**
+
 - Trạng thái: [x] Hoàn thành
 - Kết quả: Rà soát + chốt cả hai tài liệu → ACCEPTED. **Gap thật được fix:** `promotion` chưa
   có ở cả hai file dù ERD đã thêm bảng — bổ sung (1) endpoint `GET /v1/promotions` (public),
@@ -719,6 +733,7 @@ Tạo token cho:
 **DoD:** JSON schemas + tool schemas + validation matrix + test fixtures + cost limits.
 
 **Nhật ký phiên:**
+
 - Trạng thái: [x] Hoàn thành
 - Kết quả: Tạo `docs/architecture/AI_ARCHITECTURE.md` — pipeline 9 bước (retrieval/ranking/
   optimization deterministic ở backend, AI chỉ chọn trong candidates — biên giới chống bịa);
@@ -763,6 +778,7 @@ Tạo token cho:
 **Bẫy đã gặp:** đừng dùng `setx` trong sandbox — dùng `[Environment]::SetEnvironmentVariable(...,"User")`. Trên Windows, file `.env` phải là LF hoặc xử lý CRLF đúng, nếu không giá trị sẽ dính `\r`.
 
 **DoD:**
+
 - Clean checkout có hướng dẫn cài và chạy; CI nền tảng xanh.
 - 5 file cấu hình local đã sinh; `git status` sạch; `git check-ignore` chứng minh bị chặn.
 - Secret scan trong CI chạy và pass.
@@ -792,6 +808,7 @@ Tạo token cho:
 **Mục tiêu:** NestJS production-minded tối thiểu.
 
 **Code:**
+
 - **Config module validate fail-fast** theo `docs/ENVIRONMENT_STRATEGY.md`: schema khai báo biến bắt buộc; thiếu → throw lúc bootstrap. Không có `|| 'default'` cho secret.
 - Request ID, structured log **có redaction** (không log token, key, `Authorization`, `private_key`).
 - Global DTO validation với `whitelist: true`, `forbidNonWhitelisted: true` (field lạ như `partner_id` phải bị từ chối, không âm thầm bỏ qua).
@@ -804,6 +821,7 @@ Tạo token cho:
 **DoD:** build/test pass, không log secret, Docker-ready, OpenAPI sinh ra được.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-17
 - Trạng thái: **HOÀN THÀNH [x]**
 - Kết quả:
@@ -851,6 +869,7 @@ Tạo token cho:
 **Mục tiêu:** Prisma schema P0 khớp `docs/database/ERD.md`.
 
 **Code:**
+
 - Migrations nhỏ, có tên rõ nghĩa.
 - Bật extension `postgis`, `citext`, `pg_trgm`.
 - Enums đúng như ERD §2; cột `version` cho optimistic locking.
@@ -871,6 +890,7 @@ Tạo token cho:
 **Flow:** client login → ID token → backend verify → find/create profile → resolve roles/permissions → policy.
 
 **Code:**
+
 - Token guard (verify Firebase, kiểm `status = ACTIVE`).
 - `@RequirePermissions('booking.read.property')` decorator + policy guard.
 - `@CurrentUser()` trả user + roles + permissions đã resolve.
@@ -913,6 +933,7 @@ Tạo token cho:
 **DoD:** keyboard navigation/focus visible; responsive shell; build/typecheck/test pass.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: **HOÀN THÀNH [x]**
 - Kết quả:
@@ -944,6 +965,7 @@ Tạo token cho:
 ## Phiên 15 — Catalog/source/trust backend
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: **HOÀN THÀNH [x]**
 - Kết quả:
@@ -993,6 +1015,7 @@ Tạo token cho:
 **DoD:** visual review + accessibility + performance baseline pass.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: **ĐANG LÀM [-]** — Web đạt; mobile code đã viết nhưng máy chưa có Flutter SDK để chạy analyze/test.
 - Kết quả:
@@ -1029,6 +1052,7 @@ Tạo token cho:
 **DoD:** filter results đúng; no-results có reset action; discovery-only không có Book Now.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: **ĐANG LÀM [-]** — UI vertical slice hoàn thành; backend pagination thật và bản đồ provider chưa đóng.
 - Kết quả:
@@ -1062,6 +1086,7 @@ Tạo token cho:
 **DoD:** deep link hoạt động; semantic headings/alt/labels; images sized/lazy appropriately.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: **HOÀN THÀNH [x]**
 - Kết quả:
@@ -1103,12 +1128,13 @@ Tạo token cho:
 **DoD:** mock tests + quota/timeout/permission denied UI + one real smoke test.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: **ĐANG LÀM [-]** — adapter, cache và mock tests hoàn thành; real provider smoke test còn chờ endpoint/key restrictions.
 - Kết quả:
   - Added provider-swappable location contracts in `backend/src/location/location.types.ts`.
-  - Added `LocationService` with compliant provider metadata `TENCENT_MAPS_PROXY`, marker response, weather response, in-memory TTL/stale cache and cache clear operation.
-  - Added `GET /v1/map/markers` and `GET /v1/weather`, with coordinate/date validation and server-side adapter seam; no API key is returned or embedded in client code.
+  - Added `LocationService` with compliant provider metadata `TENCENT_MAPS_PROXY`; weather now routes through `WeatherService` and `WeatherProviderManager` with Open-Meteo default, WeatherAPI optional fallback, provider-aware TTL/stale cache, normalized responses, and persistent `system_settings` selection.
+  - Added `GET /v1/map/markers` and `GET /v1/weather`, plus protected `/v1/admin/weather/*` configuration/health endpoints; no API key is returned or embedded in client code.
   - Added location failure UI component `web/src/components/location/location-state.tsx` for permission denied, GPS disabled and timeout states with retry/fallback action.
   - Compliance: no Google Maps, Mapbox or direct OSM tiles; Tencent Maps integration remains proxy/provider seam for the real map client.
 - File thay đổi:
@@ -1129,6 +1155,28 @@ Tạo token cho:
   - Chưa gọi provider thật vì chưa có endpoint proxy/provider configuration đã xác minh; không tự đoán URL hoặc nhúng key.
   - Flutter verification vẫn chờ Flutter SDK.
 
+**Nhật ký phiên (tiếp — 2026-09-20):**
+
+- Trạng thái: **ĐANG LÀM [-]** — marker adapter, weather panel web/mobile và provider-gated map rendering hoàn thành; bản đồ nền thật vẫn chờ key/provider được cấu hình.
+- Kết quả:
+  - `LocationService.markers` chuyển sang async, đọc catalog đã persist, lọc theo `radius_km` hoặc bbox (`min_lat/min_lng/max_lat/max_lng`) + `type`/`bookable_only`/`limit`, tính `bounds`, giữ cache TTL 60s + stale 30 phút, và trả `provider`/`providerConfigured` theo `MAP_PROVIDER` (mặc định `NONE`).
+  - Bỏ nhãn cứng `TENCENT_MAPS_PROXY` vốn ngụ ý một proxy không tồn tại; `NONE` là trạng thái hợp lệ và tường minh.
+  - Web: `map-provider.ts` + `map-panel.tsx` render Google Maps JS SDK khi có `NEXT_PUBLIC_MAP_PROVIDER=GOOGLE_MAPS` và `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`; nếu không thì hiển thị rõ giới hạn "chưa có bản đồ nền" cùng toạ độ thật đã chiếu. `/explore` gọi `/v1/map/markers` thay cho lưới SVG giả.
+  - Web: `weather-panel.tsx` nối `/v1/weather` với đủ trạng thái loading/error/stale/fallback/source, gắn vào trang chi tiết place và accommodation.
+  - Mobile: `location.dart`/`map_panel.dart`/`weather_panel.dart`; Explore có toggle danh sách/bản đồ và sheet chi tiết gọi thời tiết. GoogleMap chỉ render khi `GOOGLE_MAPS_API_KEY` có trong build; Android key đi qua manifest placeholder từ `android/local.properties` (gitignored).
+  - Không thêm credential; không deploy.
+- File thay đổi: `backend/src/location/*`, `backend/src/config/environment.validation.ts`, `web/src/lib/map-provider.ts`, `web/src/components/map/map-panel.tsx`, `web/src/components/weather/weather-panel.tsx`, `web/src/app/{explore,places/[slug],accommodations/[slug]}/page.tsx`, `mobile/lib/*`, `mobile/android/app/*`, `mobile/test/*`, `.env.example`, `docs/LOCAL_RELEASE_CANDIDATE_AUDIT.md`, `docs/WEATHER_PROVIDER_MANAGER.md`, `agent/DECISIONS.md` (D-014), `agent/HANDOFF.md`.
+- Test đã chạy:
+  - Backend `tsc --noEmit` → **PASS**; `jest` → **41 suites / 297 tests PASS**; `nest build` → **PASS**.
+  - Web `tsc --noEmit` → **PASS**; `next build` compile + type-check + generate 20 route → **PASS** (bước dọn `.next` cuối bị chặn bởi bulk-delete guard của môi trường, không phải lỗi source).
+  - Flutter `analyze` → **clean**; `flutter test` → **50 tests PASS**; `flutter build apk --debug` → **PASS** (xác nhận manifest placeholder `googleMapsApiKey` + Gradle wiring).
+- Quyết định/compliance (xem `agent/DECISIONS.md` D-014):
+  - Ghi nhận mâu thuẫn với ghi chú Phiên 17 "không dùng Google Maps trực tiếp": repo đã có dependency `google_maps_flutter` và key mobile trong `dart_define`, nên chọn hướng provider-gated rendering thay vì phủ nhận cấu hình thật.
+  - Không nhúng key vào source; web key là `NEXT_PUBLIC_*` công khai giới hạn referrer, Android key lấy từ file gitignored.
+- Việc còn lại/rủi ro:
+  - Chưa có `GOOGLE_MAPS_API_KEY_WEB` và `MAP_PROVIDER` mặc định `NONE`, nên bản đồ nền thật chưa render local; bề mặt giới hạn tường minh là mặc định.
+  - Chưa smoke test tile Google Maps thật (không có key).
+
 ---
 
 ## Phiên 20 — Partner claim backend
@@ -1142,6 +1190,7 @@ Tạo token cho:
 **DoD:** unauthorized/conflicting/duplicate claim tests pass.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: **ĐANG LÀM [-]** — claim state machine, private evidence validation, ownership and audit complete; Cloudinary signed upload remains provider-wiring work.
 - Kết quả:
@@ -1180,6 +1229,7 @@ Tạo token cho:
 **DoD:** desktop/tablet/mobile responsive; keyboard/upload errors pass.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: **HOÀN THÀNH [x]**
 - Kết quả:
@@ -1199,6 +1249,15 @@ Tạo token cho:
 - Việc còn lại/rủi ro:
   - Upload hiện mới validate phía client; signed upload thật sẽ nối với Claim API/Cloudinary sau khi auth/provider wiring hoàn tất.
 
+**Cập nhật 2026-09-20 — Evidence upload hoàn tất (local):**
+
+- `POST /v1/partner/claims/:id/evidence` đã được implement (multipart `file` + `kind`), quyền `claim.evidence.manage.own`, partner scope suy ra từ bearer token, claim của partner khác trả `404`.
+- Server kiểm magic bytes (PDF/JPEG/PNG/WebP) thay vì tin `Content-Type`/`mimetype` client gửi; giới hạn `UPLOAD_MAX_SIZE_MB` (mặc định 10 MB) và tối đa 10 file/claim; ghi `media_assets` + `claim_evidence` + audit `EVIDENCE_UPLOADED` trong một transaction. Object key private do server sinh.
+- Partner wizard (`partner/src/app/claim/page.tsx`) upload thật qua backend proxy với progress/retry/error; bỏ copy "endpoint chưa có". Thêm helper `apiClient.upload()` (XHR) trong `partner/src/lib/api-client.ts`.
+- Việc còn lại: Cloudinary private upload/confirm + signed TTL URL vẫn là provider-wiring (metadata registration hiện tại); xem `agent/DECISIONS.md` D-015.
+- Test: backend 43 suites / 311 tests PASS; backend `tsc --noEmit` + `nest build` PASS; partner `tsc --noEmit` + ESLint PASS.
+- File thay đổi: `backend/src/claims/{claim.controller.ts,claim.dto.ts,claim.service.ts,claim.types.ts,claim.service.spec.ts,evidence-file.ts,evidence-file.spec.ts,claim.controller.spec.ts}`, `backend/src/auth/route-permissions.spec.ts`, `backend/src/admin/admin.module.spec.ts`, `partner/src/lib/api-client.ts`, `partner/src/app/claim/page.tsx`, `docs/api/API_CONTRACT.md`.
+
 ---
 
 ## Phiên 22 — Admin claim review UI
@@ -1212,6 +1271,7 @@ Tạo token cho:
 **DoD:** confirmation, permission, audit event và concurrency/review stale handling.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành UI vertical slice
 - Kết quả: Có review queue/detail, filter trạng thái, đối chiếu Place ID/GPS/EXIF, evidence private, trust score assistive-only, quyết định approve/reject/request-more-info với confirmation; reason bắt buộc cho reject/request-info; audit timeline và notice sau quyết định.
@@ -1233,6 +1293,7 @@ Tạo token cho:
 **DoD:** backend computed readiness; activation guarded; partner cross-property tests pass.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành vertical slice
 - Kết quả: Xây dựng ListingService với profile, room types, room rates, inventory optimistic version, policies, readiness checklist backend, activate/suspend guard. Partner scope được kiểm tra theo `x-user-id` seam; listing chỉ ACTIVE khi readiness pass và partner VERIFIED.
@@ -1254,6 +1315,7 @@ Tạo token cho:
 **DoD:** concurrent last-room test; timezone/date boundary; deterministic total.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành
 - Kết quả: Availability theo ngày, subtotal VND minor units, inventory hold 15 phút, release khi expired/cancel/confirm, oversubscription test và stale hold guard đã được triển khai.
@@ -1275,6 +1337,7 @@ Tạo token cho:
 **DoD:** transition table tests 100% nhánh P0; idempotency verified.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành
 - Kết quả: Booking state machine gồm PENDING_PAYMENT, PAID, CONFIRMED, COMPLETED, EXPIRED, CANCEL_REQUESTED và CANCELLED; booking code; ownership 404; audit timeline; idempotent create; payment hold expiry và cancel release.
@@ -1298,6 +1361,7 @@ Tạo token cho:
 **DoD:** duplicate/tampered/out-of-order webhook tests; pending after user-paid UI supported.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành payment vertical slice
 - Kết quả: Payment provider abstraction PAYOS/MOCK, mock VietQR payload, server-side payment creation, HMAC checksum verify, webhook event deduplication, amount mismatch protection, success/failed handling và mock-only simulate endpoint.
@@ -1321,6 +1385,7 @@ Tạo token cho:
 **DoD:** back navigation không tạo duplicate booking; refresh/reopen khôi phục state backend.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành web-equivalent booking/payment UI vertical slice; mobile source vẫn chưa thể chạy vì thiếu Flutter SDK.
 - Kết quả: `/checkout` có review price/policy, mock QR, pending webhook, success, failed/retry; `/bookings` là first-class route với state timeline và cancellation.
@@ -1344,6 +1409,7 @@ Tạo token cho:
 **DoD:** keyboard/200% zoom; role isolation; e2e happy/failure.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành operations vertical slice
 - Kết quả: Partner booking inbox/detail với scoped property view, payment verified state, confirm preparation, cancellation request handling. Admin booking/payment operations với pending webhook, provider event visibility và manual reconciliation warning. Web checkout/payment flow đã nối vào route-first UX.
@@ -1359,13 +1425,14 @@ Tạo token cho:
 ## Phiên 29 — Backend tool facade và ranking inputs
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành vertical slice
 - Kết quả: Controlled AI tool facade cho catalog search/get, weather provenance seam và deterministic ranking; traceId + provenance được trả cùng kết quả. Planner không có DB access trực tiếp.
 - File thay đổi: `backend/src/ai/ai.types.ts`, `backend/src/ai/ai-tool.service.ts`, `backend/src/ai/ai.module.ts`, `backend/src/ai/planner.service.spec.ts`.
 - Migration/API thay đổi: Thêm nhóm `POST /v1/ai/tools/:tool`; availability/routes vẫn giữ adapter seam rõ ràng khi provider/persistence chưa nối.
 - Test đã chạy: backend typecheck/build PASS; Jest PASS.
-- Quyết định mới: Weather provider async không bị gọi giả từ sync tool facade; trả provenance `ASYNC_PROVIDER_REQUIRED` cho đến khi tool contract async hoàn chỉnh.
+- Quyết định mới: `weather.get` là async và gọi `WeatherService`; AI planner/tool không gọi Open-Meteo hoặc WeatherAPI trực tiếp.
 - Secret/config người dùng cần bổ sung: AI provider thật và key còn thiếu; WeatherAPI key dùng server-side env đã có.
 - Việc còn lại/rủi ro: Prisma persistence, auth/RBAC thật, provider smoke test và contract test HTTP.
 
@@ -1374,6 +1441,7 @@ Tạo token cho:
 ## Phiên 30 — Planner orchestration và structured validation
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành vertical slice
 - Kết quả: Planner request validation, grounded candidate selection, date range giới hạn 14 ngày, structured itinerary, freshness warning và redacted trace.
@@ -1389,6 +1457,7 @@ Tạo token cho:
 ## Phiên 31 — AI Planner Wizard UI
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành web slice; Flutter verification vẫn bị chặn
 - Kết quả: Wizard 4 bước destination/date/budget/preferences/transport, selection-first, localStorage draft, validation, stage progress và reduced-motion-safe UI.
@@ -1404,6 +1473,7 @@ Tạo token cho:
 ## Phiên 32 — Itinerary result/editor và diff
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành web slice
 - Kết quả: Timeline itinerary, source/freshness/weather context, remove và proposed diff, accept/reject, restore previous valid plan.
@@ -1419,6 +1489,7 @@ Tạo token cho:
 ## Phiên 33 — AI Control Center tối thiểu
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [x] Hoàn thành demo-safe control slice
 - Kết quả: Provider/model config chỉ lưu secret reference; prompt registry có active/archive; controlled playground redacts budget/token; tool policy có enabled/actor/timeout/retry/schema; metrics 24h hiển thị.
@@ -1492,6 +1563,7 @@ Tạo token cho:
 ## Phiên 34 — My Trips và trip lifecycle
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-18
 - Trạng thái: [-] Đang làm — backend/web vertical slice đạt, còn offline cache/API auth thật
 - Kết quả: TripService với draft/planned/upcoming/in-progress/completed/archived transitions, private-by-default trips, publish moderation handoff, owner checks, derived copy và fingerprint v1. Web Trips Hub có filter/status/create CTA và completion/derived affordances.
@@ -1524,8 +1596,8 @@ Tạo token cho:
 
 ---
 
-
 **Nhật ký phiên**
+
 - Đã hoàn thiện publish/privacy và moderation: public trip bắt buộc đi qua trạng thái `PENDING`, chỉ `APPROVED` mới xuất hiện trong community feed; private deep link bị chặn với actor ngoài owner.
 - Đã thêm `TripService.approveModeration()` và test cho lifecycle moderation.
 - Đã hoàn thiện `CommunityService` cho feed/detail, like/follow toggle, rating một lần mỗi user, comment giới hạn 1–2000 ký tự và report reason tối thiểu 10 ký tự.
@@ -1544,6 +1616,7 @@ Tạo token cho:
 **DoD:** source never mutated; permissions and deletion behavior documented/tested.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-19
 - Trạng thái: Hoàn thành (backend + types)
 - Kết quả:
@@ -1576,6 +1649,7 @@ Tạo token cho:
 **DoD:** fixtures stable; collisions/version migration considered; admin inspect tool.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-19
 - Trạng thái: Hoàn thành (backend)
 - Kết quả:
@@ -1634,20 +1708,21 @@ Tạo token cho:
 
 **Giới hạn key (bắt buộc — làm ở phiên này):**
 
-| Key | Giới hạn |
-|---|---|
-| Google Places key (backend) | API restriction = Places API; Application restriction = IP của VPS |
-| Google Places key (mobile) | API restriction = Places API; Android restriction = package name + SHA-1/SHA-256 |
-| Google Maps key (web) | API restriction = Maps JavaScript API; HTTP referrer = domain web/admin/partner |
-| Supabase publishable key | dùng như anon key; **bật RLS** trên mọi bảng public |
-| Supabase secret key | không giới hạn được → chỉ backend, không bao giờ ra client |
-| Cloudinary | signed upload; API secret chỉ backend |
-| payOS | checksum key chỉ backend; luôn verify signature webhook |
-| Resend | key chỉ backend; domain verify + giới hạn gửi |
+| Key                         | Giới hạn                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| Google Places key (backend) | API restriction = Places API; Application restriction = IP của VPS               |
+| Google Places key (mobile)  | API restriction = Places API; Android restriction = package name + SHA-1/SHA-256 |
+| Google Maps key (web)       | API restriction = Maps JavaScript API; HTTP referrer = domain web/admin/partner  |
+| Supabase publishable key    | dùng như anon key; **bật RLS** trên mọi bảng public                              |
+| Supabase secret key         | không giới hạn được → chỉ backend, không bao giờ ra client                       |
+| Cloudinary                  | signed upload; API secret chỉ backend                                            |
+| payOS                       | checksum key chỉ backend; luôn verify signature webhook                          |
+| Resend                      | key chỉ backend; domain verify + giới hạn gửi                                    |
 
 Bật **budget alert / quota alert** cho Google Cloud, Supabase, Cloudinary, Resend, payOS.
 
 **Kiểm tra bắt buộc:**
+
 - Build web/mobile và grep bundle output để chắc chắn không có secret server.
 - Chạy lại secret scan trên toàn repo history (`gitleaks detect --no-git` và bản có git).
 - Rà `git log` xem có commit nào từng chứa `cau hinh.txt` không; nếu có, phải xử lý history hoặc rotate.
@@ -1655,6 +1730,7 @@ Bật **budget alert / quota alert** cho Google Cloud, Supabase, Cloudinary, Res
 **DoD:** high/critical findings resolved hoặc explicitly accepted; key đã được giới hạn; test added.
 
 **Nhật ký phiên — WorkBuddy takeover security slice**
+
 - Ngày: 2026-09-19
 - Trạng thái: [-] PARTIAL
 - Kết quả: Added and wired an in-memory per-IP rate-limit middleware for the NestJS API, plus dedicated tests for allowed requests, the 121st request, and separate IP buckets. Existing Helmet, CORS, validation, and redacting logger were audited and preserved.
@@ -1666,6 +1742,7 @@ Bật **budget alert / quota alert** cho Google Cloud, Supabase, Cloudinary, Res
 - Việc còn lại/rủi ro: Provider restriction, RLS/quota evidence, container/history scans and a distributed rate-limit store remain external/release-scope work. In-memory limiter is suitable only for the current single-instance demo.
 
 **Nhật ký phiên — WorkBuddy security continuation**
+
 - Ngày: 2026-09-19
 - Trạng thái: [-] PARTIAL
 - Kết quả: Added recursive secret/PII redaction with token-string scrubbing; real RolesGuard and Firebase auth guard tests; rate-limit TTL cleanup, env-configurable limits, health probe bypass, and trust-proxy wiring; npm audit script, Dependabot config, and CI dependency-audit job.
@@ -1689,6 +1766,7 @@ Bật **budget alert / quota alert** cho Google Cloud, Supabase, Cloudinary, Res
 **DoD:** WCAG AA target; no critical a11y issues; representative screens within performance budget.
 
 **Nhật ký phiên**
+
 - Ngày: 2026-09-19
 - Trạng thái: [-] PARTIAL — hoàn thành web/admin/partner; Flutter/device verification còn chờ cấu hình Firebase của Phase 13
 - Kết quả:
@@ -1723,6 +1801,7 @@ Bật **budget alert / quota alert** cho Google Cloud, Supabase, Cloudinary, Res
 **DoD:** staging deploy from clean commit; rollback and restore documented/tested.
 
 **Nhật ký phiên kiểm chứng repository**
+
 - Ngày: 2026-09-20
 - Trạng thái: [ ] Chưa hoàn thành phase; hoàn tất một slice CI/CD trong repository.
 - Kết quả: Sửa backend CI để dùng root workspace lockfile, bỏ tham chiếu `backend/package-lock.json`, kiểm tra migration có điều kiện khi migration directory tồn tại; health check tách backend/web URL và follow redirect của Swagger; runbook cập nhật cách gọi health check hai URL. Sửa Docker build về root workspace context, bật Next standalone cho ba app, thêm Docker build matrix trong CI, thêm backup `umask 077`, gzip validation khi restore và fail-closed khi chưa có migrations.
@@ -1774,47 +1853,47 @@ Không cần cung cấp tất cả ngay. Agent chỉ yêu cầu đúng lúc và 
 
 ## 6.1. Đã có sẵn (không cần xin lại)
 
-| Nhóm | Nguồn | Trạng thái |
-|---|---|---|
-| Google Places API key (backend web) | `cau hinh.txt` | có |
-| Google Places API key (mobile) | `cau hinh.txt` | có |
-| Weather API key | `cau hinh.txt` | có (cần xác nhận provider) |
-| Resend API key | `cau hinh.txt` | có |
-| payOS Client ID / Api Key / Checksum Key | `cau hinh.txt` | có |
-| Supabase URL + publishable key + secret key | `cau hinh.txt` | có |
-| Cloudinary cloud name / api key / api secret | `cau hinh.txt` | có |
-| Firebase Admin service account | `firebase_cauhinh/*.json` | có |
+| Nhóm                                         | Nguồn                     | Trạng thái                 |
+| -------------------------------------------- | ------------------------- | -------------------------- |
+| Google Places API key (backend web)          | `cau hinh.txt`            | có                         |
+| Google Places API key (mobile)               | `cau hinh.txt`            | có                         |
+| Weather API key                              | `cau hinh.txt`            | có (cần xác nhận provider) |
+| Resend API key                               | `cau hinh.txt`            | có                         |
+| payOS Client ID / Api Key / Checksum Key     | `cau hinh.txt`            | có                         |
+| Supabase URL + publishable key + secret key  | `cau hinh.txt`            | có                         |
+| Cloudinary cloud name / api key / api secret | `cau hinh.txt`            | có                         |
+| Firebase Admin service account               | `firebase_cauhinh/*.json` | có                         |
 
 ## 6.2. Còn thiếu — cần bổ sung (theo thứ tự ưu tiên)
 
-| # | Cấu hình | Chặn phiên | Cách lấy | Ghi chú |
-|---|---|---|---|---|
-| 1 | **Postgres connection string**: `DATABASE_URL` (pooled 6543) + `DIRECT_URL` (direct 5432) | **11** | Supabase → Project Settings → Database → Connection string | `cau hinh.txt` hiện chỉ có URL + API keys, **không có** connection string. Đây là blocker cứng đầu tiên |
-| 2 | **AI provider** + API key + model | **29–33** | chọn provider trước (xem §6.3) | hiện chưa có bất kỳ key AI nào |
-| 3 | **Google Maps JavaScript API key** (web) | 17–19 | Google Cloud Console → bật Maps JavaScript API | `cau hinh.txt` chỉ có Places |
-| 4 | **Google Routes API key** | 19 | Google Cloud Console → bật Routes API | dùng cho route/distance |
-| 5 | **Firebase client config** cho Web + Android | 12, 13 | Firebase Console → Project settings → Add app | hiện chỉ có Admin SDK |
-| 6 | **Android package name** (ví dụ `com.vivugo.app`) | 13, 43 | tự chọn | cần cho Firebase + giới hạn key |
-| 7 | **SHA-1 / SHA-256** của debug + release keystore | 13, 43 | `keytool` hoặc Gradle signing report | để giới hạn Google key cho Android |
-| 8 | **payOS webhook URL** (đang trống trong `cau hinh.txt`) | 26 | cần domain HTTPS trước | |
-| 9 | **`EMAIL_FROM`** trên domain đã verify | 39 | Resend → Domains → thêm domain, cấu hình SPF/DKIM | |
-| 10 | **Domain + subdomain**: `www.`, `api.`, `admin.`, `partner.` | 42 | mua domain / cấu hình DNS | |
-| 11 | **Android signing keystore** | 43 | `keytool -genkey` — **tạo mới, không commit** | |
-| 12 | **VPS SSH access** + deploy user | 42 | nhà cung cấp VPS | không dán private key vào chat/repo |
+| #   | Cấu hình                                                                                  | Chặn phiên | Cách lấy                                                   | Ghi chú                                                                                                 |
+| --- | ----------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | **Postgres connection string**: `DATABASE_URL` (pooled 6543) + `DIRECT_URL` (direct 5432) | **11**     | Supabase → Project Settings → Database → Connection string | `cau hinh.txt` hiện chỉ có URL + API keys, **không có** connection string. Đây là blocker cứng đầu tiên |
+| 2   | **AI provider** + API key + model                                                         | **29–33**  | chọn provider trước (xem §6.3)                             | hiện chưa có bất kỳ key AI nào                                                                          |
+| 3   | **Google Maps JavaScript API key** (web)                                                  | 17–19      | Google Cloud Console → bật Maps JavaScript API             | `cau hinh.txt` chỉ có Places                                                                            |
+| 4   | **Google Routes API key**                                                                 | 19         | Google Cloud Console → bật Routes API                      | dùng cho route/distance                                                                                 |
+| 5   | **Firebase client config** cho Web + Android                                              | 12, 13     | Firebase Console → Project settings → Add app              | hiện chỉ có Admin SDK                                                                                   |
+| 6   | **Android package name** (ví dụ `com.vivugo.app`)                                         | 13, 43     | tự chọn                                                    | cần cho Firebase + giới hạn key                                                                         |
+| 7   | **SHA-1 / SHA-256** của debug + release keystore                                          | 13, 43     | `keytool` hoặc Gradle signing report                       | để giới hạn Google key cho Android                                                                      |
+| 8   | **payOS webhook URL** (đang trống trong `cau hinh.txt`)                                   | 26         | cần domain HTTPS trước                                     |                                                                                                         |
+| 9   | **`EMAIL_FROM`** trên domain đã verify                                                    | 39         | Resend → Domains → thêm domain, cấu hình SPF/DKIM          |                                                                                                         |
+| 10  | **Domain + subdomain**: `www.`, `api.`, `admin.`, `partner.`                              | 42         | mua domain / cấu hình DNS                                  |                                                                                                         |
+| 11  | **Android signing keystore**                                                              | 43         | `keytool -genkey` — **tạo mới, không commit**              |                                                                                                         |
+| 12  | **VPS SSH access** + deploy user                                                          | 42         | nhà cung cấp VPS                                           | không dán private key vào chat/repo                                                                     |
 
 ## 6.3. Quyết định cần người dùng chọn
 
-| # | Quyết định | Ảnh hưởng |
-|---|---|---|
-| 1 | AI provider nào (OpenAI / Gemini / Anthropic / OpenRouter / self-host)? | biến `AI_*`, chi phí, chất lượng JSON output |
-| 2 | Weather provider thực tế là gì? (key 32 ký tự hex — OpenWeatherMap?) | `WEATHER_BASE_URL` |
-| 3 | Payment: mock nội bộ, payOS sandbox, hay cả hai? | Phiên 26, khả năng test offline |
-| 4 | Local dùng chung DB với staging hay tách project? | chi phí Supabase, an toàn dữ liệu demo |
-| 5 | Cancellation/refund có nằm trong P0 không? | `BK-13`, `BK-14`, bảng `refunds` |
-| 6 | Có bật Redis không? | RAM VPS 1GB |
-| 7 | Ngôn ngữ: chỉ tiếng Việt ở P0, hay có tiếng Anh? | i18n architecture |
-| 8 | Dark mode ở P0 hay P1? | design token + theme |
-| 9 | Quyền riêng tư mặc định của trip: PRIVATE (khuyến nghị)? | cột `visibility` |
+| #   | Quyết định                                                              | Ảnh hưởng                                    |
+| --- | ----------------------------------------------------------------------- | -------------------------------------------- |
+| 1   | AI provider nào (OpenAI / Gemini / Anthropic / OpenRouter / self-host)? | biến `AI_*`, chi phí, chất lượng JSON output |
+| 2   | Weather provider thực tế là gì? (key 32 ký tự hex — OpenWeatherMap?)    | `WEATHER_BASE_URL`                           |
+| 3   | Payment: mock nội bộ, payOS sandbox, hay cả hai?                        | Phiên 26, khả năng test offline              |
+| 4   | Local dùng chung DB với staging hay tách project?                       | chi phí Supabase, an toàn dữ liệu demo       |
+| 5   | Cancellation/refund có nằm trong P0 không?                              | `BK-13`, `BK-14`, bảng `refunds`             |
+| 6   | Có bật Redis không?                                                     | RAM VPS 1GB                                  |
+| 7   | Ngôn ngữ: chỉ tiếng Việt ở P0, hay có tiếng Anh?                        | i18n architecture                            |
+| 8   | Dark mode ở P0 hay P1?                                                  | design token + theme                         |
+| 9   | Quyền riêng tư mặc định của trip: PRIVATE (khuyến nghị)?                | cột `visibility`                             |
 
 ---
 
@@ -1840,6 +1919,7 @@ Một phiên chỉ được hoàn thành khi áp dụng được tất cả mụ
 **Ngày:** 2026-09-19
 
 **Đã làm:**
+
 - Viết full P0 Prisma schema (~55 models, ~30 enums) từ `docs/database/ERD.md` vào `backend/prisma/schema.prisma`.
 - Sửa 9 lỗi validate Prisma: enum/model collision (`UserRole`→`UserRoleEnum`, model→`UserRoleAssignment`), `RolePermission` relation, `AuditLog.actorRole`, `ClaimEvidence.claim`, `User.permissions` removed, `Promotion.creator` named relation `"userPromotions"`, `TripDay.items`/`TripItem.tripDay` named relation `"tripDayItems"`, extensions bare identifiers.
 - `prisma format` ✔, `prisma validate` ✔, `prisma generate` ✔ (v6.19.3 → `node_modules/@prisma/client`).
@@ -1848,6 +1928,7 @@ Một phiên chỉ được hoàn thành khi áp dụng được tất cả mụ
 - Test suite: 14 suites, 62/62 tests PASS.
 
 **Blocker:**
+
 - `prisma db push` → `P1001: Can't reach database server at localhost:5432`.
 - `cau hinh.txt` chỉ có Supabase URL + publishable/secret keys; **không có** Postgres connection string.
 - `backend/.env.local` trỏ tới `localhost:5432/vivugo` (không có DB local).
@@ -1865,6 +1946,7 @@ Một phiên chỉ được hoàn thành khi áp dụng được tất cả mụ
 **Ngày:** 2026-09-19
 
 **Đã làm:**
+
 - Cài `firebase-admin` vào backend workspace.
 - Tạo `backend/src/auth/` module: `auth.types.ts`, `firebase.service.ts`, `auth.service.ts`, `firebase-auth.guard.ts`, `roles.guard.ts`, `decorators.ts`, `auth.controller.ts`, `auth.module.ts`.
 - `FirebaseService`: đọc `FIREBASE_PROJECT_ID` + `FIREBASE_PRIVATE_KEY_PATH` từ env, khởi tạo Admin SDK khi có credential, skip gracefully khi thiếu (test/CI).
@@ -1880,6 +1962,7 @@ Một phiên chỉ được hoàn thành khi áp dụng được tất cả mụ
 - Viết `auth.service.spec.ts`: 21 tests covering verify/provision, suspended/deleted, partner scope resolution, multi-role, permission check logic, RBAC matrix rules (GUEST/USER/PARTNER/ADMIN/AI_OPERATOR), payment-confirm never granted, resolvePartnerScope helper.
 
 **Verification:**
+
 - Backend typecheck ✔ clean (0 errors).
 - Test suite: **15 suites, 83/83 tests PASS** (+21 so với Phiên 11).
 

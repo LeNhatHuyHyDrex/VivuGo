@@ -16,24 +16,15 @@ If docs and source conflict, do NOT choose unilaterally — record conflict in `
 
 ## 2. Agent operating mode
 
-### Primary agent — WorkBuddy AI
+### Primary agent — Claude Code
 
-WorkBuddy AI is the active primary agent and may implement, test, and document the entire repository:
+Claude Code is the active primary agent and may implement, test, and document the entire repository, including the Localgo public client, Next.js web, admin/partner, mobile, NestJS backend, Prisma/PostgreSQL/PostGIS, authentication, APIs, AI, booking/payment, media, security, testing, deployment, and documentation.
 
-- Flutter mobile
-- Next.js web, admin, and partner
-- NestJS backend
-- Prisma, PostgreSQL, and PostGIS
-- Authentication and authorization
-- APIs, AI travel planner, maps, weather, booking, payment
-- Community, reviews, notifications, security
-- Testing, deployment, and documentation
+Claude must preserve the existing architecture, business rules, API contracts, ADRs, security rules, and roadmap DoD. Primary-agent status does not authorize skipping dependencies or marking incomplete work DONE.
 
-WorkBuddy must still preserve the existing architecture, business rules, API contracts, ADRs, security rules, and roadmap DoD. Primary-agent status does not authorize skipping dependencies or marking incomplete work DONE.
+### Former primary — WorkBuddy AI
 
-### Backup / optional agent — Claude Code
-
-Claude Code is optional and inactive unless explicitly enabled and assigned a scoped task by the project owner. It is not a required dependency.
+WorkBuddy AI's implementation and handoff records remain historical context. WorkBuddy is no longer an active execution dependency. Existing locks must be explicitly released or re-scoped before Claude modifies previously owned files.
 
 ### Currently inactive — DeepSeek Harness
 
@@ -43,12 +34,12 @@ Historical references to DeepSeek in `TASK_BOARD.md`, `HANDOFF.md`, and `DECISIO
 
 ## 3. Ownership Rules
 
-1. WorkBuddy AI is the primary owner and may take over any phase, including phases historically attributed to DeepSeek.
-2. Claude Code is optional backup only; it becomes active only after explicit assignment.
+1. Claude Code is the primary owner and may take over any phase, including phases historically attributed to WorkBuddy or DeepSeek.
+2. WorkBuddy AI is historical context, not a current execution dependency; prior locks must be explicitly re-scoped.
 3. DeepSeek is inactive for current execution; historical attribution does not create a dependency.
 4. WorkBuddy must not wait for DeepSeek or leave work blocked solely because DeepSeek is unavailable.
 5. WorkBuddy must preserve actual external dependencies, required credentials, architecture constraints, business rules, and phase DoD.
-6. Shared tasks must explicitly define WorkBuddy's Primary scope and any optional backup/reviewer scope before implementation.
+6. Shared tasks must explicitly define Claude Code's Primary scope and any optional backup/reviewer scope before implementation.
 7. Historical attribution in handoffs is not current ownership. Current ownership is determined by the active task state and this operating mode.
 
 ## 4. Current Active Work vs Historical Roadmap

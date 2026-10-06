@@ -66,6 +66,7 @@ export interface CatalogItem {
   slug: string;
   name: string;
   type: CatalogEntityType;
+  accommodationType?: 'HOTEL' | 'HOMESTAY' | 'VILLA' | 'RESORT' | 'HOSTEL' | 'APARTMENT' | 'GUESTHOUSE';
   description: string;
   location: CatalogLocation;
   media: CatalogMedia[];
@@ -83,6 +84,8 @@ export interface CatalogItem {
 export interface CatalogListQuery {
   type?: CatalogEntityType;
   city?: string;
+  q?: string;
+  accommodationType?: CatalogItem['accommodationType'];
   bookableOnly?: boolean;
   limit?: number;
 }

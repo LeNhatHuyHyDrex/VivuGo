@@ -169,6 +169,7 @@ Chi tiết permission xem `docs/api/RBAC_MATRIX.md`.
 | POST | `/v1/me/notifications/:id/read` | O | |
 | POST | `/v1/me/push-tokens` | U | đăng ký FCM token |
 | DELETE | `/v1/me/push-tokens/:token` | O | |
+| POST | `/v1/media/sign` | U | ticket upload Cloudinary (signature/folder); **không** trả `CLOUDINARY_API_SECRET` |
 
 ### 2.2. Discovery
 
@@ -456,8 +457,9 @@ Hai chế độ, chọn theo ngữ cảnh:
 ```text
 1. POST /v1/media/sign  → { signature, timestamp, api_key, folder, upload_preset }
 2. Client upload trực tiếp lên Cloudinary
-3. POST /v1/media/confirm { public_id, owner_type, owner_id, width, height, bytes }
-4. Server verify asset tồn tại + thuộc folder hợp lệ → tạo media_assets
+3. POST /v1/media/confirm { public_id, secure_url, owner_type, owner_id, width, height, bytes }
+4. Server verify ownership, secure Cloudinary URL, and server-controlled folder → tạo media_assets
+5. GET /v1/media/:owner_type/:owner_id → public approved gallery ordered by sort_order
 ```
 
 `CLOUDINARY_API_SECRET` chỉ ở backend. Bước 3 bắt buộc — nếu không, sẽ có ảnh mồ côi không kiểm soát được.
@@ -466,11 +468,25 @@ Hai chế độ, chọn theo ngữ cảnh:
 
 ```http
 POST /v1/partner/claims/:id/evidence
+Authorization: Bearer <Firebase ID token>
 Content-Type: multipart/form-data
+
+file=<binary>            # field name "file" (bắt buộc, 1 file/request)
+kind=BUSINESS_LICENSE    # BUSINESS_LICENSE | PROPERTY_PROOF | AUTHORIZATION_LETTER | OTHER
 ```
 
-Server kiểm: magic bytes (không tin `Content-Type` client gửi), kích thước ≤ `UPLOAD_MAX_SIZE_MB`,
-định dạng cho phép (JPEG/PNG/PDF), số lượng tối đa. Evidence lưu private, trả signed URL TTL ngắn.
+Quyền: `claim.evidence.manage.own` (PARTNER). Claim của partner khác trả `404` (RBAC §3.5).
+Chỉ nhận evidence khi claim ở `DRAFT` / `REJECTED` / `NEED_MORE_INFO`.
+
+Server kiểm: magic bytes (không tin `Content-Type`/`mimetype` client gửi), kích thước ≤ `UPLOAD_MAX_SIZE_MB`
+(mặc định 10 MB), định dạng cho phép (PDF/JPEG/PNG/WebP), tối đa 10 file/claim. Evidence lưu private với
+object key do server sinh (`private/claims/<claim_id>/<uuid>`), ghi `media_assets` + `claim_evidence` trong
+một transaction và thêm một `claim_review_events` (`EVIDENCE_UPLOADED`). Trả `{ data: <claim> }`.
+
+> **Cloudinary:** secret chỉ ở backend. Bản local hiện ghi metadata private (`MediaAsset.secure_url` = object
+> key) thay vì upload lên Cloudinary; việc ký + upload/confirm provider là phần provider-wiring còn lại
+> (xem `agent/DECISIONS.md` D-015). Endpoint không bao giờ tin `public_id` do client cung cấp, nên không có
+> đường ghi metadata giả mà không cần bytes hợp lệ.
 
 ---
 

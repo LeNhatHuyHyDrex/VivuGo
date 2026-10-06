@@ -14,6 +14,11 @@ import { BookingModule } from './booking/booking.module';
 import { PaymentModule } from './payments/payment.module';
 import { AiModule } from './ai/ai.module';
 import { TripModule } from './trips/trip.module';
+import { AdminModule } from './admin/admin.module';
+import { ProfileModule } from './profile/profile.module';
+import { ReviewModule } from './reviews/review.module';
+import { NotificationModule } from './notifications/notification.module';
+import { MediaModule } from './media/media.module';
 
 @Module({
   imports: [
@@ -35,6 +40,11 @@ import { TripModule } from './trips/trip.module';
     PaymentModule,
     AiModule,
     TripModule,
+    ProfileModule,
+    ReviewModule,
+    NotificationModule,
+    MediaModule,
+    AdminModule,
   ],
 })
 export class AppModule implements NestModule {

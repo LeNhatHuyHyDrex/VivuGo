@@ -45,7 +45,10 @@ export class AuthService {
         data: {
           lastLoginAt: new Date(),
           ...(decoded.email && !existing.email ? { email: decoded.email } : {}),
-          ...(decoded.name && !existing.displayName ? { displayName: decoded.name } : {}),
+          ...(decoded.name &&
+          (!existing.displayName || existing.displayName === existing.email || existing.displayName === decoded.email)
+            ? { displayName: decoded.name }
+            : {}),
           ...(decoded.picture && !existing.avatarUrl ? { avatarUrl: decoded.picture } : {}),
         },
       });

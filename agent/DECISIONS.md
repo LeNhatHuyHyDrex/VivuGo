@@ -44,13 +44,30 @@
 - **Decision:** Record as follow-up implementation work under the assigned DeepSeek phases. Do not redesign architecture or migrate DB during coordination setup.
 - **Required resolver:** DeepSeek, cross-checking `docs/database/ERD.md`, API contracts, and existing tests before replacing each repository.
 
-## Decision D-009 — WorkBuddy AI is the primary execution agent
+## Decision D-009 — WorkBuddy AI was the primary execution agent (historical)
 
 - **Date:** 2026-09-19
-- **Decision:** WorkBuddy AI may take over every project domain and task historically attributed to DeepSeek. Claude Code is optional backup. DeepSeek Harness is inactive for current execution.
-- **Reason:** The project owner explicitly requested that VivuGo not wait for DeepSeek runtime/Web/CLI availability.
-- **Constraint:** This removes agent availability as a blocker, not real external dependencies. Missing credentials, unresolved docs conflicts, failing tests, and unmet DoD remain valid blockers.
-- **Impact:** Current task ownership and handoffs are updated to WorkBuddy AI while historical DeepSeek attribution remains visible for traceability.
+- **Decision:** Historical WorkBuddy AI work could take over tasks previously attributed to DeepSeek. DeepSeek Harness remains inactive.
+- **Reason:** This preserved progress before the project-owner reassignment on 2026-10-06.
+- **Impact:** The decision is retained as history; current ownership is superseded by D-016.
+
+## Decision D-017 — Localgo becomes the canonical monorepo public web client
+
+- **Date:** 2026-10-06
+- **Decision:** The canonical public client is now the Localgo Vite/React application under `web/`. The previous root Next.js client was moved to `web-reference-next/` and remains recoverable for rollback/reference; it is not built or served by the public-web scripts.
+- **Reason:** The project owner explicitly requested that all active work remain inside the single `VivuGo` directory and that the cloned Localgo interface itself be used as the public UI.
+- **Scope:** The migration copies Localgo source/assets/configuration without `node_modules`, build output, local env files, or credentials. Root workspace scripts, Docker web serving, README, environment strategy, and product context now describe the Vite client. Backend, admin, partner, mobile, auth authority, API contracts, and security boundaries remain unchanged except for the client integration fixes documented in this slice.
+- **Rollback:** Restore `web/` from `web-reference-next/` or use Git history; no old web source was deleted.
+- **Verification required:** Canonical web typecheck/lint/build plus backend focused/full tests and build must pass before this decision is treated as release-ready. No push is performed by this decision.
+
+## Decision D-016 — Claude Code primary and Localgo is the staged public client
+
+- **Date:** 2026-10-06
+- **Decision:** Claude Code is the current primary execution agent. The cloned Vite/React Localgo app at `VivuGo-localgo-ui/localgo-web` is the primary public client for staged integration, preserving its existing glassmorphism, motion, imagery, interactions, and theme. The root Next.js `web/` app remains available as a compatibility/reference client until a separately verified parity and retirement decision.
+- **Reason:** The project owner explicitly reassigned primary operation to Claude Code and required using the cloned interface itself rather than recreating its style in another application.
+- **Constraints:** Existing root `web/` and `mobile/` locks are not silently overridden; they must be explicitly re-scoped before modification. Backend authority, Firebase/RBAC, provenance, bookability, inventory, payment/webhook, and security rules remain unchanged. Missing credentials and unmet verification DoD remain blockers.
+- **Discovery rule:** SerpApi is the required external discovery provider. SerpApi records remain `EXTERNAL_DISCOVERY` / `DISCOVERY_ONLY`; provider labels must not claim Google Places unless the record actually came from Google Places.
+- **AI route compatibility:** Existing `/v1/ai/control*` routes remain supported while the documented `/v1/admin/ai/*` route naming is reconciled in a later scoped API decision; no client may silently assume the unimplemented route family.
 
 ## Decision D-008 — Phase 38 allocation conflicts with the detailed roadmap
 
@@ -72,3 +89,72 @@
 - **Conflict:** `Lo_trinh_code_chi_tiet.md` names the CI/CD runbook section “Phiên 42”, while `agent/TASK_BOARD.md` names the deployment/CI task Phase 40 and reserves Phase 42 for final backend migration and seed data.
 - **Decision:** Keep the board numbering unchanged for execution. Record the CI/CD work as Phase 40, and do not treat the roadmap section number as permission to mark Phase 42 migration work complete.
 - **Impact:** Phase 40 is `PARTIAL`; Phase 42 is `BLOCKED` until reviewed Prisma migrations/seed and real database connection strings exist.
+
+## Decision D-011 — AI/trip-group persistence uses the schema as-is; gaps are recorded, not patched
+
+- **Date:** 2026-09-20
+- **Context:** Completing Prisma persistence for the remaining in-memory AI and trip-grouping services without changing the schema, routes, or UI.
+- **Decisions:**
+  1. Trip grouping persists through `trip_groups` + `trips.trip_group_id` / `trips.fingerprint` / `trips.fingerprint_version` / `trip_groups.member_count`. `TripGroupService` keeps an in-memory path only when `PrismaService` is not injected (unit tests).
+  2. AI control configuration persists as JSON in `system_settings` under `ai.control.config`, the same approach as `weather.provider.config`. The `ai_providers` / `ai_models` / `ai_prompts` / `ai_tool_policies` tables cannot represent the full snapshot: `ai_models` has no temperature column, `ai_tool_policies` has no allowed-actors/retries/schema-version columns, and `ai_prompts.created_by` is a NOT NULL user FK the unauthenticated control endpoints cannot supply.
+  3. Planner traces persist to `ai_runs` (the ERD §10 trace store) only when an authenticated actor is available, because `ai_runs.user_id` and `ai_prompts.created_by` are NOT NULL user FKs. Anonymous calls keep the bounded in-memory trace window. `AiController` reads the optional actor from the already-registered global `OptionalAuthGuard`; no guard was added and anonymous access is unchanged.
+- **Known schema gaps (not patched in this slice):**
+  - No trip-verification-evidence table. `trips.is_verified` / `trips.verified_reason` only hold a status mirror, so `TripGroupService` verification evidence remains in memory and is not restart-safe.
+  - `system_settings.updated_by` is left null for AI-control writes because those endpoints have no actor.
+- **Reason:** AGENTS.md forbids schema/architecture changes and UI work inside this backend slice, and requires conflicts/limitations to be recorded rather than resolved unilaterally.
+- **Required resolver:** Project owner/roadmap maintainer decides whether to add a trip-verification-evidence table, actor attribution on the AI-control endpoints, and AI metric aggregation from `ai_runs` / `ai_usage_daily`.
+
+## Decision D-012 — Admin/Partner UI integrates only against endpoints that exist
+
+- **Date:** 2026-09-20
+- **Context:** Wiring the remaining Admin and Partner pages to the authenticated `apiClient`, matching the earlier public-web traveler integration slice.
+- **Conflict:** `docs/api/API_CONTRACT.md` §2.8–2.10 documents a full Admin/Partner surface, but the backend implements only a subset. Implemented and reachable from the portals: `GET/POST /v1/ai/control*`, `GET/PATCH /v1/admin/weather*`, `POST /v1/partner/claims`, `GET /v1/partner/claims/:id`, `POST /v1/partner/claims/:id/submit`, and `/v1/partner/accommodations/:id/{readiness,room-types,activate,suspend,policies}`. Not implemented: `/v1/admin/overview`, `/v1/admin/claims*`, `/v1/admin/bookings*`, `/v1/admin/payments*`, `/v1/partner/bookings*`, `GET /v1/partner/accommodations` (index), `POST /v1/partner/claims/:id/evidence`, and `POST /v1/partner/places/search`.
+- **Additional gap:** `ClaimController` and `ListingController` derive the acting partner from the `x-user-id` header with a `demo-partner-user` fallback instead of the Firebase bearer token, which `docs/api/RBAC_MATRIX.md` §3.3 forbids. Authenticated portal requests therefore cannot yet be scoped to the signed-in partner.
+- **Decision:** Wire the pages to the endpoints that exist; for the rest, render explicit loading / error / empty / "endpoint not available" states that name the missing route, and never fabricate data or flip booking/claim state in local memory. Do not add or re-scope backend endpoints in this slice, and do not send client-supplied identity headers to work around the token-scoping gap.
+- **Impact:** Admin AI Control and Admin Weather settings are fully functional; the Admin dashboard shows real AI + weather signals; Admin claims/bookings and the Partner booking inbox are honest "pending endpoint" states; Partner listings and claim work once the backend scopes `/v1/partner/*` to the bearer token.
+- **Required resolver:** Project owner decides whether the next slice implements the documented Admin/Partner read + review endpoints and moves `/v1/partner/*` actor resolution onto the authenticated user.
+
+## Decision D-013 — Admin/Partner read + review endpoints reuse seeded permissions and token-derived scope
+
+- **Date:** 2026-09-20
+- **Context:** Implementing the documented Admin/Partner read + review endpoints that the portals already call (`GET /v1/admin/overview`, `/v1/admin/claims*`, `/v1/admin/bookings*`, `/v1/admin/payments*`, `GET /v1/partner/accommodations`, `/v1/partner/bookings*`) and moving `/v1/partner/*` off the `x-user-id` header, without a schema or migration change.
+- **Decisions:**
+  1. **Permission keys come from the seeded set only.** `docs/api/RBAC_MATRIX.md` §2.5 grants ADMIN the right to read every claim, but §4 defines no `claim.read.global` key. Rather than invent a permission (which would need a seed + role change), `GET /v1/admin/claims` is gated on `claim.approve.global` — the review permission for that queue — mirroring the existing `WeatherAdminController`, which reads configuration under `settings.manage.global`. All other new routes use existing seeded keys: `analytics.read.global`, `claim.reject.global`, `claim.request_info.global`, `booking.read.global`, `payment.read.global`, `payment.reconcile.global`, `accommodation.manage.own_property`, `booking.read.property`.
+  2. **Partner scope is derived from the bearer token.** `ClaimController` and `ListingController` now use `@CurrentUser()` and pass the authenticated `user.id` to the services, which resolve the partner profile and filter in the query. The `x-user-id` header and the `demo-partner-user` fallback are removed, per RBAC §3.3. The services keep their existing `partnerUserId` parameter shape, so partner ownership stays enforced inside the service + query layer (RBAC §3.1 layer 3).
+  3. **`POST /v1/partner/accommodations/:id/suspend` is gated on `accommodation.manage.own_property`.** RBAC §2.5 lists "Suspend listing" as ADMIN-only and the partner contract in API_CONTRACT §2.8 lists only `activate`, yet the portal already exposes a partner suspend action and the endpoint pre-existed. Gating it on the partner's own-property manage permission preserves the existing route without granting a new cross-partner capability.
+  4. **Claim `request-info` uses `NEED_MORE_INFO`.** The persisted enum already has `NEED_MORE_INFO`; it maps back to the domain `IN_REVIEW` for the portals. `addEvidence`, `submit` and `review` now accept `NEED_MORE_INFO` so an information request is actually answerable and re-reviewable instead of dead-ending the claim.
+  5. **RBAC §7 audit rows are written to `audit_logs`.** Claim approve/reject/request-info and payment reconcile now write an `audit_logs` row (`claim.approve.global`, `claim.reject.global`, `claim.request_info.global`, `payment.reconcile.global`) through a shared `common/audit-log.ts` helper, in addition to the existing domain audit events. The helper skips non-uuid actors/targets because `audit_logs.actor_id` / `target_id` are uuid columns.
+  6. **Manual payment reconcile marks the payment SUCCESS and the booking PAID** via the normal booking state machine with `actorType = ADMIN`. Per RBAC §2.4 payment confirmation comes only from a verified webhook or an admin reconcile; the endpoint refuses an already-reconciled payment and a booking that is no longer awaiting payment.
+- **Reason:** AGENTS.md forbids schema/migration/architecture changes in this slice and requires conflicts to be recorded rather than resolved unilaterally; the portals already define the request/response shapes, so the backend was implemented to those shapes.
+- **Impact:** The Admin dashboard, claim queue, booking/payment operations, partner listing index and partner booking inbox are now live against the local backend. `POST /v1/partner/claims/:id/evidence` and `POST /v1/partner/places/search` remain unimplemented and still render an explicit "not available" state.
+- **Required resolver:** Project owner/roadmap maintainer should decide whether to add a dedicated `claim.read.global` permission to `docs/api/RBAC_MATRIX.md` §4 and `prisma/seed.mjs`, and whether partner-initiated `suspend` should be removed from the partner surface to match RBAC §2.5.
+
+
+## Decision D-014 — Map rendering is provider-gated; the backend publishes provider state honestly
+
+- **Date:** 2026-09-20
+- **Context:** Finishing local maps/location/weather so web and mobile render a real provider basemap where configured, and otherwise state the limitation instead of faking a map.
+- **Conflict:** `Lo_trinh_code_chi_tiet.md` Phiên 17 recorded "Không dùng Google Maps/Mapbox/OSM trực tiếp" and Phiên 19 named a Tencent Maps proxy. In contrast, `.env.example` §5 documents the Google Maps Platform key set (`GOOGLE_MAPS_API_KEY_WEB` `[WEB-PUB]`, `GOOGLE_PLACES_API_KEY_MOBILE` `[MOBILE]`), `mobile/pubspec.yaml` already depends on `google_maps_flutter: ^2.10.0`, `mobile/dart_define.dev.json` already carries `GOOGLE_MAPS_API_KEY`, and the roadmap's missing-config table lists "Google Maps JS key (web) + Routes key" as a Phiên 17–19 item.
+- **Decisions:**
+  1. **Provider-gated rendering, no fake map.** Mobile renders a real `GoogleMap` only when `GOOGLE_MAPS_API_KEY` is present in the build (dependency + key both exist locally). Web renders the Google Maps JS SDK only when `NEXT_PUBLIC_MAP_PROVIDER=GOOGLE_MAPS` **and** `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` are set (neither exists locally). In every other case both clients render an explicit "no provider basemap" surface that plots the real catalog coordinates.
+  2. **The backend states provider configuration honestly.** `GET /v1/map/markers` now returns `provider` + `providerConfigured` derived from `MAP_PROVIDER` (default `NONE`) instead of the previous hardcoded `TENCENT_MAPS_PROXY` label that implied a proxy that did not exist. `NONE` is a valid, explicit state. `TENCENT_MAPS_PROXY` remains an accepted value for a future compliant proxy.
+  3. **No credential is invented or committed.** The web key is a public, HTTP-referrer-restricted `NEXT_PUBLIC_*` value. The Android `com.google.android.geo.API_KEY` is a manifest placeholder fed from the gitignored `android/local.properties` or the `GOOGLE_MAPS_API_KEY` environment variable; the `mobile/dart_define*.json` files stay gitignored.
+  4. **Marker filtering follows the documented contract.** `/v1/map/markers` accepts `radius_km` or an explicit `min_lat/min_lng/max_lat/max_lng` bbox plus `type`/`bookable_only`/`limit`, and validates them (400 on non-numeric or inverted bounds).
+- **Reason:** The user-facing requirement is to render a provider map where configured and otherwise make the limitation explicit; the repository already carries the Google Maps dependency and mobile key, so refusing all Google Maps rendering would contradict the actual configuration. AGENTS.md requires the doc/source conflict to be recorded rather than resolved silently.
+- **Impact:** Phiên 17's blanket "no Google Maps" note is superseded for provider-gated rendering; the local default renders the explicit limitation surface. Weather panels on web and mobile are wired to `/v1/weather` with loading/error/stale/fallback/source states.
+- **Required resolver:** Project owner confirms the final map provider (Google Maps vs Tencent Maps proxy) and supplies `GOOGLE_MAPS_API_KEY_WEB` if web Google Maps rendering is wanted; also supplies the native Android key via gitignored config.
+
+## Decision D-015 — Claim evidence uses the private proxy upload; metadata registration replaces provider upload
+
+- **Date:** 2026-09-20
+- **Context:** Completing the local partner claim evidence flow: `POST /v1/partner/claims/:id/evidence` (API_CONTRACT §3B) plus the partner claim wizard that uploads evidence with real progress/error states. No deployment.
+- **Conflict:** The task brief asked for the claim evidence endpoint to use the "Cloudinary signed upload" pattern and the UI to "request signature / upload / attach", while `docs/api/API_CONTRACT.md` §3B mandates a `multipart/form-data` **proxy** upload for claim evidence with server-side magic-byte validation, and `backend/src/media/media.types.ts` states `CLAIM` is intentionally excluded from the public signed direct-upload owner types. `docs/api/API_CONTRACT.md` §1 (line 16) allows both upload modes in general.
+- **Decision:**
+  1. **The claim evidence endpoint is a proxy multipart upload.** `POST /v1/partner/claims/:id/evidence` accepts `multipart/form-data` (`file` + `kind`), gated on the seeded `claim.evidence.manage.own` permission, with the acting partner resolved from the bearer token (`@CurrentUser()` → `user.id`) and ownership enforced in the service (cross-partner claim → `404`).
+  2. **The server never trusts client-declared type or a client-supplied Cloudinary `public_id`.** The service re-derives the MIME type from magic bytes (`%PDF-`, JPEG `FF D8 FF`, PNG signature, `RIFF…WEBP`), requires it to match the declared MIME/extension pair, enforces size ≤ `UPLOAD_MAX_SIZE_MB` (default 10 MB) and ≤ 10 files/claim, then writes `media_assets` + `claim_evidence` (SHA-256 in the note) in one transaction with an `EVIDENCE_UPLOADED` audit event.
+  3. **Metadata registration replaces provider upload locally.** Because the Cloudinary private-delivery/confirm wiring is still open provider work, the endpoint stores a server-generated private object key (`private/claims/<claim_id>/<uuid>`) in `MediaAsset.cloudinaryPublicId` / `secureUrl` instead of uploading to Cloudinary. This is the "metadata registration as schema/provider allows" branch: it keeps evidence private and requires real, validated bytes, so there is no path to register fabricated evidence metadata. A JSON/`public_id` "confirm" body was deliberately **not** added, because without the Cloudinary Admin API a client-asserted `public_id` cannot be safely confirmed.
+  4. **The portal uploads through the backend proxy with real progress.** The partner wizard (`partner/src/app/claim/page.tsx`) uses a new `apiClient.upload()` (XHR) helper that reports per-file progress, retries on failure, and refreshes the claim's evidence list from the response. No direct-to-Cloudinary client upload is performed.
+- **Reason:** AGENTS.md forbids schema/architecture changes and requires doc/source conflicts to be recorded rather than resolved silently; API_CONTRACT §3B and `media.types.ts` are explicit that claim evidence is a private proxy upload, and the roadmap DoD requires server-side magic-byte validation, which is impossible when the server never sees the bytes.
+- **Impact:** `POST /v1/partner/claims/:id/evidence` is now implemented; the partner claim wizard uploads real evidence and the "endpoint not available" copy is gone. `UPLOAD_MAX_SIZE_MB` now governs both the generic media ticket and claim evidence. Evidence is private and partner-scoped.
+- **Known limitations (not patched in this slice):** Cloudinary upload/confirm and short-TTL signed evidence URLs remain provider-wiring work; the transport layer caps a single multipart body at 25 MB regardless of `UPLOAD_MAX_SIZE_MB`; no malware/AV scan (magic bytes + size + private storage + claim status are the current mitigations); `ClaimEvidence.note` carries the filename/MIME/SHA-256 because there is no dedicated column.
+- **Required resolver:** Project owner/roadmap maintainer decides when the Cloudinary provider wiring (private upload + signed TTL URL) and an optional AV scan are scheduled; no credential was added or changed.

@@ -217,7 +217,8 @@ theo `partner_id` của mình.
 ```text
 # Auth / self
 me.read.own · me.update.own · me.preferences.update.own
-notification.read.own · push_token.manage.own
+notification.read.own · push_token.manage.own · media.upload.own
+media.moderate.global
 
 # Catalog
 catalog.read.public

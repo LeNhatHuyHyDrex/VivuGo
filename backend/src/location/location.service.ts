@@ -1,32 +1,91 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { CatalogService } from '../catalog/catalog.service';
-import { Coordinates, MapMarkersResponse, WeatherResponse } from './location.types';
-import { WeatherApiClient } from './weatherapi.client';
+import {
+  Coordinates,
+  MapAppliedFilters,
+  MapBoundingBox,
+  MapMarker,
+  MapMarkerQuery,
+  MapMarkersResponse,
+  MapProviderId,
+} from './location.types';
 
 type CacheEntry<T> = { value: T; expiresAt: number; staleUntil: number };
+
+const DEFAULT_CENTER: Coordinates = { lat: 16.0544, lng: 108.2022 };
+const DEFAULT_RADIUS_KM = 10;
+const MAP_PROVIDERS: readonly MapProviderId[] = ['NONE', 'GOOGLE_MAPS'];
 
 @Injectable()
 export class LocationService {
   private readonly cache = new Map<string, CacheEntry<unknown>>();
   private readonly markerTtlMs = 60_000;
-  private readonly weatherTtlMs = 15 * 60_000;
   private readonly staleWindowMs = 30 * 60_000;
+  private readonly provider: MapProviderId;
+  private readonly providerConfigured: boolean;
 
   constructor(
     private readonly catalogService: CatalogService,
-    private readonly weatherApi: WeatherApiClient,
-  ) {}
+    @Optional() config?: ConfigService
+  ) {
+    const selected = (config?.get<string>('MAP_PROVIDER') ?? '').trim().toUpperCase();
+    this.provider = MAP_PROVIDERS.includes(selected as MapProviderId)
+      ? (selected as MapProviderId)
+      : 'NONE';
+    // A basemap is only renderable when a real tile/JS provider is selected.
+    this.providerConfigured = this.provider !== 'NONE';
+  }
 
-  markers(center: Coordinates, radiusKm = 10): MapMarkersResponse {
+  async markers(query: MapMarkerQuery = { center: DEFAULT_CENTER }): Promise<MapMarkersResponse> {
+    const center = query.center ?? DEFAULT_CENTER;
     this.assertCoordinates(center);
-    const key = `markers:${center.lat.toFixed(3)}:${center.lng.toFixed(3)}:${radiusKm}`;
-    const cached = this.getCached<MapMarkersResponse>(key);
-    if (cached) return { ...cached.value, cache: { ...cached.value.cache, hit: true, stale: cached.stale } };
+    const bbox = query.bbox ? this.normalizeBbox(query.bbox) : undefined;
+    const radiusKm = bbox ? undefined : (query.radiusKm ?? DEFAULT_RADIUS_KM);
+    const limit = Math.min(Math.max(query.limit ?? 50, 1), 50);
+    const bookableOnly = Boolean(query.bookableOnly);
+    const normalizedSearch = query.q?.trim().toLocaleLowerCase('vi-VN') || '-';
+    const key = `markers:${this.provider}:${center.lat.toFixed(3)}:${center.lng.toFixed(3)}:${radiusKm ?? '-'}:${bbox ? this.bboxKey(bbox) : '-'}:${normalizedSearch}:${query.type ?? 'all'}:${bookableOnly}:${limit}`;
 
-    const items = this.catalogService.list({ city: 'Đà Nẵng', limit: 50 }).data;
+    const cached = this.getCached<MapMarkersResponse>(key);
+    if (cached)
+      return { ...cached.value, cache: { ...cached.value.cache, hit: true, stale: cached.stale } };
+
+    const catalog = await this.catalogService.listPersisted({
+      q: query.q,
+      type: query.type,
+      bookableOnly,
+      limit: 50,
+    });
+    const items = catalog.data
+      .filter((item) => {
+        const point: Coordinates = { lat: item.location.lat, lng: item.location.lng };
+        return bbox ? this.withinBbox(point, bbox) : this.distanceKm(center, point) <= radiusKm!;
+      })
+      .slice(0, limit);
+
+    const markers = items.map((item): MapMarker => ({
+      id: item.id,
+      slug: item.slug,
+      type: item.type,
+      position: { lat: item.location.lat, lng: item.location.lng },
+      title: item.name,
+      bookable: item.cta.canBook,
+      sourceFreshness: item.provenance.source.freshness,
+    }));
+
+    const appliedFilters: MapAppliedFilters = {
+      type: query.type,
+      bookableOnly,
+      radiusKm,
+      bbox,
+    };
     const response: MapMarkersResponse = {
-      provider: 'TENCENT_MAPS_PROXY',
-      data: items.map((item) => ({ id: item.id, position: { lat: item.location.lat, lng: item.location.lng }, title: item.name, bookable: item.cta.canBook, sourceFreshness: item.provenance.source.freshness })),
+      provider: this.provider,
+      providerConfigured: this.providerConfigured,
+      bounds: bbox ?? this.boundsFor(markers, center, radiusKm ?? DEFAULT_RADIUS_KM),
+      appliedFilters,
+      data: markers,
       generatedAt: new Date().toISOString(),
       cache: { hit: false, stale: false, ttlSeconds: this.markerTtlMs / 1000 },
     };
@@ -34,53 +93,93 @@ export class LocationService {
     return response;
   }
 
-  async weather(location: Coordinates, date: string): Promise<WeatherResponse> {
-    this.assertCoordinates(location);
-    this.assertDate(date);
-    const key = `weather:${location.lat.toFixed(3)}:${location.lng.toFixed(3)}:${date}`;
-    const cached = this.getCached<WeatherResponse>(key);
-    if (cached) return { ...cached.value, cache: { ...cached.value.cache, hit: true, stale: cached.stale }, freshness: cached.stale ? 'STALE' : cached.value.freshness };
-
-    let response: WeatherResponse;
-    try {
-      response = this.weatherApi.enabled ? await this.fromWeatherApi(location, date) : this.demoWeather(location, date);
-    } catch (error) {
-      const stale = this.getCached<WeatherResponse>(key);
-      if (stale) return { ...stale.value, freshness: 'STALE', cache: { ...stale.value.cache, hit: true, stale: true } };
-      if (error instanceof ServiceUnavailableException) throw error;
-      throw new ServiceUnavailableException('Weather provider is unavailable.');
-    }
-    this.setCached(key, response, this.weatherTtlMs);
-    return response;
+  clearCache(): void {
+    this.cache.clear();
   }
 
-  clearCache(): void { this.cache.clear(); }
+  private withinBbox(point: Coordinates, bbox: MapBoundingBox): boolean {
+    return (
+      point.lat >= bbox.minLat &&
+      point.lat <= bbox.maxLat &&
+      point.lng >= bbox.minLng &&
+      point.lng <= bbox.maxLng
+    );
+  }
 
-  private async fromWeatherApi(location: Coordinates, date: string): Promise<WeatherResponse> {
-    const data = await this.weatherApi.forecast(location, date);
-    const day = data.forecast?.forecastday?.find((item) => item.date === date)?.day;
-    const current = data.current;
-    if (!current?.condition?.text || typeof current.temp_c !== 'number') throw new ServiceUnavailableException('Weather provider response is incomplete.');
+  /** Equirectangular approximation — accurate enough for a 10 km discovery radius. */
+  private distanceKm(from: Coordinates, to: Coordinates): number {
+    const earthRadiusKm = 6371;
+    const toRadians = (value: number) => (value * Math.PI) / 180;
+    const deltaLat = toRadians(to.lat - from.lat);
+    const deltaLng = toRadians(to.lng - from.lng);
+    const meanLat = toRadians((from.lat + to.lat) / 2);
+    const x = deltaLng * Math.cos(meanLat);
+    return Math.sqrt(deltaLat * deltaLat + x * x) * earthRadiusKm;
+  }
+
+  private boundsFor(items: MapMarker[], center: Coordinates, radiusKm: number): MapBoundingBox {
+    if (items.length === 0) {
+      const latDelta = radiusKm / 111;
+      const lngDelta = radiusKm / (111 * Math.max(Math.cos((center.lat * Math.PI) / 180), 0.01));
+      return {
+        minLat: center.lat - latDelta,
+        maxLat: center.lat + latDelta,
+        minLng: center.lng - lngDelta,
+        maxLng: center.lng + lngDelta,
+      };
+    }
+    const lats = items.map((item) => item.position.lat);
+    const lngs = items.map((item) => item.position.lng);
     return {
-      location, date, timezone: data.location?.tz_id ?? 'Asia/Ho_Chi_Minh', condition: current.condition.text,
-      conditionIconUrl: current.condition.icon, temperatureC: current.temp_c, feelsLikeC: current.feelslike_c,
-      precipitationProbability: day?.daily_chance_of_rain ?? 0, humidity: current.humidity, windKph: current.wind_kph,
-      source: 'WEATHER_PROVIDER', freshness: 'FRESH', fetchedAt: new Date().toISOString(),
-      cache: { hit: false, stale: false, ttlSeconds: this.weatherTtlMs / 1000 },
+      minLat: Math.min(...lats),
+      maxLat: Math.max(...lats),
+      minLng: Math.min(...lngs),
+      maxLng: Math.max(...lngs),
     };
   }
 
-  private demoWeather(location: Coordinates, date: string): WeatherResponse {
-    return { location, date, timezone: 'Asia/Ho_Chi_Minh', condition: 'partly_cloudy', temperatureC: 29, precipitationProbability: 20, source: 'DEMO_ADAPTER', freshness: 'FRESH', fetchedAt: new Date().toISOString(), cache: { hit: false, stale: false, ttlSeconds: this.weatherTtlMs / 1000 } };
+  private normalizeBbox(bbox: MapBoundingBox): MapBoundingBox {
+    const values = [bbox.minLat, bbox.minLng, bbox.maxLat, bbox.maxLng];
+    if (values.some((value) => !Number.isFinite(value)))
+      throw new BadRequestException('Map bounds must be finite numbers.');
+    this.assertCoordinates({ lat: bbox.minLat, lng: bbox.minLng });
+    this.assertCoordinates({ lat: bbox.maxLat, lng: bbox.maxLng });
+    if (bbox.minLat > bbox.maxLat || bbox.minLng > bbox.maxLng)
+      throw new BadRequestException('Map bounds min values must not exceed max values.');
+    return bbox;
   }
 
-  private assertDate(date: string): void {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) throw new ServiceUnavailableException('Weather date must use YYYY-MM-DD.');
+  private bboxKey(bbox: MapBoundingBox): string {
+    return [bbox.minLat, bbox.minLng, bbox.maxLat, bbox.maxLng].map((v) => v.toFixed(3)).join(',');
   }
 
   private assertCoordinates(value: Coordinates): void {
-    if (!Number.isFinite(value.lat) || !Number.isFinite(value.lng) || value.lat < -90 || value.lat > 90 || value.lng < -180 || value.lng > 180) throw new ServiceUnavailableException('Coordinates are outside the valid range.');
+    if (
+      !Number.isFinite(value.lat) ||
+      !Number.isFinite(value.lng) ||
+      value.lat < -90 ||
+      value.lat > 90 ||
+      value.lng < -180 ||
+      value.lng > 180
+    )
+      throw new BadRequestException('Coordinates are outside the valid range.');
   }
-  private setCached<T>(key: string, value: T, ttlMs: number): void { const now = Date.now(); this.cache.set(key, { value, expiresAt: now + ttlMs, staleUntil: now + ttlMs + this.staleWindowMs }); }
-  private getCached<T>(key: string): { value: T; stale: boolean } | undefined { const entry = this.cache.get(key) as CacheEntry<T> | undefined; if (!entry) return undefined; const now = Date.now(); if (now > entry.staleUntil) { this.cache.delete(key); return undefined; } return { value: entry.value, stale: now > entry.expiresAt }; }
+  private setCached<T>(key: string, value: T, ttlMs: number): void {
+    const now = Date.now();
+    this.cache.set(key, {
+      value,
+      expiresAt: now + ttlMs,
+      staleUntil: now + ttlMs + this.staleWindowMs,
+    });
+  }
+  private getCached<T>(key: string): { value: T; stale: boolean } | undefined {
+    const entry = this.cache.get(key) as CacheEntry<T> | undefined;
+    if (!entry) return undefined;
+    const now = Date.now();
+    if (now > entry.staleUntil) {
+      this.cache.delete(key);
+      return undefined;
+    }
+    return { value: entry.value, stale: now > entry.expiresAt };
+  }
 }

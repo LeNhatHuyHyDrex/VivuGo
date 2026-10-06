@@ -1,119 +1,246 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../database/prisma.service';
 import { TripGroupService } from './trip-group.service';
 import { TripService } from './trip.service';
-import { TripItem } from './trip.types';
+import { Trip } from './trip.types';
 
-describe('TripGroupService — Phiên 37 fingerprint/grouping/verified', () => {
-  const stubItems: TripItem[] = [
-    { id: 'item-1', entityId: 'place-ba-na', kind: 'PLACE', title: 'Bà Nà Hills', date: '2026-10-12', source: 'USER_EDITED' },
-    { id: 'item-2', entityId: 'rest-mi-quang', kind: 'RESTAURANT', title: 'Mì Quảng', date: '2026-10-12', source: 'AI_GENERATED' },
-  ];
+function makeTrip(over: Partial<Trip> = {}): Trip {
+  return {
+    id: 'source-1',
+    ownerId: 'author-1',
+    title: 'Đà Nẵng 3 ngày',
+    destination: 'Đà Nẵng',
+    status: 'DRAFT',
+    visibility: 'PUBLIC',
+    moderation: 'APPROVED',
+    items: [
+      { id: 'item-1', entityId: 'place-ba-na', kind: 'PLACE', title: 'Bà Nà Hills', date: '2026-10-12', source: 'USER_EDITED' },
+      { id: 'item-2', entityId: 'rest-mi-quang', kind: 'RESTAURANT', title: 'Mì Quảng', date: '2026-10-12', source: 'AI_GENERATED' },
+    ],
+    fingerprintVersion: 1,
+    createdAt: '2026-09-20T00:00:00.000Z',
+    updatedAt: '2026-09-20T00:00:00.000Z',
+    ...over,
+  };
+}
 
-  function seededTwoAuthors() {
-    const trips = new TripService();
-    const source = trips.create({
-      ownerId: 'author-1',
-      title: 'Đà Nẵng 3 ngày',
-      destination: 'Đà Nẵng',
-      items: stubItems,
-    });
-    trips.publish(source.id, 'author-1', 'PUBLIC');
-    trips.approveModeration(source.id, 'admin');
-    const derived = trips.derive(source.id, 'traveler-a');
-    return { trips, source, derived };
-  }
+describe('TripGroupService — fingerprint/grouping/verified (Prisma-backed TripService)', () => {
+  let trips: { get: jest.Mock; fingerprint: jest.Mock };
+  let groups: TripGroupService;
 
-  it('fingerprint is stable and version 1 across reorder', () => {
-    const { trips, source } = seededTwoAuthors();
-    const first = trips.fingerprint(source.id, 'author-1');
-    expect(first.version).toBe(1);
-    expect(first.hash).toMatch(/^[a-f0-9]{64}$/);
-    // Same fingerprint after reorder (items already in same order)
-    expect(trips.fingerprint(source.id, 'author-1')).toEqual(first);
+  /** Canonical fingerprint hashes: same items → same hash. */
+  const hashByTrip: Record<string, string> = {
+    'source-1': 'hash-canonical-a',
+    'derived-1': 'hash-canonical-a',
+    'other-1': 'hash-canonical-b',
+  };
+
+  beforeEach(() => {
+    trips = {
+      get: jest.fn().mockResolvedValue(makeTrip()),
+      fingerprint: jest.fn().mockImplementation((tripId: string) =>
+        Promise.resolve({ version: 1 as const, hash: hashByTrip[tripId] ?? 'hash-canonical-x' }),
+      ),
+    };
+    groups = new TripGroupService(trips as unknown as TripService);
   });
 
-  it('two trips with identical canonical items join the same group', () => {
-    const { trips, source, derived } = seededTwoAuthors();
-    const groups = new TripGroupService(trips);
-    const g1 = groups.attachToGroup(source.id, 'author-1');
-    const g2 = groups.attachToGroup(derived.id, 'traveler-a');
+  it('delegates fingerprint to TripService (version 1)', async () => {
+    const fp = await groups.fingerprint('source-1', 'author-1');
+    expect(trips.fingerprint).toHaveBeenCalledWith('source-1', 'author-1');
+    expect(fp.version).toBe(1);
+    expect(fp.hash).toBe('hash-canonical-a');
+  });
+
+  it('two trips with identical canonical items join the same group', async () => {
+    const g1 = await groups.attachToGroup('source-1', 'author-1');
+    const g2 = await groups.attachToGroup('derived-1', 'traveler-a');
     // Same fingerprint → same group
     expect(g2.id).toBe(g1.id);
-    expect([...g1.tripIds].sort()).toEqual([source.id, derived.id].sort());
-    // Grouping is by fingerprint, NOT by title (derived has suffix "— bản của tôi")
-    expect(derived.title).not.toBe(source.title);
+    expect([...g1.tripIds].sort()).toEqual(['derived-1', 'source-1']);
   });
 
-  it('trips with different items end up in different groups', () => {
-    const { trips, source } = seededTwoAuthors();
-    const other = trips.create({
-      ownerId: 'author-2',
-      title: 'Huế 1 ngày',
-      destination: 'Huế',
-      items: [{ id: 'item-9', kind: 'PLACE', title: 'Đại Nội', date: '2026-11-01', source: 'USER_EDITED' }],
-    });
-    const groups = new TripGroupService(trips);
-    const g1 = groups.attachToGroup(source.id, 'author-1');
-    const g2 = groups.attachToGroup(other.id, 'author-2');
+  it('trips with different items end up in different groups', async () => {
+    const g1 = await groups.attachToGroup('source-1', 'author-1');
+    const g2 = await groups.attachToGroup('other-1', 'author-2');
     expect(g2.id).not.toBe(g1.id);
   });
 
-  it('getGroupForTrip returns group and throws for ungrouped trip', () => {
-    const { trips, source } = seededTwoAuthors();
-    const groups = new TripGroupService(trips);
-    groups.attachToGroup(source.id, 'author-1');
-    expect(groups.getGroupForTrip(source.id, 'author-1').tripIds.has(source.id)).toBe(true);
+  it('getGroupForTrip returns group and throws for ungrouped trip', async () => {
+    await groups.attachToGroup('source-1', 'author-1');
+    const group = await groups.getGroupForTrip('source-1', 'author-1');
+    expect(group.tripIds.has('source-1')).toBe(true);
     // A trip that was never attached has no group
-    const solo = trips.create({
-      ownerId: 'solo-owner',
-      title: 'Solo trip',
-      destination: 'Nha Trang',
-      items: stubItems,
-    });
-    expect(() => groups.getGroupForTrip(solo.id, 'solo-owner')).toThrow(NotFoundException);
+    await expect(groups.getGroupForTrip('solo-1', 'solo-owner')).rejects.toThrow(NotFoundException);
   });
 
-  it('admin recompute updates group fingerprint', () => {
-    const { trips, source } = seededTwoAuthors();
-    const groups = new TripGroupService(trips);
-    const group = groups.attachToGroup(source.id, 'author-1');
+  it('admin recompute updates group fingerprint', async () => {
+    const group = await groups.attachToGroup('source-1', 'author-1');
     const before = group.fingerprint.hash;
-    const recomputed = groups.recomputeGroup(group.id);
+    const recomputed = await groups.recomputeGroup(group.id);
     expect(recomputed.fingerprint.hash).toBe(before);
     expect(recomputed.updatedAt >= group.createdAt).toBe(true);
   });
 
   it('verification: booking + completion → VERIFIED', () => {
-    const { trips, source } = seededTwoAuthors();
-    const groups = new TripGroupService(trips);
-    const v1 = groups.addEvidence(source.id, 'BOOKING_CONFIRMATION', 'booking-abc');
+    const v1 = groups.addEvidence('source-1', 'BOOKING_CONFIRMATION', 'booking-abc');
     expect(v1.status).toBe('PARTIAL');
-    const v2 = groups.addEvidence(source.id, 'TRIP_COMPLETION', 'completion-xyz');
+    const v2 = groups.addEvidence('source-1', 'TRIP_COMPLETION', 'completion-xyz');
     expect(v2.status).toBe('VERIFIED');
     expect(v2.evidence).toHaveLength(2);
     expect(v2.lastEvidenceAt).toBeTruthy();
-    expect(groups.getVerification(source.id).status).toBe('VERIFIED');
+    expect(groups.getVerification('source-1').status).toBe('VERIFIED');
   });
 
   it('verification: duplicate sourceRef is ignored and user cannot toggle status', () => {
-    const { trips, source } = seededTwoAuthors();
-    const groups = new TripGroupService(trips);
-    groups.addEvidence(source.id, 'BOOKING_CONFIRMATION', 'booking-abc');
-    const again = groups.addEvidence(source.id, 'BOOKING_CONFIRMATION', 'booking-abc');
+    groups.addEvidence('source-1', 'BOOKING_CONFIRMATION', 'booking-abc');
+    const again = groups.addEvidence('source-1', 'BOOKING_CONFIRMATION', 'booking-abc');
     expect(again.evidence).toHaveLength(1);
     // No API to set status directly — only evidence changes it
-    const v = groups.getVerification(source.id);
-    expect(v.status).toBe('PARTIAL');
+    expect(groups.getVerification('source-1').status).toBe('PARTIAL');
   });
 
   it('admin inspect + recompute verification', () => {
-    const { trips, source } = seededTwoAuthors();
-    const groups = new TripGroupService(trips);
-    groups.addEvidence(source.id, 'CHECK_IN', 'checkin-1');
-    const inspected = groups.inspectVerification(source.id);
+    groups.addEvidence('source-1', 'CHECK_IN', 'checkin-1');
+    const inspected = groups.inspectVerification('source-1');
     expect(inspected.evidence).toHaveLength(1);
     expect(inspected.status).toBe('PARTIAL');
-    const recomputed = groups.recomputeVerification(source.id);
+    const recomputed = groups.recomputeVerification('source-1');
     expect(recomputed.status).toBe('PARTIAL');
+  });
+});
+
+describe('TripGroupService — Prisma persistence (trip_groups + trips)', () => {
+  let trips: { get: jest.Mock; fingerprint: jest.Mock };
+  let prisma: {
+    tripGroup: { upsert: jest.Mock; findUnique: jest.Mock; findMany: jest.Mock; update: jest.Mock };
+    trip: { update: jest.Mock; findMany: jest.Mock; findFirst: jest.Mock };
+  };
+  let groups: TripGroupService;
+
+  /** Same canonical hash for source/derived, a distinct hash for unrelated trips. */
+  const hashByTrip: Record<string, string> = {
+    'source-1': 'hash-canonical-a',
+    'derived-1': 'hash-canonical-a',
+  };
+
+  const groupRow = (over: Record<string, unknown> = {}) => ({
+    id: 'group-1',
+    fingerprint: 'hash-canonical-a',
+    fingerprintVersion: 1,
+    destinationKey: null,
+    dayCount: null,
+    canonicalPayload: null,
+    memberCount: 1,
+    originalTripId: 'source-1',
+    createdAt: new Date('2026-09-20T00:00:00.000Z'),
+    updatedAt: new Date('2026-09-20T00:00:00.000Z'),
+    trips: [{ id: 'source-1' }],
+    ...over,
+  });
+
+  beforeEach(() => {
+    trips = {
+      get: jest.fn().mockResolvedValue(makeTrip()),
+      fingerprint: jest.fn().mockImplementation((tripId: string) =>
+        Promise.resolve({ version: 1 as const, hash: hashByTrip[tripId] ?? 'hash-canonical-x' })
+      ),
+    };
+    prisma = {
+      tripGroup: {
+        upsert: jest.fn().mockResolvedValue(groupRow({ memberCount: 0 })),
+        findUnique: jest.fn(),
+        findMany: jest.fn(),
+        update: jest.fn().mockResolvedValue(groupRow()),
+      },
+      trip: {
+        update: jest.fn().mockResolvedValue({}),
+        findMany: jest.fn().mockResolvedValue([{ id: 'source-1' }, { id: 'derived-1' }]),
+        findFirst: jest.fn(),
+      },
+    };
+    groups = new TripGroupService(
+      trips as unknown as TripService,
+      prisma as unknown as PrismaService
+    );
+  });
+
+  it('upserts one group per fingerprint and links the trip row', async () => {
+    const group = await groups.attachToGroup('source-1', 'author-1');
+
+    expect(prisma.tripGroup.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          fingerprint_fingerprintVersion: {
+            fingerprint: 'hash-canonical-a',
+            fingerprintVersion: 1,
+          },
+        },
+        create: expect.objectContaining({ fingerprint: 'hash-canonical-a', fingerprintVersion: 1 }),
+        update: {},
+      })
+    );
+    expect(prisma.trip.update).toHaveBeenCalledWith({
+      where: { id: 'source-1' },
+      data: {
+        tripGroupId: 'group-1',
+        fingerprint: 'hash-canonical-a',
+        fingerprintVersion: 1,
+      },
+    });
+    expect(prisma.trip.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tripGroupId: 'group-1', deletedAt: null } })
+    );
+    expect(prisma.tripGroup.update).toHaveBeenCalledWith({
+      where: { id: 'group-1' },
+      data: { memberCount: 2 },
+    });
+    expect([...group.tripIds].sort()).toEqual(['derived-1', 'source-1']);
+  });
+
+  it('reads the group from trips.trip_group_id and throws for an ungrouped trip', async () => {
+    prisma.trip.findFirst.mockResolvedValueOnce({ tripGroupId: 'group-1' });
+    prisma.tripGroup.findUnique.mockResolvedValueOnce(groupRow());
+    const group = await groups.getGroupForTrip('source-1', 'author-1');
+    expect(prisma.tripGroup.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'group-1' } })
+    );
+    expect(group.tripIds.has('source-1')).toBe(true);
+
+    prisma.trip.findFirst.mockResolvedValueOnce({ tripGroupId: null });
+    await expect(groups.getGroupForTrip('solo-1', 'solo-owner')).rejects.toThrow(NotFoundException);
+  });
+
+  it('lists persisted groups with their member trips', async () => {
+    prisma.tripGroup.findMany.mockResolvedValueOnce([groupRow()]);
+    const all = await groups.listGroups();
+    expect(all).toHaveLength(1);
+    expect([...all[0].tripIds]).toEqual(['source-1']);
+    expect(all[0].fingerprint).toEqual({ version: 1, hash: 'hash-canonical-a' });
+  });
+
+  it('recomputes the group fingerprint from its first member', async () => {
+    prisma.tripGroup.findUnique.mockResolvedValueOnce(groupRow());
+    prisma.tripGroup.update.mockResolvedValueOnce(groupRow());
+
+    const group = await groups.recomputeGroup('group-1');
+
+    expect(trips.get).toHaveBeenCalledWith('source-1', '');
+    expect(trips.fingerprint).toHaveBeenCalledWith('source-1', 'author-1');
+    expect(prisma.tripGroup.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'group-1' },
+        data: { fingerprint: 'hash-canonical-a', fingerprintVersion: 1 },
+      })
+    );
+    expect(group.fingerprint.hash).toBe('hash-canonical-a');
+  });
+
+  it('rejects recompute for a missing or empty group', async () => {
+    prisma.tripGroup.findUnique.mockResolvedValueOnce(null);
+    await expect(groups.recomputeGroup('missing')).rejects.toThrow(NotFoundException);
+
+    prisma.tripGroup.findUnique.mockResolvedValueOnce(groupRow({ trips: [] }));
+    await expect(groups.recomputeGroup('group-1')).rejects.toThrow(BadRequestException);
   });
 });
