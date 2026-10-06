@@ -20,6 +20,8 @@ interface Props {
   price?: number;
   onAddToItinerary?: () => void;
   isInItinerary?: boolean;
+  /** Optional extra content rendered under the description (price, actions…). */
+  children?: React.ReactNode;
 }
 
 const TravelCard: React.FC<Props> = React.memo(
@@ -38,6 +40,7 @@ const TravelCard: React.FC<Props> = React.memo(
     price,
     onAddToItinerary,
     isInItinerary = false,
+    children,
   }) => {
     const [localLiked, setLocalLiked] = React.useState(isLiked);
     const [isHovered, setIsHovered] = React.useState(false);
@@ -180,6 +183,7 @@ const TravelCard: React.FC<Props> = React.memo(
 
           <h3 className={styles.title}>{title}</h3>
           <p className={styles.shortDesc}>{description}</p>
+          {children}
 
           <div className={styles.cardFooter}>
             <div className={styles.tags}>

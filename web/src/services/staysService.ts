@@ -61,6 +61,14 @@ interface CatalogItemRaw {
   amenities?: string[];
   bookability: Bookability;
   cta?: { href?: string; enabled?: boolean };
+  priceFrom?: number;
+}
+
+/** Format a minor-unit price for display; undefined stays undefined. */
+function mapPriceFrom(item: CatalogItemRaw): number | undefined {
+  return typeof item.priceFrom === "number" && item.priceFrom > 0
+    ? item.priceFrom
+    : undefined;
 }
 
 function mapItem(item: CatalogItemRaw): StayItem {
@@ -79,6 +87,7 @@ function mapItem(item: CatalogItemRaw): StayItem {
     bookability: item.bookability,
     amenities: item.amenities ?? [],
     bookable: item.bookability === "VIVUGO_BOOKABLE",
+    priceFrom: mapPriceFrom(item),
     detailHref: item.cta?.href ?? `/hotel/${item.slug}`,
   };
 }

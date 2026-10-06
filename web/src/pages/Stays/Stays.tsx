@@ -1,7 +1,13 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { MagnifyingGlass, WarningCircle, Bed } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Bed,
+  FadersHorizontal,
+  MagnifyingGlass,
+  WarningCircle,
+  X,
+} from "@phosphor-icons/react";
 import styles from "./Stays.module.scss";
 import TravelCard from "../Explore/components/TravelCard/TravelCard";
 import {
@@ -21,16 +27,33 @@ const ACCOMMODATION_TYPES = [
   { value: "GUESTHOUSE", label: "Guesthouse" },
 ];
 
+type SortMode = "relevance" | "price_asc" | "price_desc" | "rating";
+
+interface PriceFilter {
+  min: string;
+  max: string;
+  sort: SortMode;
+}
+
+const DEFAULT_PRICE_FILTER: PriceFilter = { min: "", max: "", sort: "relevance" };
+
+const formatVnd = (value: number) =>
+  new Intl.NumberFormat("vi-VN").format(value) + "₫";
+
 const Stays: React.FC = () => {
   const navigate = useNavigate();
   const [term, setTerm] = useState("");
   const [city, setCity] = useState("");
   const [accommodationType, setAccommodationType] = useState("");
   const [bookableOnly, setBookableOnly] = useState(false);
+  const [priceFilter, setPriceFilter] = useState<PriceFilter>(DEFAULT_PRICE_FILTER);
+  const [draftFilter, setDraftFilter] = useState<PriceFilter>(DEFAULT_PRICE_FILTER);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [stays, setStays] = useState<StayItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [hasSearched, setHasSearched] = useState(false);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -53,15 +76,64 @@ const Stays: React.FC = () => {
 
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks-exhaustive-deps
   }, [accommodationType, bookableOnly]);
+
+  // Close the popover on outside click.
+  useEffect(() => {
+    if (!filterOpen) return;
+    function handleClick(event: MouseEvent) {
+      if (popoverRef.current && !popoverRef.current.contains(event.target as Node)) {
+        setFilterOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [filterOpen]);
+
+  const visibleStays = useMemo(() => {
+    let list = [...stays];
+    const min = Number(priceFilter.min) || 0;
+    const max = Number(priceFilter.max) || Number.POSITIVE_INFINITY;
+    list = list.filter(
+      (stay) => stay.priceFrom === undefined || (stay.priceFrom >= min && stay.priceFrom <= max)
+    );
+    if (priceFilter.sort === "price_asc") {
+      list.sort((a, b) => (a.priceFrom ?? Number.MAX_VALUE) - (b.priceFrom ?? Number.MAX_VALUE));
+    } else if (priceFilter.sort === "price_desc") {
+      list.sort((a, b) => (b.priceFrom ?? -1) - (a.priceFrom ?? -1));
+    } else if (priceFilter.sort === "rating") {
+      list.sort((a, b) => b.ratingAvg - a.ratingAvg);
+    }
+    return list;
+  }, [stays, priceFilter]);
+
+  const activeFilterCount =
+    (priceFilter.min ? 1 : 0) +
+    (priceFilter.max ? 1 : 0) +
+    (priceFilter.sort !== "relevance" ? 1 : 0);
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     void load();
   }
 
-  const hasDiscovery = stays.some((item) => item.bookability === "DISCOVERY_ONLY");
+  function openFilter() {
+    setDraftFilter(priceFilter);
+    setFilterOpen((open) => !open);
+  }
+
+  function applyFilter() {
+    setPriceFilter(draftFilter);
+    setFilterOpen(false);
+  }
+
+  function resetFilter() {
+    setDraftFilter(DEFAULT_PRICE_FILTER);
+    setPriceFilter(DEFAULT_PRICE_FILTER);
+  }
+
+  const hasDiscovery = visibleStays.some((item) => item.bookability === "DISCOVERY_ONLY");
 
   return (
     <div className={styles.staysPage}>
@@ -97,6 +169,95 @@ const Stays: React.FC = () => {
             onChange={(event) => setCity(event.target.value)}
             aria-label="Thành phố"
           />
+          <div className={styles.filterWrap} ref={popoverRef}>
+            <button
+              type="button"
+              className={`${styles.filterButton} ${filterOpen || activeFilterCount > 0 ? styles.active : ""}`}
+              onClick={openFilter}
+              aria-expanded={filterOpen}
+            >
+              <FadersHorizontal size={17} weight="bold" />
+              Bộ lọc
+              {activeFilterCount > 0 && (
+                <span className={styles.filterBadge}>{activeFilterCount}</span>
+              )}
+            </button>
+            <AnimatePresence>
+              {filterOpen && (
+                <motion.div
+                  className={styles.popover}
+                  initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <p className={styles.popoverTitle}>
+                    <FadersHorizontal size={16} weight="bold" /> Bộ lọc nâng cao
+                  </p>
+                  <div className={styles.popoverField}>
+                    <span>Khoảng giá mỗi đêm</span>
+                    <div className={styles.rangeRow}>
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="Tối thiểu"
+                        value={draftFilter.min}
+                        onChange={(event) =>
+                          setDraftFilter((f) => ({ ...f, min: event.target.value }))
+                        }
+                      />
+                      <span>—</span>
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="Tối đa"
+                        value={draftFilter.max}
+                        onChange={(event) =>
+                          setDraftFilter((f) => ({ ...f, max: event.target.value }))
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className={styles.popoverField}>
+                    <span>Sắp xếp theo</span>
+                    <div className={styles.sortRow}>
+                      {(
+                        [
+                          ["relevance", "Phù hợp nhất"],
+                          ["price_asc", "Giá thấp → cao"],
+                          ["price_desc", "Giá cao → thấp"],
+                          ["rating", "Đánh giá cao"],
+                        ] as [SortMode, string][]
+                      ).map(([value, label]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          className={draftFilter.sort === value ? styles.active : ""}
+                          onClick={() => setDraftFilter((f) => ({ ...f, sort: value }))}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className={styles.popoverField}>
+                    <span>
+                      Khoảng cách tới bạn / trung tâm thành phố — sắp ra mắt khi VivuGo
+                      bật định vị trên trình duyệt của bạn.
+                    </span>
+                  </div>
+                  <div className={styles.popoverActions}>
+                    <button type="button" className={styles.popoverReset} onClick={resetFilter}>
+                      Xóa lọc
+                    </button>
+                    <button type="button" className={styles.popoverApply} onClick={applyFilter}>
+                      Áp dụng
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
           <button type="submit" className={styles.searchButton} disabled={isLoading}>
             <MagnifyingGlass size={18} weight="bold" />
             {isLoading ? "Đang tìm…" : "Tìm kiếm"}
@@ -155,7 +316,7 @@ const Stays: React.FC = () => {
               <h3>Có lỗi xảy ra</h3>
               <p>{error}</p>
             </div>
-          ) : stays.length === 0 ? (
+          ) : visibleStays.length === 0 ? (
             <div className={styles.empty}>
               <Bed size={40} weight="light" />
               <h3 style={{ marginTop: "0.8rem" }}>
@@ -167,7 +328,7 @@ const Stays: React.FC = () => {
               </p>
             </div>
           ) : (
-            stays.map((stay, index) => (
+            visibleStays.map((stay, index) => (
               <motion.div
                 key={stay.id}
                 initial={{ opacity: 0, y: 24 }}
@@ -181,7 +342,39 @@ const Stays: React.FC = () => {
                   location={[stay.addressLine, stay.city].filter(Boolean).join(", ")}
                   description={`${accommodationLabel(stay.accommodationType)}${stay.bookable ? " · Đặt được trực tiếp" : " · Chỉ tham khảo"}`}
                   onDetail={() => navigate(stay.detailHref)}
-                />
+                >
+                  {stay.priceFrom !== undefined && (
+                    <p className={styles.priceBadge}>
+                      từ {formatVnd(stay.priceFrom)}
+                      <small>/đêm</small>
+                    </p>
+                  )}
+                  <span
+                    className={`${styles.sourceBadge} ${stay.bookable ? styles.partner : styles.discovery}`}
+                  >
+                    {stay.bookable
+                      ? "Đối tác VivuGo · xác thực"
+                      : "Nguồn Google Maps · chỉ xem & đánh giá"}
+                  </span>
+                  <div className={styles.cardActions}>
+                    <button
+                      type="button"
+                      className={styles.viewBtn}
+                      onClick={() => navigate(stay.detailHref)}
+                    >
+                      Xem chi tiết
+                    </button>
+                    {stay.bookable && (
+                      <button
+                        type="button"
+                        className={styles.bookBtn}
+                        onClick={() => navigate(`${stay.detailHref}#booking`)}
+                      >
+                        Đặt phòng
+                      </button>
+                    )}
+                  </div>
+                </TravelCard>
               </motion.div>
             ))
           )}

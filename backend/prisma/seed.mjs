@@ -131,6 +131,7 @@ try {
     ['USER', userKeys],
     ['PARTNER', partnerKeys],
     ['ADMIN', adminKeys],
+    ['OWNER', permissionKeys],
   ]) {
     await prisma.rolePermission.createMany({
       data: permissionRows
