@@ -9,6 +9,7 @@ import {
   CatalogFreshness,
   CatalogVerification,
   CatalogEntityType,
+  CatalogPricing,
 } from './catalog.types';
 
 const DEMO_ITEMS: CatalogItem[] = [
@@ -210,13 +211,18 @@ export class CatalogService {
       ...restaurants.map((item) => ({ ownerType: 'RESTAURANT', ownerId: item.id })),
       ...accommodations.map((item) => ({ ownerType: 'ACCOMMODATION', ownerId: item.id })),
     ]);
+    const prices = await this.loadAccommodationPrices(accommodations.map((item) => item.id));
     const persisted = [
       ...places.map((item) => this.fromPlace(item, media.get(`PLACE:${item.id}`) ?? [])),
       ...restaurants.map((item) =>
         this.fromRestaurant(item, media.get(`RESTAURANT:${item.id}`) ?? [])
       ),
       ...accommodations.map((item) =>
-        this.fromAccommodation(item, media.get(`ACCOMMODATION:${item.id}`) ?? [])
+        this.fromAccommodation(
+          item,
+          media.get(`ACCOMMODATION:${item.id}`) ?? [],
+          prices.get(item.id)
+        )
       ),
     ];
     if (persisted.length === 0) {
@@ -698,11 +704,40 @@ export class CatalogService {
     });
   }
 
+  /** Lowest active room rate per accommodation (major units), keyed by id. */
+  private async loadAccommodationPrices(
+    accommodationIds: string[],
+  ): Promise<Map<string, CatalogPricing>> {
+    const prices = new Map<string, CatalogPricing>();
+    if (accommodationIds.length === 0 || !this.prisma) return prices;
+    const rows = await this.prisma.roomType.groupBy({
+      by: ['accommodationId'],
+      where: {
+        accommodationId: { in: accommodationIds },
+        status: 'ACTIVE',
+        deletedAt: null,
+      },
+      _min: { basePriceMinor: true },
+    });
+    for (const row of rows) {
+      const minor = row._min.basePriceMinor;
+      if (minor === null || minor === undefined) continue;
+      // Room rates are stored VND-major (minor suffix is historical); the
+      // booking client formats this value directly as VND.
+      prices.set(row.accommodationId, {
+        currency: 'VND',
+        priceFrom: Number(minor),
+      });
+    }
+    return prices;
+  }
+
   private fromAccommodation(
     item: Awaited<ReturnType<PrismaService['accommodation']['findUnique']>> extends infer T
       ? Exclude<T, null>
       : never,
-    media: CatalogItem['media'] = []
+    media: CatalogItem['media'] = [],
+    pricing?: CatalogPricing
   ): CatalogItem {
     const verification: CatalogVerification =
       item.verificationStatus === 'VERIFIED'
@@ -737,6 +772,7 @@ export class CatalogService {
       verification,
       isPartner: Boolean(item.partnerId),
       media,
+      pricing,
     });
   }
 
@@ -762,6 +798,7 @@ export class CatalogService {
     accommodationType?:
       'HOTEL' | 'HOMESTAY' | 'VILLA' | 'RESORT' | 'HOSTEL' | 'APARTMENT' | 'GUESTHOUSE';
     media?: CatalogItem['media'];
+    pricing?: CatalogPricing;
   }): CatalogItem {
     const freshness: CatalogFreshness =
       input.freshness === 'FRESH'
@@ -812,6 +849,7 @@ export class CatalogService {
       },
       bookability: input.bookability,
       cta: CatalogService.ctaFor(input.bookability, freshness, input.verification),
+      pricing: input.pricing,
       ranking: { score, reasons: ['persistent_catalog'] },
       reviewSummary: {
         avg: input.ratingAvg,

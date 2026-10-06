@@ -48,6 +48,12 @@ export interface CatalogCta {
   reason?: 'DISCOVERY_ONLY' | 'STALE' | 'INVENTORY_UNAVAILABLE';
 }
 
+/** Lowest published room rate (major units) for bookable accommodations. */
+export interface CatalogPricing {
+  currency: string;
+  priceFrom: number;
+}
+
 export interface CatalogReviewSummary {
   avg: number;
   count: number;
@@ -76,6 +82,7 @@ export interface CatalogItem {
   trust: CatalogTrust;
   bookability: CatalogBookability;
   cta: CatalogCta;
+  pricing?: CatalogPricing;
   ranking: { score: number; reasons: string[] };
   reviewSummary: CatalogReviewSummary;
   policies: CatalogPolicy[];

@@ -79,10 +79,11 @@ const TrendingSection: React.FC = () => {
             location: item.location || "Việt Nam"
           })));
         } else {
-          setTrendingData([]);
+          // Backend chưa có dữ liệu attraction — dùng bộ địa điểm mặc định
+          setTrendingData(DEFAULT_TRENDING_DATA);
         }
       } catch {
-        setTrendingData([]);
+        setTrendingData(DEFAULT_TRENDING_DATA);
       }
     };
     fetchData();

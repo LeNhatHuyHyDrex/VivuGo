@@ -8,7 +8,8 @@
 
 .hero {
   position: relative;
-  padding: 3.5rem 1.5rem 2.5rem;
+  // Fixed navbar is 72px tall (64px on scroll) — clear it so the title never overlaps.
+  padding: calc(72px + 3.5rem) 1.5rem 2.5rem;
   text-align: center;
   overflow: hidden;
 
@@ -249,13 +250,269 @@
   }
 }
 
+// ── Filter popover ─────────────────────────────────────────────
+.filterWrap {
+  position: relative;
+  display: inline-block;
+}
+
+.filterButton {
+  height: 48px;
+  padding: 0 1.2rem;
+  border-radius: 14px;
+  border: 1px solid rgba(13, 148, 136, 0.35);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  color: #0d9488;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.18s ease;
+
+  &:hover {
+    border-color: #0d9488;
+    background: rgba(13, 148, 136, 0.06);
+  }
+
+  &.active {
+    background: #0d9488;
+    color: #fff;
+    border-color: #0d9488;
+  }
+}
+
+.filterBadge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding: 1.2rem;
+  border-radius: 18px;
+  border: 1px solid rgba(13, 148, 136, 0.25);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.16);
+  text-align: left;
+}
+
+.popoverTitle {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.popoverField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+
+  input {
+    height: 40px;
+    padding: 0 0.75rem;
+    border-radius: 10px;
+    border: 1px solid rgba(13, 148, 136, 0.25);
+    background: #fff;
+    font-size: 0.88rem;
+    color: #0f172a;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:focus {
+      border-color: #0d9488;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+  }
+}
+
+.rangeRow {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+
+  span {
+    color: #94a3b8;
+    font-size: 0.8rem;
+  }
+}
+
+.sortRow {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+
+  button {
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid rgba(13, 148, 136, 0.3);
+    background: #fff;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      border-color: #0d9488;
+      color: #0d9488;
+    }
+
+    &.active {
+      background: #0d9488;
+      border-color: #0d9488;
+      color: #fff;
+    }
+  }
+}
+
+.popoverActions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+
+  button {
+    flex: 1;
+    height: 40px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+}
+
+.popoverReset {
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: #fff;
+  color: #64748b;
+
+  &:hover {
+    border-color: #94a3b8;
+  }
+}
+
+.popoverApply {
+  border: none;
+  background: linear-gradient(120deg, #0d9488, #14b8a6);
+  color: #fff;
+
+  &:hover {
+    box-shadow: 0 6px 18px rgba(13, 148, 136, 0.35);
+  }
+}
+
+// ── Price badge & book button on result cards ──────────────────
+.priceBadge {
+  margin-top: 0.45rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0d9488;
+
+  small {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: #64748b;
+    margin-left: 0.25rem;
+  }
+}
+
+.sourceBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+
+  &.partner {
+    background: rgba(13, 148, 136, 0.12);
+    color: #0f766e;
+  }
+
+  &.discovery {
+    background: rgba(100, 116, 139, 0.12);
+    color: #475569;
+  }
+}
+
+.cardActions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+
+  button {
+    flex: 1;
+    height: 40px;
+    border-radius: 11px;
+    font-weight: 700;
+    font-size: 0.86rem;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+}
+
+.bookBtn {
+  border: none;
+  background: linear-gradient(120deg, #0d9488, #14b8a6);
+  color: #fff;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(13, 148, 136, 0.35);
+  }
+}
+
+.viewBtn {
+  border: 1.5px solid rgba(13, 148, 136, 0.45);
+  background: #fff;
+  color: #0d9488;
+
+  &:hover {
+    background: rgba(13, 148, 136, 0.06);
+  }
+}
+
 @media (max-width: 640px) {
   .hero {
-    padding: 2.4rem 1rem 1.8rem;
+    padding: calc(72px + 2.4rem) 1rem 1.8rem;
   }
 
   .results,
   .skeletonGrid {
     grid-template-columns: 1fr;
+  }
+
+  .popover {
+    left: 50%;
   }
 }
