@@ -19,6 +19,7 @@ import { ProfileModule } from './profile/profile.module';
 import { ReviewModule } from './reviews/review.module';
 import { NotificationModule } from './notifications/notification.module';
 import { MediaModule } from './media/media.module';
+import { SettingsModule } from './settings/settings.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { MediaModule } from './media/media.module';
     ReviewModule,
     NotificationModule,
     MediaModule,
+    SettingsModule,
     AdminModule,
   ],
 })

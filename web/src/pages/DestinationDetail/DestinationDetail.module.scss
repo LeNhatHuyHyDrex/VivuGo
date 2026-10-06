@@ -12,6 +12,13 @@
   gap: 50px;
 }
 
+.sidebarStack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
 .loadingWrapper, .errorWrapper {
   width: 100%;
   min-height: 50vh;

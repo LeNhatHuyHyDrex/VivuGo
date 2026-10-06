@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
+import { apiClient } from '@/lib/api-client';
+import { describeAiControlError } from './describe-error';
+import { ProvidersSection } from './providers-section';
+import { FeatureAssignmentsSection } from './feature-assignments-section';
 
 type AiProvider = 'OPENAI' | 'ANTHROPIC' | 'GOOGLE' | 'MOCK';
 type PromptStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
@@ -67,16 +70,16 @@ type PlaygroundResponse = {
 const ENDPOINT = '/ai/control';
 const DEFAULT_INPUT = JSON.stringify({ city: 'Đà Nẵng', budgetBucket: 'MID' }, null, 2);
 
+const TABS = [
+  { key: 'overview', label: 'Tổng quan' },
+  { key: 'providers', label: 'Providers' },
+  { key: 'assignments', label: 'Gán tính năng' },
+  { key: 'playground', label: 'Playground & Policy' },
+] as const;
+type TabKey = (typeof TABS)[number]['key'];
+
 function describeError(caught: unknown, fallback: string): string {
-  if (caught instanceof ApiError) {
-    if (caught.status === 401) return 'Phiên Admin đã hết hạn. Hãy đăng nhập lại.';
-    if (caught.status === 403) return 'Tài khoản Admin chưa có quyền vận hành AI Control.';
-    if (isAuthRequiredError(caught)) {
-      return 'Không tìm thấy endpoint AI Control. Kiểm tra backend local đang chạy.';
-    }
-    return caught.message || fallback;
-  }
-  return fallback;
+  return describeAiControlError(caught, fallback);
 }
 
 function formatCost(metrics: AiMetricSnapshot): string {
@@ -107,6 +110,9 @@ export default function AiControlPage() {
   const [input, setInput] = useState(DEFAULT_INPUT);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<PlaygroundResponse | null>(null);
+  const [tab, setTab] = useState<TabKey>('overview');
+
+  const showNotice = useCallback((message: string) => setNotice(message), []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -228,6 +234,25 @@ export default function AiControlPage() {
         </p>
       )}
 
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tab AI Control">
+        {TABS.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.key}
+            onClick={() => setTab(item.key)}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              tab === item.key
+                ? 'bg-vivugo-purple-600 text-white'
+                : 'border border-vivugo-neutral-200 bg-white text-vivugo-neutral-600 hover:bg-vivugo-neutral-50'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       {loading && !snapshot ? (
         <p role="status" className="text-sm text-vivugo-neutral-500">
           Đang tải AI Control snapshot…
@@ -244,7 +269,8 @@ export default function AiControlPage() {
         </section>
       ) : (
         <>
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="AI metrics">
+          {(tab === 'overview' || tab === 'playground') && (
+            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="AI metrics">
             {[
               { label: 'Requests / 24h', value: String(snapshot.metrics.requests), meta: snapshot.metrics.window },
               {
@@ -273,9 +299,10 @@ export default function AiControlPage() {
               </div>
             ))}
           </section>
+          )}
 
-          <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-            <section className="card" aria-labelledby="registry-heading">
+          <div className={`grid gap-6 ${tab === 'playground' ? '' : 'xl:grid-cols-[1.1fr_0.9fr]'}`}>
+            <section className="card" aria-labelledby="registry-heading" hidden={tab !== 'overview'}>
               <div className="border-b border-vivugo-neutral-200 p-5">
                 <h2 id="registry-heading" className="font-semibold text-vivugo-neutral-900">
                   Provider &amp; prompt registry
@@ -378,7 +405,7 @@ export default function AiControlPage() {
               </div>
             </section>
 
-            <section className="card" aria-labelledby="playground-heading">
+            <section className="card" aria-labelledby="playground-heading" hidden={tab !== 'playground'}>
               <div className="border-b border-vivugo-neutral-200 p-5">
                 <h2 id="playground-heading" className="font-semibold text-vivugo-neutral-900">
                   Controlled playground
@@ -476,7 +503,7 @@ export default function AiControlPage() {
             </section>
           </div>
 
-          <section className="card" aria-labelledby="policy-heading">
+          <section className="card" aria-labelledby="policy-heading" hidden={tab !== 'playground'}>
             <div className="border-b border-vivugo-neutral-200 p-5">
               <h2 id="policy-heading" className="font-semibold text-vivugo-neutral-900">
                 Tool permissions &amp; safety policy
@@ -518,6 +545,8 @@ export default function AiControlPage() {
               </div>
             )}
           </section>
+          {tab === 'providers' && <ProvidersSection onNotify={showNotice} />}
+          {tab === 'assignments' && <FeatureAssignmentsSection onNotify={showNotice} />}
         </>
       )}
     </div>

@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import "aos/dist/aos.css";
 
 // Import các Component con
@@ -13,6 +14,8 @@ import ReviewsTab from "./components/ReviewsTab/ReviewsTab";
 import TipsTab from "./components/TipsTab/TipsTab";
 import HighlightLocations from "../Home/components/HighlightLocations/HighlightLocations";
 import StatusState from "../../components/Ui/StatusState/StatusState";
+import BookingWidget from "../Stays/components/BookingWidget/BookingWidget";
+import { useSession } from "../../context/SessionContext";
 
 import { useDestinationDetail } from "./hooks/useDestinationDetail";
 
@@ -24,6 +27,9 @@ const DestinationDetail: React.FC = () => {
     setActiveTab,
     normalizedServices
   } = useDestinationDetail();
+  const { status } = useSession();
+  const navigate = useNavigate();
+  const isHotelPage = window.location.pathname.includes("/hotel/");
 
   if (isLoading) return (
     <div className={styles.loadingWrapper}>
@@ -63,7 +69,16 @@ const DestinationDetail: React.FC = () => {
           {activeTab === "tips" && <TipsTab tips={data.travelTips} />}
         </div>
         
-        <Sidebar data={data} />
+        <div className={styles.sidebarStack}>
+          <Sidebar data={data} />
+          {isHotelPage && data?.id && (
+            <BookingWidget
+              accommodationId={data.id}
+              isAuthenticated={status === "authenticated"}
+              onRequireLogin={() => navigate("/auth")}
+            />
+          )}
+        </div>
       </div>
 
       <HighlightLocations
