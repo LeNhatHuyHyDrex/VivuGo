@@ -27,6 +27,7 @@ function AdminNavIcon({ name }: { name: string }) {
     spark: 'M12 3 13.5 9 19 10.5 13.5 12 12 18 10.5 12 5 10.5 10.5 9 12 3Z',
     cloud: 'M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7Z',
     settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7.5 7.5 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z',
+    users: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
   };
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-5 w-5 shrink-0" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d={paths[name] ?? paths.grid} /></svg>;
 }
@@ -66,6 +67,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     { href: '/', label: 'Tổng quan', icon: 'grid' },
                     { href: '/bookings', label: 'Đặt phòng', icon: 'calendar' },
                     { href: '/claims', label: 'Khiếu nại', icon: 'flag' },
+                    { href: '/identity', label: 'Quản lý tài khoản', icon: 'users' },
                     { href: '/media', label: 'Duyệt media', icon: 'image' },
                     { href: '/ai-control', label: 'AI Control', icon: 'spark' },
                     { href: '/settings', label: 'Cài đặt website', icon: 'settings' },

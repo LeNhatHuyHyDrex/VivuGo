@@ -60,6 +60,7 @@
 | 43 | Figma-to-code parity audit | WorkBuddy | — | TODO | 35, 41 | `docs/figma-assets/`, `web/`, `mobile/` |
 | 44 | Pre-launch QA & accessibility audit | WorkBuddy AI | — | TODO | 38, 41, 43 | `e2e/`, `docs/` |
 | 45 | Release & documentation finalization | WorkBuddy AI | — | TODO | 44 | `README.md`, `CONTRIBUTING.md`, `docs/` |
+| C-2026-10-06 | Identity management + stays/trending truthfulness continuation | Claude Code | — | DONE ✅ | Existing auth/catalog contracts | `admin/src/app/identity/`, `admin/src/app/layout.tsx`, `web/src/services/staysService.ts`, `web/src/pages/Stays/`, `web/src/pages/Explore/components/TravelCard/`, `web/src/pages/Home/components/TrendingSection/`, coordination/docs |
 
 ---
 

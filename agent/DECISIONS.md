@@ -144,6 +144,28 @@
 - **Impact:** Phiên 17's blanket "no Google Maps" note is superseded for provider-gated rendering; the local default renders the explicit limitation surface. Weather panels on web and mobile are wired to `/v1/weather` with loading/error/stale/fallback/source states.
 - **Required resolver:** Project owner confirms the final map provider (Google Maps vs Tencent Maps proxy) and supplies `GOOGLE_MAPS_API_KEY_WEB` if web Google Maps rendering is wanted; also supplies the native Android key via gitignored config.
 
+## Decision D-018 — Identity management: no hard-delete; "remove admin" = role revocation + optional suspension
+
+- **Date:** 2026-10-07
+- **Decision:** The VivuGo platform does not expose a hard user-deletion operation through the Admin identity UI or the backend OWNER/RBAC API. "Removing" an ADMIN or OWNER is implemented as revoking the relevant role assignment via `POST /v1/admin/identity/users/:id/roles/revoke`, and—when operationally required—suspending the account via `POST /v1/admin/identity/users/:id/status` with `{ status: "SUSPENDED" }`. The user record, audit history, and any remaining roles are preserved. The backend refuses to revoke a user's last role (service-level guard) and refuses suspension by anyone other than an OWNER.
+- **Reason:** Hard deletion of user records violates audit and retention obligations (bookings, payments, reviews, claims reference the user row). Destroying RBAC history obscures privilege-escalation forensics. The existing backend service already enforces this; the UI is aligned to it.
+- **Impact:** The Admin identity page exposes Grant / Revoke / Suspend / Reactivate only. No delete button is rendered. The confirmation dialog explains that revoking a role does not delete the user record.
+- **Hierarchy enforced at backend (UI is convenience only):**
+  - OWNER may grant/revoke USER, PARTNER, ADMIN, OWNER.
+  - Normal ADMIN may grant/revoke USER, PARTNER only.
+  - Only OWNER may suspend or reactivate an account.
+  - ADMIN cannot self-escalate (grantRole rejects callerRoles=ADMIN, role=ADMIN/OWNER targeting self).
+  - Backend rejects revocation of the user's last role.
+- **Required resolver:** If a retention/deletion policy is formally adopted, a separate ADR and database-level cascade strategy are needed before adding a soft-delete endpoint.
+
+## Decision D-019 — Trending fallback cards must not navigate to fabricated attraction IDs
+
+- **Date:** 2026-10-07
+- **Decision:** Static fallback entries in `TrendingSection` (shown when `GET /v1/highlights/featured` returns empty or fails) must never set `id` to a made-up numeric value (e.g. 9991, 8881). All eight default entries now carry `isFallback: true` and no `id`. The marquee card `onClick` is conditional: it fires `navigate('/attraction/:id')` only when `!item.isFallback && item.id !== undefined && String(item.id).trim().length > 0`. Fallback cards receive `styles.nonInteractive` (`cursor: default`). API-backed items retain their real backend `id` and can navigate normally.
+- **Reason:** Fabricated IDs produce 404/500 errors and mislead users into believing the fallback images represent real catalog records. AGENTS.md forbids inventing backend data.
+- **Impact:** Fallback marquee cards are visual-only discovery inspiration. They preserve the full Framer Motion hover-scale and infinite-marquee animation. Non-navigable affordance is communicated via cursor style; no text label is added to avoid cluttering the cinematic UI.
+- **Known limitation:** Until the backend attraction catalog is populated with real data, all trending cards will be non-navigable fallbacks.
+
 ## Decision D-015 — Claim evidence uses the private proxy upload; metadata registration replaces provider upload
 
 - **Date:** 2026-09-20

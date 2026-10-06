@@ -18,6 +18,8 @@ interface Props {
   onDetail?: () => void;
   status?: string;
   price?: number;
+  /** Hide the standard detail action when a page provides its own action hierarchy. */
+  hideDetailAction?: boolean;
   onAddToItinerary?: () => void;
   isInItinerary?: boolean;
   /** Optional extra content rendered under the description (price, actions…). */
@@ -38,6 +40,7 @@ const TravelCard: React.FC<Props> = React.memo(
     onDetail,
     status,
     price,
+    hideDetailAction = false,
     onAddToItinerary,
     isInItinerary = false,
     children,
@@ -199,7 +202,9 @@ const TravelCard: React.FC<Props> = React.memo(
                 </button>
               )}
             </div>
-            <AnimatedButton text="CHI TIẾT" size="mini" onClick={onDetail} />
+            {!hideDetailAction && (
+              <AnimatedButton text="CHI TIẾT" size="mini" onClick={onDetail} />
+            )}
           </div>
         </div>
       </div>

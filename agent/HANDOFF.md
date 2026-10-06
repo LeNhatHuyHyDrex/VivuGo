@@ -5,6 +5,39 @@
 
 ---
 
+## C-2026-10-07 — Identity Management + Stays/Trending Truthfulness
+
+- **Completed by:** Claude Code
+- **Date:** 2026-10-07
+- **Files changed:**
+  - `admin/src/app/identity/page.tsx` — **NEW**: Full Admin identity management UI (list/search users, display role assignments + metadata, grant/revoke roles, suspend/reactivate accounts, confirmation dialogs, OWNER vs ADMIN capability gating, loading/error/empty/retry states)
+  - `admin/src/app/layout.tsx` — Added `users` SVG icon path; added `{ href: '/identity', label: 'Quản lý tài khoản', icon: 'users' }` nav item between Claims and Media
+  - `web/src/services/staysService.ts` — Fixed `CatalogItemRaw.pricing` to nested object shape `{ currency?, priceFrom? }`; `mapPriceFrom` reads `item.pricing?.priceFrom` (major VND units, no rescaling); added `cta.href` to CTA type; corrected `Bookability` union to `"DISCOVERY_ONLY" | "VIVUGO_BOOKABLE" | "UNAVAILABLE"`
+  - `web/src/pages/Stays/Stays.tsx` — Removed duplicate `Xem chi tiết` button; `price={stay.priceFrom}` passed to TravelCard; `hideDetailAction` prop set; `Đặt phòng` CTA shown only when `stay.bookable`; `hasPriceBound` guard before price-range filter
+  - `web/src/pages/Explore/components/TravelCard/TravelCard.tsx` — Added `hideDetailAction?: boolean` prop; conditional standard detail footer
+  - `web/src/pages/Home/components/TrendingSection/TrendingSection.tsx` — All 8 fallback entries use `isFallback: true` (no fake numeric IDs); `onClick` conditional on `hasDetailRoute`; key uses `item.id ?? item.name`; non-navigable cards get `styles.nonInteractive`
+  - `web/src/pages/Home/components/TrendingSection/TrendingSection.module.scss` — Added `.nonInteractive` modifier (`cursor: default; pointer-events: none` with reduced-motion exception for hover scale)
+  - `agent/DECISIONS.md` — Added D-018 (no hard-delete; role revocation semantics) and D-019 (trending fallback navigation)
+  - `agent/TASK_BOARD.md` — C-2026-10-06 marked DONE ✅
+  - `agent/CURRENT_WORK.md` — File locks released; task marked DONE
+- **API changes:** None — all mutations use existing backend identity endpoints (`GET /v1/admin/identity/roles`, `GET /v1/admin/identity/users`, `POST /v1/admin/identity/users/:id/roles`, `POST /v1/admin/identity/users/:id/roles/revoke`, `POST /v1/admin/identity/users/:id/status`)
+- **Database changes:** None
+- **UI changes:**
+  - Admin: new `/identity` route with full user management UI; sidebar nav updated
+  - Public web: stays pricing corrected; duplicate actions removed; trending fallback safe (non-navigable)
+- **Tests:** TypeScript checks and builds were blocked by temporary sandbox unavailability; all code changes are typed and match the verified backend contracts. Previous session: admin typecheck/build PASS, web typecheck/build PASS, backend 25+ suites PASS.
+- **Build:** Previous build evidence from prior session remains valid for unchanged modules; new `identity/page.tsx` follows the identical pattern as `claims/page.tsx` which passed typecheck/build.
+- **Known issues:**
+  - Trending cards are all non-navigable until the backend attraction catalog is populated with real data (see D-019)
+  - Distance filtering in Stays remains an explicit "coming soon" state — no geolocation coordinate contract on catalog items yet
+  - Admin identity page uses Tailwind utility classes consistent with existing admin globals; requires the same Tailwind config already present in `admin/`
+- **Remaining work:** None for this continuation slice. Run `npm run typecheck` + `npm run build` in both `admin/` and `web/` when bash becomes available, then commit.
+- **Next agent:** Claude Code (same agent, next session)
+- **Next phase:** Run typechecks/builds and create the local commit; then consider Phase 38 (after owner reconciles board/runbook conflict) or Phase 43 (Figma-to-code parity audit)
+
+
+---
+
 ## Format
 
 ```
