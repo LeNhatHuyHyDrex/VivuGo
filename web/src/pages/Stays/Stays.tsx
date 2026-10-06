@@ -95,8 +95,11 @@ const Stays: React.FC = () => {
     let list = [...stays];
     const min = Number(priceFilter.min) || 0;
     const max = Number(priceFilter.max) || Number.POSITIVE_INFINITY;
+    const hasPriceBound = priceFilter.min !== "" || priceFilter.max !== "";
     list = list.filter(
-      (stay) => stay.priceFrom === undefined || (stay.priceFrom >= min && stay.priceFrom <= max)
+      (stay) =>
+        !hasPriceBound ||
+        (stay.priceFrom !== undefined && stay.priceFrom >= min && stay.priceFrom <= max)
     );
     if (priceFilter.sort === "price_asc") {
       list.sort((a, b) => (a.priceFrom ?? Number.MAX_VALUE) - (b.priceFrom ?? Number.MAX_VALUE));
@@ -341,7 +344,9 @@ const Stays: React.FC = () => {
                   rating={stay.ratingAvg}
                   location={[stay.addressLine, stay.city].filter(Boolean).join(", ")}
                   description={`${accommodationLabel(stay.accommodationType)}${stay.bookable ? " · Đặt được trực tiếp" : " · Chỉ tham khảo"}`}
+                  price={stay.priceFrom}
                   onDetail={() => navigate(stay.detailHref)}
+                  hideDetailAction
                 >
                   {stay.priceFrom !== undefined && (
                     <p className={styles.priceBadge}>
@@ -356,15 +361,8 @@ const Stays: React.FC = () => {
                       ? "Đối tác VivuGo · xác thực"
                       : "Nguồn Google Maps · chỉ xem & đánh giá"}
                   </span>
-                  <div className={styles.cardActions}>
-                    <button
-                      type="button"
-                      className={styles.viewBtn}
-                      onClick={() => navigate(stay.detailHref)}
-                    >
-                      Xem chi tiết
-                    </button>
-                    {stay.bookable && (
+                  {stay.bookable && (
+                    <div className={styles.cardActions}>
                       <button
                         type="button"
                         className={styles.bookBtn}
@@ -372,8 +370,8 @@ const Stays: React.FC = () => {
                       >
                         Đặt phòng
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </TravelCard>
               </motion.div>
             ))

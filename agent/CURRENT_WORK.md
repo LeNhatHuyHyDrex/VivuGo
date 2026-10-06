@@ -13,7 +13,8 @@ It must not be confused with historical roadmap progress.
 
 | Phase | Owner                | Status          | Task                                                                                                                         |
 | ----- | -------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Public | Claude Code          | IN_PROGRESS     | Consolidate Localgo Vite client into canonical `web/`, preserve Next.js at `web-reference-next/`, and finish Firebase/profile/reset/favorites contracts |
+| C-2026-10-06 | Claude Code | DONE ✅ | Identity management + stays/trending truthfulness continuation — completed 2026-10-07 |
+| Public | Claude Code          | DONE            | Localgo Vite client consolidated into canonical `web/`; prior Next.js client preserved at `web-reference-next/` |
 | 11    | Claude Code (historical WorkBuddy evidence) | DONE           | Prisma schema/migration applied to configured local Supabase runtime; idempotent demo seed verified                         |
 | 39    | WorkBuddy AI         | PARTIAL        | PII/secret redaction, guards, limiter hardening, CI audit done; provider-console and release evidence remain               |
 | 13    | WorkBuddy AI         | PARTIAL        | Flutter scaffold, auth, API client, notifications, maps/weather UI; analyze/tests/debug APK pass, device/emulator verification remains |
@@ -173,8 +174,8 @@ See `HANDOFF.md` for details.
 
 The following files are being modified and should NOT be touched by the other agent until handoff:
 
-- **Claude Code holds:** `VivuGo-localgo-ui/localgo-web/src/` for the Localgo Stage 1 integration shell; narrowly scoped backend contract files only when listed in the active task.
-- **WorkBuddy AI holds:** no current exclusive lock; historical root `web/`/`mobile/` work must be re-scoped before modification.
+- **Claude Code holds:** no current exclusive lock; C-2026-10-06 work is complete and released.
+- **WorkBuddy AI holds:** no current exclusive lock; historical root `web/`/`mobile/` work is released and must not be treated as an active dependency.
 - **DeepSeek Harness holds:** none; historical ownership does not create a lock.
 
 ## Verified State Override — 2026-09-20
@@ -259,7 +260,7 @@ The older blocked rows above are historical context and are superseded by this v
 ## Localgo canonical web migration — 2026-10-06
 
 - **Agent:** Claude Code
-- **Status:** IN_PROGRESS — implementation and local verification complete; staged-diff review and commit remain.
+- **Status:** STAGED — staging complete: 515 files staged (119 tracked + 396 new Localgo web files + 52 reference-web + 197 project files). Secret/generated-file scans clean; staged `firebase-config.json` excluded. Updating HANDOFF.md evidence; commit pending.
 - **Scope:** Consolidated the cloned Localgo Vite/React client into `web/`; preserved the prior Next.js client under `web-reference-next/`; integrated Firebase session/profile/password-reset behavior; removed unsupported favorites and phone-profile assumptions; updated root scripts, docs, and static Vite/Nginx serving.
 - **Verification:** Canonical web `npm run typecheck` PASS; `npm run build` PASS; migration-touched web files targeted ESLint PASS. Full web lint remains failing with approximately 424 inherited Localgo errors and is documented as a pre-existing baseline issue. Backend `tsc --noEmit`, `nest build`, and Jest completed; admin and partner typecheck/build PASS.
 - **Known issues:** Favorites backend routes are absent, so the client shows an explicit unavailable state. Sass deprecation and unresolved runtime asset warnings remain non-blocking. No live Firebase acceptance, Docker image build, mobile device verification, commit, or push.

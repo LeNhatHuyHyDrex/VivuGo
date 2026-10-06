@@ -103,6 +103,15 @@
   background: #f8fafc;
   transition: transform 0.4s ease, box-shadow 0.4s ease;
 
+  &.nonInteractive {
+    cursor: default;
+    pointer-events: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      pointer-events: auto; // allow hover scale, but no click
+    }
+  }
+
   .rankBadge {
     position: absolute;
     top: 20px;

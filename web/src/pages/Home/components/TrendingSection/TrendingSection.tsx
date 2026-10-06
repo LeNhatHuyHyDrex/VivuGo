@@ -5,57 +5,58 @@ import styles from "./TrendingSection.module.scss";
 import { getFeaturedAttractions } from "../../../../services/highlightService";
 
 interface TrendingItem {
-  id: string | number;
+  id?: string | number;
   name: string;
   imageUrl: string;
   location: string;
+  isFallback?: boolean;
 }
 
 const DEFAULT_TRENDING_DATA: TrendingItem[] = [
   {
-    id: 9991,
+    isFallback: true,
     name: "Cầu Vàng - Bà Nà Hills",
     imageUrl: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=800&q=80",
     location: "Bà Nà Hills, Đà Nẵng"
   },
   {
-    id: 8881,
+    isFallback: true,
     name: "Phố Cổ Hội An",
     imageUrl: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=800&q=80",
     location: "Hội An, Quảng Nam"
   },
   {
-    id: 7771,
+    isFallback: true,
     name: "Đại Nội & Kinh Thành Huế",
     imageUrl: "https://images.unsplash.com/photo-1544077960-604201fe74bc?auto=format&fit=crop&w=800&q=80",
     location: "TP. Huế, Thừa Thiên Huế"
   },
   {
-    id: 9995,
+    isFallback: true,
     name: "Bán Đảo Sơn Trà & Chùa Linh Ứng",
     imageUrl: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80",
     location: "Sơn Trà, Đà Nẵng"
   },
   {
-    id: 9993,
+    isFallback: true,
     name: "Cầu Rồng Đà Nẵng",
     imageUrl: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80",
     location: "Hải Châu, Đà Nẵng"
   },
   {
-    id: 9994,
+    isFallback: true,
     name: "Bãi Biển Mỹ Khê",
     imageUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80",
     location: "Sơn Trà, Đà Nẵng"
   },
   {
-    id: 8883,
+    isFallback: true,
     name: "Rừng Dừa Bảy Mẫu",
     imageUrl: "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=800&q=80",
     location: "Cẩm Thanh, Hội An"
   },
   {
-    id: 7773,
+    isFallback: true,
     name: "Chùa Thiên Mụ & Sông Hương",
     imageUrl: "https://images.unsplash.com/photo-1559592490-67245a494447?auto=format&fit=crop&w=800&q=80",
     location: "Hương Long, TP. Huế"
@@ -137,13 +138,18 @@ const TrendingSection: React.FC = () => {
             {marqueeData.map((item, index) => {
               // Tính toán thứ hạng thực tế (vì dữ liệu được nhân đôi cho marquee)
               const actualRank = (index % trendingData.length) + 1;
-              
+              const hasDetailRoute =
+                !item.isFallback &&
+                item.id !== undefined &&
+                item.id !== null &&
+                String(item.id).trim().length > 0;
+
               return (
-                <motion.div 
-                  key={`${item.id}-${index}`} 
-                  className={styles.marqueeCard}
+                <motion.div
+                  key={`${item.id ?? item.name}-${index}`}
+                  className={`${styles.marqueeCard} ${!hasDetailRoute ? styles.nonInteractive : ""}`}
                   whileHover={{ scale: 1.05, y: -10 }}
-                  onClick={() => navigate(`/attraction/${item.id}`)}
+                  onClick={hasDetailRoute ? () => navigate(`/attraction/${item.id}`) : undefined}
                 >
                   <div className={styles.rankBadge}>TOP {actualRank}</div>
                   <div className={styles.cardImage} style={{ backgroundImage: `url(${item.imageUrl})` }} />

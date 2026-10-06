@@ -6,7 +6,7 @@ import instance from "../utils/AxiosCustomize";
  * inventory (VERIFIED_PARTNER / VIVUGO_BOOKABLE) with SerpApi/Google discovery
  * results and stamps `bookability` on every item.
  */
-export type Bookability = "DISCOVERY_ONLY" | "VERIFIED_PARTNER" | "VIVUGO_BOOKABLE";
+export type Bookability = "DISCOVERY_ONLY" | "VIVUGO_BOOKABLE" | "UNAVAILABLE";
 
 export interface StayItem {
   id: string;
@@ -55,20 +55,24 @@ interface CatalogItemRaw {
   type: string;
   accommodationType?: string;
   description?: string;
-  location: { city?: string; addressLine?: string };
+  location: { lat?: number; lng?: number; city?: string; addressLine?: string };
   media: { url: string; isCover?: boolean }[];
   rating?: { avg?: number; count?: number };
   amenities?: string[];
   bookability: Bookability;
-  cta?: { href?: string; enabled?: boolean };
-  priceFrom?: number;
+  cta?: {
+    href?: string;
+    canViewDetails?: boolean;
+    canBook?: boolean;
+    primaryAction?: string;
+  };
+  pricing?: { currency?: string; priceFrom?: number };
 }
 
-/** Format a minor-unit price for display; undefined stays undefined. */
+/** Backend returns the lowest room rate in major currency units. */
 function mapPriceFrom(item: CatalogItemRaw): number | undefined {
-  return typeof item.priceFrom === "number" && item.priceFrom > 0
-    ? item.priceFrom
-    : undefined;
+  const price = item.pricing?.priceFrom;
+  return typeof price === "number" && Number.isFinite(price) && price > 0 ? price : undefined;
 }
 
 function mapItem(item: CatalogItemRaw): StayItem {
