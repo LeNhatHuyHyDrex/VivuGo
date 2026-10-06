@@ -182,6 +182,9 @@ const Navbar: React.FC = () => {
           >
             Khám phá
           </Link>
+          <Link to="/stays" className={isActive("/stays") ? styles.active : ""}>
+            Lưu trú
+          </Link>
           <Link to="/sample" className={isActive("/sample") ? styles.active : ""}>
             Lịch trình mẫu
           </Link>

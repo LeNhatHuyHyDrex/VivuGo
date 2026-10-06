@@ -31,6 +31,7 @@ const ForgotPassword = lazy(() => import("./pages/Auth/ForgotPassword/ForgotPass
 const ItineraryDetail = lazy(() => import("./pages/ItineraryDetail/ItineraryDetail"));
 const NearbyServiceDetail = lazy(() => import("./pages/NearbyServiceDetail/NearbyServiceDetail"));
 const NearbyServices = lazy(() => import("./pages/NearbyServices/NearbyServices"));
+const Stays = lazy(() => import("./pages/Stays/Stays"));
 
 // Component để quản lý NProgress khi chuyển trang
 const SuspenseLayout = ({ children }: { children: React.ReactNode }) => {
@@ -98,6 +99,7 @@ function App() {
             <Route path="/hotel/:id" element={<DestinationDetail />} />
             <Route path="/restaurant/:id" element={<DestinationDetail />} />
             <Route path="/explore" element={<Explore />} />
+            <Route path="/stays" element={<Stays />} />
             <Route path="/sample" element={<SampleItinerary />} />
             <Route path="/news" element={<News />} />
             <Route path="/news/:id" element={<NewsDetail />} />

@@ -442,3 +442,32 @@ _(Future phases will be appended here as they complete.)_
 - **Non-scope:** No deployment, schema/migration, seed, route-contract, web, or mobile changes; no commit or push.
 - **Next agent:** WorkBuddy AI
 - **Next phase:** Cloudinary provider wiring for private evidence, partner Place search, or the next local slice.
+
+### Phase 062 — Localgo canonical monorepo consolidation (web/ migration)
+- **Completed by:** Claude Code
+- **Date:** 2026-10-06
+- **Files changed:** 515 staged in one local commit — tracked modifications (root workspace config, `.env.example`, `.gitignore`, AGENTS.md, roadmap/PROJECT_CONTEXT/README, admin/partner package.json + portal pages, backend NestJS + Prisma, docs/API_CONTRACT, infrastructure/docker/Dockerfile.web, mobile), and Localgo Vite source copied into `web/` (400 new files, excludes `web/DOCS/*`, `web/src/pages/test/test.html`, nested `web/package-lock.json`, `web/package-lock.json`; Vietnamese-named images remain untracked intentionally); reference Next.js web preserved under `web-reference-next/` (52 new files, excludes its `firebase-config.json`). Untracked but NOT staged: `admin/src/lib/firebase-config.json`, `partner/src/lib/firebase-config.json`, `web-reference-next/src/lib/firebase-config.json` (public client configs; decision to exclude pending).
+- **API changes:** None to backend routes; the consolidation is file-structural only. The Localgo web client wires into existing `/v1` contract (session `/v1/auth/session`, profile `/v1/me` fields `display_name`/`avatar_url`/`locale`/`timezone`, password change via Firebase reauth).
+- **Database changes:** None
+- **UI changes:** Root `web/` implementation replaced: Next.js App Router → Localgo Vite/React. Glassmorphism, motion, imagery/video, animated controls, responsive layout, themes preserved verbatim. Admin/Partner portal pages updated (Next.js App Router only).
+- **Tests:** Canonical web `npm run typecheck` PASS; `npm run build` PASS; targeted ESLint on migration-touched web files PASS; full web lint remains failing with ~424 inherited Localgo errors (documented pre-existing baseline). Backend `npx tsc --noEmit` PASS, Jest suites PASS, `npx nest build` PASS; admin/partner typecheck/build PASS. `git diff --cached --check` shows only inherited trailing-whitespace/newline-in-EOF from Localgo (no conflicts).
+- **Build:** Web builds to `web/dist/` via `vite build`; static serving via Nginx (`infrastructure/docker/nginx-web.conf`, `Dockerfile.web` rewritten for Vite).
+- **Known issues:** (1) `web/src/pages/test/test.html` and `web/DOCS/*` not staged — to be decided; (2) nested `web/package-lock.json` ("doan") not staged — root lockfile governs workspace; (3) three `firebase-config.json` files untracked/excluded — must commit or ignore consistently; (4) web lint ~424 inherited errors; (5) Vietnamese asset filenames remain untracked (can be added once git handles long Windows paths or via rebase).
+- **Remaining work:** Resolve firebase-config.json decision; add ignore rules for tool runtime trees (`.agents/`, `.claude/`, `.codex/`, `.opencode/`, `.playwright-cli/`, `agent/skills/`, plus `.mcp.json`, `skills-lock.json`, `.firebaserc`, `firebase.json`, `.flutter_tool_state`); verify the staged commit; then resume feature work on the roadmap.
+- **Next agent:** Claude Code
+- **Next phase:** Resolve outstanding file-inclusion decisions, then resume roadmap feature work (booking/payment/reviews/community/AI) on the consolidated monorepo.
+- **Commit:** one local commit on `chore/localgo-monorepo-consolidation` (do not push).
+
+### Phase 063 — AI management suite + website settings + stays booking (Claude Code, 2026-10-06)
+
+Implemented the full owner-approved feature brief end to end (backend → admin → web client):
+
+1. **AI Provider Registry (backend)** — `backend/src/ai/`: provider CRUD (8 adapter types incl. OpenAI-compatible/Gemini-compatible/HTTP-custom with custom baseUrl + headers), per-feature assignment for 8 AI functions, real test-connection call per adapter. API keys are server-side only; responses carry masked `apiKeyMask` only. Persisted under `system_settings` key `ai.provider.registry`. Routes: `GET/POST/PATCH/DELETE /v1/ai/control/providers[...]/test`, `GET/POST /v1/ai/control/feature-assignments[...]`.
+2. **Admin AI Control UI** — tabs Tổng quan | Providers | Gán tính năng | Playground & Policy; provider form (masked key edit, headers JSON, enable/disable, test result inline), feature-assignment selects. Flat/teal/purple admin design preserved.
+3. **Website Settings** — `backend/src/settings/` (GET/PATCH `/v1/settings/website`, key `website.settings`), admin page `/settings` (branding, logo/favicon URLs w/ preview, accent color, chatbot toggle + greeting, contacts, social links, header preview).
+4. **Cloudinary lifecycle** — `media.service.ts` archive now hard-destroys from Cloudinary when unreferenced (reference-count safe); new `POST /v1/media/:id/replace` flow (upload new → confirm → swap → archive old).
+5. **Stays (web)** — `/stays` page (Localgo glass style, framer-motion): search by q/city, accommodation-type chips, toggle "Chỉ hiển thị nơi có thể đặt trực tiếp" (bookableOnly → backend bookability filter), discovery-only notice banner. SerpApi discovery was already present in `catalog.service.ts` (no new adapter needed).
+6. **Booking widget** — `web/src/services/bookingService.ts` + BookingWidget on hotel detail pages: room types → availability check → create booking (idempotency-key) → confirmed state; login gate for booking.
+   Known follow-up: PayOS checkout URL opening not wired client-side yet (backend pay/confirm endpoints exist).
+
+Evidence: backend `npx tsc --noEmit` clean; Jest 46 suites / 345 tests PASS (incl. 8 new provider-registry + 3 settings tests); admin typecheck+build PASS (8 routes incl. /settings); web `tsc -b` + vite build PASS. One local commit, not pushed.
