@@ -4,6 +4,7 @@ import { FirebaseService } from './firebase.service';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { RolesGuard } from './roles.guard';
+import { OptionalAuthGuard } from './firebase-auth.guard';
 
 @Global()
 @Module({
@@ -11,6 +12,10 @@ import { RolesGuard } from './roles.guard';
   providers: [
     FirebaseService,
     AuthService,
+    {
+      provide: APP_GUARD,
+      useClass: OptionalAuthGuard,
+    },
     {
       provide: APP_GUARD,
       useClass: RolesGuard,

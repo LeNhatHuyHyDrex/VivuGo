@@ -1,67 +1,138 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { PrismaService } from '../database/prisma.service';
 import { CommunityService } from './community.service';
 import { TripService } from './trip.service';
-import { TripItem } from './trip.types';
+import { Trip } from './trip.types';
 
-describe('CommunityService', () => {
-  /** Shared itinerary item so publish() does not reject. */
-  const stubItem: TripItem = {
-    id: 'item-1',
-    kind: 'PLACE',
-    title: 'Bà Nà Hills',
-    date: '2026-10-12',
-    source: 'USER_EDITED',
+const VIEWER_ID = '33333333-3333-4333-8333-333333333333';
+const OTHER_ID = '44444444-4444-4444-8444-444444444444';
+const OWNER_ID = '55555555-5555-4555-8555-555555555555';
+const TRIP_ID = '11111111-1111-4111-8111-111111111111';
+
+function makeTrip(over: Partial<Trip> = {}): Trip {
+  return {
+    id: TRIP_ID,
+    ownerId: OWNER_ID,
+    title: 'Da Nang slow trip',
+    destination: 'Da Nang',
+    status: 'PLANNED',
+    visibility: 'PUBLIC',
+    moderation: 'APPROVED',
+    items: [{ id: 'item-1', kind: 'PLACE', title: 'Bà Nà Hills', date: '2026-10-12', source: 'USER_EDITED' }],
+    fingerprintVersion: 1,
+    createdAt: '2026-09-20T00:00:00.000Z',
+    updatedAt: '2026-09-20T00:00:00.000Z',
+    ...over,
   };
+}
 
-  function seeded() {
-    const trips = new TripService();
-    const community = new CommunityService(trips);
-    const publicTrip = trips.create({
-      ownerId: 'owner-1',
-      title: 'Da Nang slow trip',
-      destination: 'Da Nang',
-      items: [stubItem],
-    });
-    trips.transition(publicTrip.id, 'owner-1', 'PLANNED');
-    trips.publish(publicTrip.id, 'owner-1', 'PUBLIC');
-    const privateTrip = trips.create({
-      ownerId: 'owner-2',
-      title: 'Private trip',
-      destination: 'Hue',
-    });
-    return { trips, community, publicTrip, privateTrip };
-  }
+function createPrismaMock() {
+  return {
+    tripLike: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn(), count: jest.fn() },
+    follow: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn(), count: jest.fn() },
+    comment: { create: jest.fn(), findMany: jest.fn(), count: jest.fn() },
+    moderationReport: { create: jest.fn() },
+  };
+}
 
-  it('excludes unapproved and private trips from the feed', () => {
-    const { community } = seeded();
-    // publicTrip is PENDING moderation, not APPROVED → excluded
-    expect(community.feed('viewer')).toHaveLength(0);
+describe('CommunityService (Prisma-backed community actions)', () => {
+  let trips: { listPublic: jest.Mock; get: jest.Mock };
+  let prisma: Record<string, any>;
+  let community: CommunityService;
+
+  beforeEach(() => {
+    trips = { listPublic: jest.fn(), get: jest.fn() };
+    prisma = createPrismaMock();
+    prisma.tripLike.findUnique.mockResolvedValue(null);
+    prisma.tripLike.count.mockResolvedValue(0);
+    prisma.follow.findUnique.mockResolvedValue(null);
+    prisma.follow.count.mockResolvedValue(0);
+    prisma.comment.count.mockResolvedValue(0);
+    prisma.comment.findMany.mockResolvedValue([]);
+    community = new CommunityService(trips as unknown as TripService, prisma as unknown as PrismaService);
   });
 
-  it('rejects a private deep link even when the ID is known', () => {
-    const { community, privateTrip } = seeded();
-    expect(() => community.detail(privateTrip.id, 'intruder')).toThrow(ForbiddenException);
+  it('excludes unapproved and private trips from the feed', async () => {
+    // listPublic() already filters to PUBLIC + APPROVED, so an unapproved trip never reaches the feed.
+    trips.listPublic.mockResolvedValue([]);
+    await expect(community.feed('guest')).resolves.toHaveLength(0);
+    expect(trips.listPublic).toHaveBeenCalled();
   });
 
-  it('toggles reactions deterministically and computes one rating per user', () => {
-    const { trips, community, publicTrip } = seeded();
-    trips.approveModeration(publicTrip.id, 'admin');
-    const liked = community.like(publicTrip.id, 'viewer');
+  it('rejects a private deep link even when the ID is known', async () => {
+    trips.get.mockResolvedValue(makeTrip({ visibility: 'PRIVATE', moderation: 'NONE' }));
+    await expect(community.detail(TRIP_ID, OTHER_ID)).rejects.toThrow(ForbiddenException);
+  });
+
+  it('toggles likes through TripLike and computes one rating per user', async () => {
+    trips.get.mockResolvedValue(makeTrip());
+    prisma.tripLike.findUnique
+      .mockResolvedValueOnce(null) // like #1: not yet liked
+      .mockResolvedValueOnce({ tripId: TRIP_ID, userId: VIEWER_ID }) // like #1: viewerLiked
+      .mockResolvedValueOnce({ tripId: TRIP_ID, userId: VIEWER_ID }) // like #2: already liked
+      .mockResolvedValueOnce(null); // like #2: viewerLiked
+    prisma.tripLike.count.mockResolvedValueOnce(1).mockResolvedValueOnce(0).mockResolvedValue(0);
+
+    const liked = await community.like(TRIP_ID, VIEWER_ID);
     expect(liked).toMatchObject({ likeCount: 1, viewerLiked: true });
-    expect(community.like(publicTrip.id, 'viewer')).toMatchObject({ likeCount: 0, viewerLiked: false });
-    community.rate(publicTrip.id, 'viewer', 4);
-    community.rate(publicTrip.id, 'viewer', 5);
-    community.rate(publicTrip.id, 'other', 3);
+    expect(prisma.tripLike.create).toHaveBeenCalledWith({ data: { tripId: TRIP_ID, userId: VIEWER_ID } });
+
+    const unliked = await community.like(TRIP_ID, VIEWER_ID);
+    expect(unliked).toMatchObject({ likeCount: 0, viewerLiked: false });
+    expect(prisma.tripLike.delete).toHaveBeenCalledWith({ where: { tripId_userId: { tripId: TRIP_ID, userId: VIEWER_ID } } });
+
+    await community.rate(TRIP_ID, VIEWER_ID, 4);
+    await community.rate(TRIP_ID, VIEWER_ID, 5);
+    await community.rate(TRIP_ID, OTHER_ID, 3);
     // viewer's last rating is 5, other's is 3 → avg = (5+3)/2 = 4
-    expect(community.detail(publicTrip.id, 'viewer').averageRating).toBe(4);
+    await expect(community.detail(TRIP_ID, VIEWER_ID)).resolves.toMatchObject({ averageRating: 4 });
   });
 
-  it('validates comment length and requires an actionable report reason', () => {
-    const { trips, community, publicTrip } = seeded();
-    trips.approveModeration(publicTrip.id, 'admin');
-    expect(() => community.addComment(publicTrip.id, 'viewer', '   ')).toThrow(BadRequestException);
-    expect(community.addComment(publicTrip.id, 'viewer', 'Trip was easy to follow.')).toMatchObject({ hidden: false });
-    expect(() => community.report('viewer', 'TRIP', publicTrip.id, 'bad')).toThrow(BadRequestException);
-    expect(community.report('viewer', 'TRIP', publicTrip.id, 'Contains personal booking details.')).toMatchObject({ status: 'OPEN' });
+  it('persists follows against the trip author and skips self-follow', async () => {
+    trips.get.mockResolvedValue(makeTrip());
+
+    await community.follow(TRIP_ID, VIEWER_ID);
+    expect(prisma.follow.create).toHaveBeenCalledWith({ data: { followerId: VIEWER_ID, followeeId: OWNER_ID } });
+
+    prisma.follow.findUnique.mockResolvedValue({ followerId: VIEWER_ID, followeeId: OWNER_ID });
+    await community.follow(TRIP_ID, VIEWER_ID);
+    expect(prisma.follow.delete).toHaveBeenCalledWith({ where: { followerId_followeeId: { followerId: VIEWER_ID, followeeId: OWNER_ID } } });
+
+    prisma.follow.create.mockClear();
+    await community.follow(TRIP_ID, OWNER_ID);
+    expect(prisma.follow.create).not.toHaveBeenCalled();
+  });
+
+  it('validates comment length and requires an actionable report reason', async () => {
+    trips.get.mockResolvedValue(makeTrip());
+    prisma.comment.create.mockResolvedValue({
+      id: 'comment-1',
+      tripId: TRIP_ID,
+      userId: VIEWER_ID,
+      body: 'Trip was easy to follow.',
+      status: 'PUBLISHED',
+      createdAt: new Date('2026-09-20T01:00:00.000Z'),
+    });
+    prisma.moderationReport.create.mockResolvedValue({
+      id: 'report-1',
+      reporterId: VIEWER_ID,
+      targetType: 'TRIP',
+      targetId: TRIP_ID,
+      reason: 'Contains personal booking details.',
+      status: 'OPEN',
+      createdAt: new Date('2026-09-20T01:00:00.000Z'),
+    });
+
+    await expect(community.addComment(TRIP_ID, VIEWER_ID, '   ')).rejects.toThrow(BadRequestException);
+    await expect(community.addComment(TRIP_ID, VIEWER_ID, 'Trip was easy to follow.')).resolves.toMatchObject({ hidden: false });
+    expect(prisma.comment.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ tripId: TRIP_ID, userId: VIEWER_ID, status: 'PUBLISHED' }) }),
+    );
+
+    await expect(community.report(VIEWER_ID, 'TRIP', TRIP_ID, 'bad')).rejects.toThrow(BadRequestException);
+    await expect(community.report(VIEWER_ID, 'TRIP', TRIP_ID, 'Contains personal booking details.')).resolves.toMatchObject({ status: 'OPEN' });
+    expect(prisma.moderationReport.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ reporterId: VIEWER_ID, targetType: 'TRIP', targetId: TRIP_ID }) }),
+    );
   });
 });

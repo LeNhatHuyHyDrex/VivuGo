@@ -28,3 +28,97 @@ describe('AiControlService', () => {
     expect(result.traceId).toBeTruthy();
   });
 });
+
+describe('AiControlService — persisted control configuration (system_settings)', () => {
+  const prisma = {
+    systemSetting: { findUnique: jest.fn(), upsert: jest.fn() },
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.systemSetting.upsert.mockResolvedValue({ updatedAt: new Date('2026-09-20T00:00:00.000Z') });
+  });
+
+  it('reads the stored snapshot from system_settings', async () => {
+    prisma.systemSetting.findUnique.mockResolvedValue({
+      value: {
+        providers: [
+          {
+            id: 'provider_openai_v1',
+            provider: 'OPENAI',
+            modelRef: 'gpt-grounding',
+            secretRef: 'AI_OPENAI_KEY',
+            enabled: true,
+            maxTokens: 4000,
+            temperature: 0.1,
+            updatedAt: '2026-09-20T00:00:00.000Z',
+          },
+        ],
+        prompts: [
+          {
+            id: 'prompt_planner_v3',
+            key: 'planner.system',
+            version: 3,
+            status: 'ACTIVE',
+            template: 'stored template',
+            safetyNotes: [],
+            createdAt: '2026-09-20T00:00:00.000Z',
+          },
+        ],
+        toolPolicies: [
+          {
+            tool: 'catalog.search',
+            enabled: false,
+            allowedActors: ['admin'],
+            timeoutMs: 1500,
+            maxRetries: 0,
+            schemaVersion: 'catalog-search.v1',
+          },
+        ],
+        metrics: { window: '24H', requests: 7, succeeded: 7, validationFailures: 0, averageLatencyMs: 100, estimatedCostMinor: 10, currency: 'VND' },
+      },
+    });
+
+    const snapshot = await new AiControlService(prisma as never).snapshotPersisted();
+
+    expect(prisma.systemSetting.findUnique).toHaveBeenCalledWith({ where: { key: 'ai.control.config' } });
+    expect(snapshot.providers[0].secretRef).toBe('AI_OPENAI_KEY');
+    expect(snapshot.toolPolicies[0].enabled).toBe(false);
+    expect(snapshot.metrics.requests).toBe(7);
+  });
+
+  it('falls back to the safe defaults when nothing is persisted', async () => {
+    prisma.systemSetting.findUnique.mockResolvedValue(null);
+    const snapshot = await new AiControlService(prisma as never).snapshotPersisted();
+    expect(snapshot.providers[0].secretRef).toBe('AI_MOCK_SECRET');
+    expect(snapshot.prompts[0].status).toBe('ACTIVE');
+  });
+
+  it('persists a prompt activation and archives the previous active version', async () => {
+    prisma.systemSetting.findUnique.mockResolvedValue({
+      value: {
+        prompts: [
+          { id: 'a', key: 'planner.system', version: 2, status: 'ACTIVE', template: 'v2', safetyNotes: [], createdAt: 'x' },
+          { id: 'b', key: 'planner.system', version: 3, status: 'DRAFT', template: 'v3', safetyNotes: [], createdAt: 'x' },
+        ],
+      },
+    });
+
+    const service = new AiControlService(prisma as never);
+    const active = await service.activatePromptPersisted('planner.system', 3);
+
+    expect(active.status).toBe('ACTIVE');
+    expect(prisma.systemSetting.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { key: 'ai.control.config' } })
+    );
+    const saved = prisma.systemSetting.upsert.mock.calls[0][0].update.value;
+    expect(saved.prompts.find((prompt: { version: number }) => prompt.version === 2).status).toBe('ARCHIVED');
+    expect(saved.prompts.find((prompt: { version: number }) => prompt.version === 3).status).toBe('ACTIVE');
+  });
+
+  it('keeps the control endpoints working without a database connection', async () => {
+    const service = new AiControlService();
+    await expect(service.snapshotPersisted()).resolves.toBeDefined();
+    await expect(service.activatePromptPersisted('planner.system', 3)).resolves.toMatchObject({ status: 'ACTIVE' });
+  });
+});

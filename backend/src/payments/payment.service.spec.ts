@@ -1,16 +1,357 @@
+import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PaymentService } from './payment.service';
-import { BookingService } from '../booking/booking.service';
+import { Prisma } from '@prisma/client';
 import { createHmac } from 'node:crypto';
+import { PrismaService } from '../database/prisma.service';
+import { BookingService } from '../booking/booking.service';
+import { PaymentService } from './payment.service';
 
-describe('PaymentService', () => {
+const USER_ID = '33333333-3333-4333-8333-333333333333';
+const CHECKSUM_KEY = 'secret';
+
+function config(values: Record<string, string>): ConfigService {
+  return { get: (key: string) => values[key] } as unknown as ConfigService;
+}
+
+/** Minimal Booking domain object returned by the mocked BookingService. */
+function booking(over: Record<string, unknown> = {}) {
+  return {
+    id: 'booking-1',
+    bookingCode: 'VVG-2099-ABC123',
+    totalMinor: 2500000,
+    status: 'PENDING_PAYMENT',
+    expiresAt: '2099-10-01T00:15:00.000Z',
+    ...over,
+  };
+}
+
+/** Minimal Payment row as returned by Prisma (payments). */
+function paymentRow(over: Record<string, unknown> = {}) {
+  return {
+    id: 'payment-1',
+    bookingId: 'booking-1',
+    provider: 'PAYOS',
+    status: 'PENDING',
+    amountMinor: 2500000n,
+    currency: 'VND',
+    providerOrderCode: '1234567890',
+    providerTransactionId: null,
+    providerPayload: null,
+    checkoutUrl: null,
+    qrPayload: null,
+    expiresAt: new Date('2099-10-01T00:15:00.000Z'),
+    paidAt: null,
+    failureReason: null,
+    createdAt: new Date('2099-10-01T00:00:00.000Z'),
+    updatedAt: new Date('2099-10-01T00:00:00.000Z'),
+    ...over,
+  };
+}
+
+describe('PaymentService (Prisma-backed)', () => {
+  let prisma: Record<string, any>;
+  let bookings: { get: jest.Mock; markPaid: jest.Mock };
   let payments: PaymentService;
-  let bookings: BookingService;
-  const input = { userId: 'user-a', accommodationId: 'accommodation-demo-001', roomTypeId: 'room-demo-garden', checkIn: '2099-10-01', checkOut: '2099-10-03', adults: 2, children: 0, roomsCount: 1, guestName: 'A', guestEmail: 'a@example.com' };
-  beforeEach(() => { bookings = new BookingService(); payments = new PaymentService({ get: (key: string) => key === 'PAYOS_CHECKSUM_KEY' ? 'secret' : 'mock' } as ConfigService, bookings); });
 
-  it('creates a mock QR payment idempotently for the same pending booking', () => { const booking = bookings.create(input, 'booking-key').booking; const first = payments.create({ bookingId: booking.id, userId: 'user-a', provider: 'MOCK' }, 'payment-key'); const second = payments.create({ bookingId: booking.id, userId: 'user-a', provider: 'MOCK' }, 'payment-key'); expect(first.id).toBe(second.id); expect(first.qrPayload).toContain(booking.bookingCode); });
-  it('allows simulate success only in mock environment and marks booking paid', () => { const booking = bookings.create(input, 'booking-key').booking; const payment = payments.create({ bookingId: booking.id, userId: 'user-a', provider: 'MOCK' }, 'payment-key'); expect(payments.simulateSuccess(payment.id, 'user-a').status).toBe('SUCCESS'); expect(bookings.get(booking.id).status).toBe('PAID'); });
-  it('verifies webhook signature and deduplicates event delivery', () => { const booking = bookings.create(input, 'booking-key').booking; const payment = payments.create({ bookingId: booking.id, userId: 'user-a', provider: 'PAYOS' }, 'payment-key'); const payload = { event_id: 'evt-1', order_code: payment.providerOrderCode, code: '00', amount: payment.amountMinor }; const raw = JSON.stringify(payload); const sig = createHmac('sha256', 'secret').update(raw).digest('hex'); expect(payments.webhook('PAYOS', raw, sig, { eventId: 'evt-1', orderCode: payment.providerOrderCode, code: '00', amount: payment.amountMinor })).toEqual({ status: 'ok' }); expect(payments.webhook('PAYOS', raw, sig, { eventId: 'evt-1', orderCode: payment.providerOrderCode, code: '00', amount: payment.amountMinor })).toEqual({ status: 'duplicate' }); expect(bookings.get(booking.id).status).toBe('PAID'); });
-  it('marks declined webhook as failed without confirming booking', () => { const booking = bookings.create(input, 'booking-key').booking; const payment = payments.create({ bookingId: booking.id, userId: 'user-a', provider: 'PAYOS' }, 'payment-key'); const payload = { event_id: 'evt-fail', order_code: payment.providerOrderCode, code: '01', desc: 'declined' }; const raw = JSON.stringify(payload); const sig = createHmac('sha256', 'secret').update(raw).digest('hex'); payments.webhook('PAYOS', raw, sig, { eventId: 'evt-fail', orderCode: payment.providerOrderCode, code: '01', desc: 'declined' }); expect(payments.get(payment.id).status).toBe('FAILED'); expect(bookings.get(booking.id).status).toBe('PENDING_PAYMENT'); });
+  const sign = (raw: string) => createHmac('sha256', CHECKSUM_KEY).update(raw).digest('hex');
+
+  beforeEach(() => {
+    prisma = {
+      payment: {
+        findFirst: jest.fn(),
+        findUnique: jest.fn(),
+        findMany: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+      },
+      paymentWebhookEvent: {
+        create: jest.fn(),
+        update: jest.fn(),
+        findMany: jest.fn(),
+      },
+      auditLog: { create: jest.fn() },
+    };
+    bookings = {
+      get: jest.fn().mockResolvedValue(booking()),
+      markPaid: jest.fn().mockResolvedValue(booking({ status: 'PAID' })),
+    };
+    payments = new PaymentService(
+      config({ PAYOS_CHECKSUM_KEY: CHECKSUM_KEY, PAYMENT_ENVIRONMENT: 'mock' }),
+      prisma as unknown as PrismaService,
+      bookings as unknown as BookingService
+    );
+  });
+
+  describe('create', () => {
+    it('persists a mock QR payment and returns the existing pending payment on retry', async () => {
+      prisma.payment.findFirst.mockResolvedValueOnce(null);
+      prisma.payment.create.mockResolvedValue(
+        paymentRow({ provider: 'MOCK', qrPayload: 'VIVUGO|VVG-2099-ABC123|2500000' })
+      );
+
+      const first = await payments.create(
+        { bookingId: 'booking-1', userId: USER_ID, provider: 'MOCK' },
+        'key-1'
+      );
+
+      expect(first.provider).toBe('MOCK');
+      expect(first.qrPayload).toContain('VVG-2099-ABC123');
+      expect(prisma.payment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            bookingId: 'booking-1',
+            status: 'PENDING',
+            amountMinor: 2500000n,
+            provider: 'MOCK',
+          }),
+        })
+      );
+
+      prisma.payment.findFirst.mockResolvedValueOnce(paymentRow({ provider: 'MOCK' }));
+      const second = await payments.create(
+        { bookingId: 'booking-1', userId: USER_ID, provider: 'MOCK' },
+        'key-1'
+      );
+      expect(second.id).toBe(first.id);
+      expect(prisma.payment.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a booking that is not awaiting payment', async () => {
+      bookings.get.mockResolvedValue(booking({ status: 'PAID' }));
+
+      await expect(
+        payments.create({ bookingId: 'booking-1', userId: USER_ID }, 'key-1')
+      ).rejects.toThrow('not awaiting payment');
+      expect(prisma.payment.create).not.toHaveBeenCalled();
+    });
+
+    it('requires an idempotency key', async () => {
+      await expect(
+        payments.create({ bookingId: 'booking-1', userId: USER_ID }, '  ')
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('simulateSuccess', () => {
+    it('marks the payment and booking paid in mock environment', async () => {
+      prisma.payment.findUnique.mockResolvedValue(paymentRow({ provider: 'MOCK' }));
+      prisma.payment.update.mockResolvedValue(
+        paymentRow({ provider: 'MOCK', status: 'SUCCESS', paidAt: new Date() })
+      );
+
+      const result = await payments.simulateSuccess('payment-1', USER_ID);
+
+      expect(result.status).toBe('SUCCESS');
+      expect(bookings.markPaid).toHaveBeenCalledWith('booking-1', 'mock-success');
+    });
+
+    it('is disabled outside the mock environment', async () => {
+      const live = new PaymentService(
+        config({ PAYOS_CHECKSUM_KEY: CHECKSUM_KEY, PAYMENT_ENVIRONMENT: 'production' }),
+        prisma as unknown as PrismaService,
+        bookings as unknown as BookingService
+      );
+
+      await expect(live.simulateSuccess('payment-1', USER_ID)).rejects.toThrow(
+        'disabled outside PAYMENT_ENVIRONMENT=mock'
+      );
+      expect(prisma.payment.findUnique).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('webhook', () => {
+    const payload = { eventId: 'evt-1', orderCode: '1234567890', code: '00', amount: 2500000 };
+    const raw = JSON.stringify(payload);
+
+    it('verifies the signature, applies success and records the event as APPLIED', async () => {
+      prisma.paymentWebhookEvent.create.mockResolvedValue({ id: 'event-row-1' });
+      prisma.payment.findFirst.mockResolvedValue(paymentRow());
+      prisma.payment.update.mockResolvedValue(
+        paymentRow({ status: 'SUCCESS', paidAt: new Date() })
+      );
+
+      const result = await payments.webhook('PAYOS', raw, sign(raw), payload);
+
+      expect(result).toEqual({ status: 'ok' });
+      expect(prisma.paymentWebhookEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            provider: 'PAYOS',
+            eventId: 'evt-1',
+            signatureValid: true,
+          }),
+        })
+      );
+      expect(bookings.markPaid).toHaveBeenCalledWith('booking-1', 'evt-1');
+      expect(prisma.paymentWebhookEvent.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'event-row-1' },
+          data: expect.objectContaining({ processResult: 'APPLIED', paymentId: 'payment-1' }),
+        })
+      );
+    });
+
+    it('deduplicates a repeated provider event via the unique constraint', async () => {
+      prisma.paymentWebhookEvent.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('duplicate', {
+          code: 'P2002',
+          clientVersion: '6.3.0',
+        })
+      );
+
+      const result = await payments.webhook('PAYOS', raw, sign(raw), payload);
+
+      expect(result).toEqual({ status: 'duplicate' });
+      expect(prisma.payment.findFirst).not.toHaveBeenCalled();
+      expect(bookings.markPaid).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid signature before touching persistence', async () => {
+      await expect(payments.webhook('PAYOS', raw, 'bad-signature', payload)).rejects.toThrow(
+        UnauthorizedException
+      );
+      expect(prisma.paymentWebhookEvent.create).not.toHaveBeenCalled();
+    });
+
+    it('marks a declined payment FAILED without paying the booking', async () => {
+      const declined = { eventId: 'evt-2', orderCode: '1234567890', code: '01', desc: 'declined' };
+      const declinedRaw = JSON.stringify(declined);
+      prisma.paymentWebhookEvent.create.mockResolvedValue({ id: 'event-row-2' });
+      prisma.payment.findFirst.mockResolvedValue(paymentRow());
+      prisma.payment.update.mockResolvedValue(paymentRow({ status: 'FAILED' }));
+
+      const result = await payments.webhook('PAYOS', declinedRaw, sign(declinedRaw), declined);
+
+      expect(result).toEqual({ status: 'ok' });
+      expect(prisma.payment.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'FAILED', failureReason: 'declined' }),
+        })
+      );
+      expect(bookings.markPaid).not.toHaveBeenCalled();
+    });
+
+    it('rejects an amount mismatch and leaves the booking unpaid', async () => {
+      const mismatched = { eventId: 'evt-3', orderCode: '1234567890', code: '00', amount: 999 };
+      const mismatchedRaw = JSON.stringify(mismatched);
+      prisma.paymentWebhookEvent.create.mockResolvedValue({ id: 'event-row-3' });
+      prisma.payment.findFirst.mockResolvedValue(paymentRow());
+
+      await expect(
+        payments.webhook('PAYOS', mismatchedRaw, sign(mismatchedRaw), mismatched)
+      ).rejects.toThrow(ConflictException);
+      expect(bookings.markPaid).not.toHaveBeenCalled();
+      expect(prisma.paymentWebhookEvent.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ processResult: 'ERROR' }) })
+      );
+    });
+
+    it('ignores an event for an unknown order code', async () => {
+      const unknown = { eventId: 'evt-4', orderCode: 'does-not-exist', code: '00' };
+      const unknownRaw = JSON.stringify(unknown);
+      prisma.paymentWebhookEvent.create.mockResolvedValue({ id: 'event-row-4' });
+      prisma.payment.findFirst.mockResolvedValue(null);
+
+      const result = await payments.webhook('PAYOS', unknownRaw, sign(unknownRaw), unknown);
+
+      expect(result).toEqual({ status: 'ok' });
+      expect(prisma.paymentWebhookEvent.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ processResult: 'IGNORED' }) })
+      );
+    });
+  });
+
+  describe('eventsFor', () => {
+    it('maps persisted webhook events to the domain shape', async () => {
+      prisma.paymentWebhookEvent.findMany.mockResolvedValue([
+        {
+          provider: 'PAYOS',
+          eventId: 'evt-1',
+          signatureValid: true,
+          processResult: 'APPLIED',
+          processedAt: new Date('2099-10-01T00:01:00.000Z'),
+          receivedAt: new Date('2099-10-01T00:00:00.000Z'),
+        },
+      ]);
+
+      const events = await payments.eventsFor('PAYOS');
+
+      expect(prisma.paymentWebhookEvent.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { provider: 'PAYOS' } })
+      );
+      expect(events).toEqual([
+        {
+          provider: 'PAYOS',
+          eventId: 'evt-1',
+          signatureValid: true,
+          processed: true,
+          processResult: 'APPLIED',
+          receivedAt: '2099-10-01T00:00:00.000Z',
+        },
+      ]);
+    });
+  });
+
+  describe('admin reads and reconcile', () => {
+    it('lists every payment, newest first', async () => {
+      prisma.payment.findMany.mockResolvedValue([paymentRow({ id: 'payment-2' }), paymentRow()]);
+
+      const rows = await payments.listAll();
+
+      expect(rows.map((row) => row.id)).toEqual(['payment-2', 'payment-1']);
+      expect(prisma.payment.findMany).toHaveBeenCalledWith({ orderBy: { createdAt: 'desc' } });
+    });
+
+    it('reconciles a pending payment, pays the booking and writes an audit record', async () => {
+      const paymentId = '99999999-9999-4999-8999-999999999999';
+      prisma.payment.findUnique.mockResolvedValue(paymentRow({ id: paymentId }));
+      prisma.payment.update.mockResolvedValue(
+        paymentRow({ id: paymentId, status: 'SUCCESS', paidAt: new Date() })
+      );
+
+      const result = await payments.reconcile(
+        paymentId,
+        USER_ID,
+        'Matched the provider dashboard.'
+      );
+
+      expect(result.status).toBe('SUCCESS');
+      expect(prisma.payment.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: paymentId },
+          data: expect.objectContaining({ status: 'SUCCESS', paidAt: expect.any(Date) }),
+        })
+      );
+      expect(bookings.markPaid).toHaveBeenCalledWith('booking-1', USER_ID, 'ADMIN');
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            actorId: USER_ID,
+            action: 'payment.reconcile.global',
+            targetType: 'Payment',
+            targetId: paymentId,
+            after: { status: 'SUCCESS', reason: 'Matched the provider dashboard.' },
+          }),
+        })
+      );
+    });
+
+    it('refuses to reconcile a payment that already succeeded', async () => {
+      prisma.payment.findUnique.mockResolvedValue(paymentRow({ status: 'SUCCESS' }));
+
+      await expect(payments.reconcile('payment-1', USER_ID)).rejects.toThrow('already reconciled');
+      expect(prisma.payment.update).not.toHaveBeenCalled();
+      expect(bookings.markPaid).not.toHaveBeenCalled();
+    });
+
+    it('refuses to reconcile a booking that is not awaiting payment', async () => {
+      prisma.payment.findUnique.mockResolvedValue(paymentRow());
+      bookings.get.mockResolvedValue(booking({ status: 'CONFIRMED' }));
+
+      await expect(payments.reconcile('payment-1', USER_ID)).rejects.toThrow(
+        'Only a booking awaiting payment can be reconciled.'
+      );
+      expect(prisma.payment.update).not.toHaveBeenCalled();
+    });
+  });
 });

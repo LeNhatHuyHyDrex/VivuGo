@@ -1,14 +1,15 @@
 # VivuGo — AI-Powered Travel Platform
 
 > Modern travel platform with AI trip planning, booking, community trips, and partner management.
-> Built with Flutter (mobile), Next.js (web/admin/partner), and NestJS (backend).
+> Built with Flutter (mobile), Localgo Vite/React (public web), Next.js (admin/partner), and NestJS (backend).
 
 ## Architecture Overview
 
 ```
 VivuGo Monorepo
 ├── mobile/          # Flutter 3.29+ (Dart, Riverpod, GoRouter)
-├── web/             # Next.js 15 (React 19, App Router, Tailwind CSS) — public
+├── web/             # Localgo Vite/React public client (glassmorphism + motion preserved)
+├── web-reference-next/ # Preserved Next.js public client for rollback/reference
 ├── admin/           # Next.js 15 — admin dashboard
 ├── partner/         # Next.js 15 — partner portal
 ├── backend/         # NestJS 11 (TypeScript, Prisma, PostgreSQL/PostGIS)
@@ -47,8 +48,10 @@ npm ci          # installs root + workspaces (web, admin, partner, backend)
 cp .env.example backend/.env.local
 # Edit backend/.env.local: add DATABASE_URL, SUPABASE_SECRET_KEY, etc.
 
-# Web apps
-cp .env.example web/.env.local
+# Public Localgo web (Vite)
+cp web/.env.example web/.env.local
+
+# Admin and partner portals
 cp .env.example admin/.env.local
 cp .env.example partner/.env.local
 
@@ -62,7 +65,7 @@ cp .env.example partner/.env.local
 | Scope | File | Contains |
 |-------|------|----------|
 | `[BACKEND]` | `backend/.env.local` | DB connection, Firebase Admin, Cloudinary secret, payment keys, AI key |
-| `[WEB-PUB]` | `web/.env.local` | `NEXT_PUBLIC_*` only — visible in browser bundle |
+| `[WEB-PUB]` | `web/.env.local` | `VITE_*` only — visible in browser bundle |
 | `[WEB-SRV]` | `admin/.env.local`, `partner/.env.local` | Server-side secrets for those apps |
 | `[MOBILE]` | `mobile/dart_define.dev.json` | Compile-time constants ONLY — no secrets |
 | Source of truth | `cau hinh.txt` + `firebase_cauhinh/` | Local credential store (gitignored) |
@@ -111,7 +114,7 @@ npm run db:studio
 | App | Port | URL |
 |-----|------|-----|
 | Backend API | 3000 | http://localhost:3000 |
-| Public Web | 3001 | http://localhost:3001 |
+| Public Web | 3010 | http://localhost:3010 |
 | Admin Dashboard | 3002 | http://localhost:3002 |
 | Partner Portal | 3003 | http://localhost:3003 |
 | Mobile (emulator) | — | uses `10.0.2.2:3000` for API |
@@ -166,6 +169,10 @@ GitHub Actions workflow at `.github/workflows/ci.yml` runs on every push/PR to `
 | Screen ID Registry | `docs/ux/SCREEN_ID_REGISTRY.md` | 122 unique screen IDs, 8 prefixes |
 | Env Strategy | `docs/ENVIRONMENT_STRATEGY.md` | Variable scopes, loading, security |
 | ADRs | `docs/architecture/adr/` | Architecture Decision Records |
+| Local RC audit | `docs/LOCAL_RELEASE_CANDIDATE_AUDIT.md` | Evidence-based feature status and remaining blockers |
+| Manual test checklist | `docs/LOCAL_MANUAL_TEST_CHECKLIST.md` | Traveler, admin, partner, mobile, AI, maps, weather and booking checks |
+| Local acceptance harness | `docs/LOCAL_ACCEPTANCE_HARNESS.md` | Automated `npm run acceptance:local` API, RBAC, auth-flow and build checks |
+| Weather Provider Manager | `docs/WEATHER_PROVIDER_MANAGER.md` | Open-Meteo default, WeatherAPI fallback, Admin controls, and local testing |
 
 ## Design Reference
 
@@ -178,7 +185,7 @@ GitHub Actions workflow at `.github/workflows/ci.yml` runs on every push/PR to `
 - Secret scan runs on every CI pipeline
 - Backend is the **only** component that holds runtime secrets
 - Mobile uses compile-time defines — no secrets at runtime
-- `NEXT_PUBLIC_*` vars are embedded in the JS bundle — never put secrets there
+- `VITE_*` vars are embedded in the browser bundle — never put secrets there
 
 ## Contributing
 

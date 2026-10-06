@@ -70,7 +70,8 @@ VivuGo/
 │
 ├── mobile/                    # Flutter mobile app
 │
-├── web/                       # Next.js web app
+├── web/                       # Localgo Vite/React public web client (canonical)
+├── web-reference-next/        # Preserved Next.js public client for rollback/reference
 │
 ├── backend/                   # NestJS REST API
 │
@@ -991,20 +992,23 @@ Không nhất thiết phải tạo toàn bộ module ngay lập tức. Thiết k
 Technology:
 
 ```text
-Next.js
+Vite
+React
 TypeScript
-Tailwind CSS
+Localgo glassmorphism/motion UI
 ```
 
 Web dùng API của NestJS.
 
 ```text
-Next.js
+Vite/React
  ↓
 REST API
  ↓
 NestJS
 ```
+
+`web-reference-next/` giữ bản Next.js cũ để rollback/reference; không phải public client canonical hiện tại.
 
 Không để web truy cập trực tiếp database.
 
@@ -1202,7 +1206,7 @@ GitHub
  ↓
 Vercel
  ↓
-Next.js build
+Vite build
  ↓
 Production Web
 ```

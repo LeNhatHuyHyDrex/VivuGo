@@ -12,8 +12,8 @@ export class HealthController {
   }
 
   @Get('ready')
-  ready() {
-    const result = this.healthService.ready();
+  async ready() {
+    const result = await this.healthService.ready();
 
     // Readiness is deliberately 503 until a real DB probe is wired.
     // This prevents a deployment from being marked healthy while DB access is absent.

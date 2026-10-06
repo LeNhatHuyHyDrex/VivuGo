@@ -7,11 +7,17 @@ export class AiControlController {
   constructor(private readonly control: AiControlService) {}
 
   @Get()
-  snapshot() { return { data: this.control.snapshot() }; }
+  async snapshot() {
+    return { data: await this.control.snapshotPersisted() };
+  }
 
   @Post('prompts/:key/:version/activate')
-  activate(@Param('key') key: string, @Param('version', ParseIntPipe) version: number) { return { data: this.control.activatePrompt(key, version) }; }
+  async activate(@Param('key') key: string, @Param('version', ParseIntPipe) version: number) {
+    return { data: await this.control.activatePromptPersisted(key, version) };
+  }
 
   @Post('playground')
-  playground(@Body() body: PlaygroundRequest) { return { data: this.control.runPlayground(body) }; }
+  async playground(@Body() body: PlaygroundRequest) {
+    return { data: await this.control.runPlaygroundPersisted(body) };
+  }
 }

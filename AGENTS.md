@@ -14,15 +14,15 @@ Every agent must read these files before claiming or modifying a task:
 
 ## Agent operating mode
 
-**Primary agent: WorkBuddy AI.** WorkBuddy may implement and test the entire repository: Flutter, Next.js web/admin/partner, NestJS, Prisma, PostgreSQL/PostGIS, authentication, authorization, APIs, AI, maps, weather, booking, payment, community, reviews, notifications, security, testing, deployment, and documentation.
+**Primary agent: Claude Code.** Claude Code may implement and test the entire repository: Flutter, the Localgo public client, Next.js web/admin/partner, NestJS, Prisma, PostgreSQL/PostGIS, authentication, authorization, APIs, AI, maps, weather, booking, payment, community, reviews, notifications, security, testing, deployment, and documentation.
 
-**Backup / optional agent: Claude Code.** Claude Code may assist only when explicitly enabled and assigned a scoped task.
+**Former primary: WorkBuddy AI.** WorkBuddy's historical implementation and handoff records remain useful evidence, but WorkBuddy is no longer an active execution dependency. Existing file locks must be explicitly re-scoped before Claude touches those files.
 
 **Currently inactive: DeepSeek Harness.** DeepSeek history remains in handoffs and decisions for traceability, but no current task may require DeepSeek to proceed. Do not wait for DeepSeek or use DeepSeek availability as a blocker.
 
 Ownership is repository-defined, not model-defined. `TASK_BOARD.md` and `AGENT_COORDINATION.md` remain the source of current ownership, while historical handoff attribution is not an active dependency.
 
-Shared tasks must explicitly define WorkBuddy's Primary scope and any optional reviewer/backup scope before implementation.
+Shared tasks must explicitly define Claude Code's Primary scope and any optional reviewer/backup scope before implementation.
 
 ## Non-negotiable rules
 

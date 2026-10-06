@@ -71,8 +71,8 @@
 
 @layer components {
   .btn-primary {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.625rem 1.25rem; border-radius: 0.5rem; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem;
+    padding: 0.625rem 1.25rem; border-radius: 0.75rem; font-weight: 600;
     color: #fff; background-color: var(--vivugo-teal-700);
     transition: background-color var(--vivugo-duration-fast) ease-out, opacity 160ms ease-out;
   }
@@ -81,8 +81,8 @@
   .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .btn-secondary {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.625rem 1.25rem; border-radius: 0.5rem; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem;
+    padding: 0.625rem 1.25rem; border-radius: 0.75rem; font-weight: 600;
     color: var(--vivugo-neutral-700); border: 1px solid var(--vivugo-neutral-300);
     background: transparent;
     transition: background-color var(--vivugo-duration-fast) ease-out, color 160ms ease-out;
@@ -101,10 +101,11 @@
   .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .card {
-    background-color: #fff; border-radius: 0.75rem;
+    background-color: #fff; border-radius: 1rem;
     border: 1px solid var(--vivugo-neutral-200); box-shadow: var(--vivugo-shadow-sm);
-    overflow: hidden;
+    overflow: hidden; transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
   }
+  .card:hover { border-color: var(--vivugo-teal-200); box-shadow: var(--vivugo-shadow-md); }
 
   .input-field {
     width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.5rem;
