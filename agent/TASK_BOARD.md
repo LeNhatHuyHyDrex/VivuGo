@@ -61,6 +61,7 @@
 | 44 | Pre-launch QA & accessibility audit | WorkBuddy AI | — | TODO | 38, 41, 43 | `e2e/`, `docs/` |
 | 45 | Release & documentation finalization | WorkBuddy AI | — | TODO | 44 | `README.md`, `CONTRIBUTING.md`, `docs/` |
 | C-2026-10-06 | Identity management + stays/trending truthfulness continuation | Claude Code | — | DONE ✅ | Existing auth/catalog contracts | `admin/src/app/identity/`, `admin/src/app/layout.tsx`, `web/src/services/staysService.ts`, `web/src/pages/Stays/`, `web/src/pages/Explore/components/TravelCard/`, `web/src/pages/Home/components/TrendingSection/`, coordination/docs |
+| C-2026-10-07-WEB1 | Web slice 1 — demo catalog seed + trending/detail nối catalog thật | Claude Code | — | IN_PROGRESS 🔄 | Existing catalog contract, C-2026-10-06 | `backend/prisma/seed.mjs`, `backend/src/catalog/catalog.service.ts`, `backend/src/catalog/catalog.service.spec.ts`, `web/src/pages/Home/components/TrendingSection/`, `web/src/pages/DestinationDetail/`, `web/src/services/staysService.ts`, coordination/docs |
 
 ---
 
