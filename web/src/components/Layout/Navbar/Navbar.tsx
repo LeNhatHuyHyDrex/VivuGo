@@ -17,6 +17,7 @@ import {
   InstagramLogo,
   YoutubeLogo,
   ShieldCheck,
+  Storefront,
 } from "@phosphor-icons/react";
 import { toast } from "react-toastify";
 import styles from "./Navbar.module.scss";
@@ -27,12 +28,17 @@ import { getHighlightLocations, getHighlightRestaurants } from "../../../service
 import * as adminService from "../../../services/adminService";
 import { useSession } from "../../../context/SessionContext";
 
+// Environment variables for portal URLs
+const PARTNER_PORTAL_URL = import.meta.env.VITE_PARTNER_PORTAL_URL || "https://partner.vivugo.vn";
+const ADMIN_PORTAL_URL = import.meta.env.VITE_ADMIN_PORTAL_URL || "https://admin.vivugo.vn";
+
 const Navbar: React.FC = () => {
   const { status, user, signOut } = useSession();
   const isLoggedIn = status === "authenticated" && Boolean(user);
   const username = user?.fullName || user?.email || "Người dùng";
   const avatar = user?.avatarUrl || "";
-  const userRole = user?.role || "USER";
+  const userRoles = user?.roles || [];
+  const hasRole = (role: string) => userRoles.includes(role);
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -216,10 +222,15 @@ const Navbar: React.FC = () => {
                 <Link to="/dashboard" className={styles.dropdownItem}>
                   <MapTrifoldIcon size={20} /> Lịch trình của tôi
                 </Link>
-                {userRole === "ADMIN" && (
-                  <Link to="/admin" className={styles.dropdownItem}>
+                {hasRole("PARTNER") && (
+                  <a href={PARTNER_PORTAL_URL} className={styles.dropdownItem} target="_blank" rel="noopener noreferrer">
+                    <Storefront size={20} /> Cổng đối tác
+                  </a>
+                )}
+                {hasRole("ADMIN") && (
+                  <a href={ADMIN_PORTAL_URL} className={styles.dropdownItem} target="_blank" rel="noopener noreferrer">
                     <ShieldCheck size={20} /> Quản trị hệ thống
-                  </Link>
+                  </a>
                 )}
                 <Link to="/sample" className={styles.dropdownItem}>
                   <Sparkle size={20} /> Gợi ý từ AI
@@ -283,10 +294,15 @@ const Navbar: React.FC = () => {
                   <Link to="/dashboard" className={styles.mobileMenuItem} onClick={() => setIsMenuOpen(false)}>
                     <MapTrifoldIcon size={22} weight="bold" /> <span>Lịch trình của tôi</span>
                   </Link>
-                  {userRole === "ADMIN" && (
-                    <Link to="/admin" className={styles.mobileMenuItem} onClick={() => setIsMenuOpen(false)}>
+                  {hasRole("PARTNER") && (
+                    <a href={PARTNER_PORTAL_URL} className={styles.mobileMenuItem} onClick={() => setIsMenuOpen(false)} target="_blank" rel="noopener noreferrer">
+                      <Storefront size={22} weight="bold" /> <span>Cổng đối tác</span>
+                    </a>
+                  )}
+                  {hasRole("ADMIN") && (
+                    <a href={ADMIN_PORTAL_URL} className={styles.mobileMenuItem} onClick={() => setIsMenuOpen(false)} target="_blank" rel="noopener noreferrer">
                       <ShieldCheck size={22} weight="bold" /> <span>Quản trị hệ thống</span>
-                    </Link>
+                    </a>
                   )}
                   <a href="/" onClick={(e) => { handleLogOut(e); setIsMenuOpen(false); }} className={`${styles.mobileMenuItem} ${styles.logout}`}>
                     <SignOut size={22} weight="bold" /> <span>Đăng xuất</span>

@@ -26,7 +26,6 @@ const NewsDetail = lazy(() => import("./pages/NewsDetail/NewsDetail"));
 const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
 const Planner = lazy(() => import("./pages/Planner/Planner"));
 const Profile = lazy(() => import("./pages/Profile/Profile"));
-const Admin = lazy(() => import("./pages/Admin/AdminDashboard"));
 const ForgotPassword = lazy(() => import("./pages/Auth/ForgotPassword/ForgotPassword"));
 const ItineraryDetail = lazy(() => import("./pages/ItineraryDetail/ItineraryDetail"));
 const NearbyServiceDetail = lazy(() => import("./pages/NearbyServiceDetail/NearbyServiceDetail"));
@@ -132,14 +131,6 @@ function App() {
             element={
               <PrivateRoute>
                 <Dashboard />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <PrivateRoute>
-                <Admin />
               </PrivateRoute>
             }
           />

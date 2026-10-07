@@ -5,7 +5,7 @@
 
 ---
 
-## C-2026-10-07-WEB1 — Web Slice 1: Catalog Seed + Trending/Detail + Animations
+## C-2026-10-07-WEB1 — Web Slice 1: Catalog Seed + Trending/Detail + Animations + Role-Based Navigation
 
 - **Completed by:** Claude Code
 - **Date:** 2026-10-07
@@ -23,6 +23,11 @@
   - `web/src/utils/animations.ts` — **NEW**: Animation presets for both anime.js and GSAP libraries
   - `web/src/assets/icons/location.svg`, `restaurant.svg`, `hotel.svg` — **NEW**: Morphicons SVG placeholder files
   - `web/public/animations/loading-circle.json`, `heart-click.json`, `wave-bg.json` — **NEW**: Lottie JSON animation placeholder files
+  - `web/src/App.tsx` — Removed legacy `/admin` route, removed Admin import
+  - `web/src/components/Layout/Navbar/Navbar.tsx` — **MAJOR UPDATE**: Added role-based navigation with absolute URLs to partner/admin portals; uses `user.roles` array for multi-role support; added Storefront icon for partner portal; uses environment variables for portal URLs
+  - `.env.example` — Added `VITE_PARTNER_PORTAL_URL` and `VITE_ADMIN_PORTAL_URL` environment variables
+  - `web/src/pages/Admin/` — **DELETED**: Removed legacy admin pages
+  - `web/src/services/mockDestinationData.ts` — **DELETED**: Removed mock data file
   - `web/package.json` — Added `animejs`, `gsap`, `@gsap/react` dependencies
   - `agent/TASK_BOARD.md` — C-2026-10-07-WEB1 marked DONE ✅
   - `agent/CURRENT_WORK.md` — File locks released; task marked DONE
@@ -33,14 +38,20 @@
   - Added anime.js and GSAP animation support with configurable animation types
   - Added Morphicons SVG icons and Lottie animations
   - Cards have hover animations using both libraries simultaneously or individually
+  - **Role-based navigation implemented**: Users with PARTNER role see "Cổng đối tác" link, ADMIN role see "Quản trị hệ thống" link, users with both roles see both links
+  - Legacy `/admin` route removed from public web app
 - **Tests:** All backend tests PASS (47 test suites, 352 tests), typecheck clean for both web and backend, build successful
 - **Build:** Web build successful with anime.js and GSAP integrated
 - **Known issues:**
   - LotteFiles MCP not yet authenticated in this session (user mentioned it was auth'd in another session)
   - Some .agents/ and .codex/ directories were added during the process
-- **Remaining work:** None for this slice. All animations integrated and working.
+- **Remaining work:** None for this slice. All animations and role-based navigation integrated and working.
 - **Next agent:** Claude Code (same agent, next session)
 - **Next phase:** Continue with remaining tasks from TASK_BOARD.md
+
+---
+
+## C-2026-10-07 — Identity Management + Stays/Trending Truthfulness
 
 ---
 
