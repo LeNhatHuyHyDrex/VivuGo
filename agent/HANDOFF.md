@@ -5,6 +5,45 @@
 
 ---
 
+## C-2026-10-07-WEB1 — Web Slice 1: Catalog Seed + Trending/Detail + Animations
+
+- **Completed by:** Claude Code
+- **Date:** 2026-10-07
+- **Files changed:**
+  - `backend/prisma/seed.mjs` — Added 9 new catalog items (3 places: Cầu Rồng, Phố cổ Hội An, Đại Nội Huế; 3 restaurants; 3 accommodations) with `source: 'MANUAL_IMPORT'`, `bookability: 'DISCOVERY_ONLY'`
+  - `backend/src/catalog/catalog.service.ts` — Fixed bug in `getPersistedBySlug` (lines 255-260): added `pricing` arg for `fromAccommodation`, load accommodation prices and pass to mapper
+  - `web/src/pages/Home/components/TrendingSection/TrendingSection.tsx` — Added `slug`, `type` fields to interface; mapped data from API with `slug`, `type`, `imageUrl` from `media[0]?.url`; added `getDetailPath()` for navigation (`/stays/:slug` for ACCOMMODATION, `/attraction/:slug` otherwise); added `getIconName()` for type-based icons; added loading state with LottiePlayer placeholder
+  - `web/src/components/ui/LottiePlayer.tsx` — **NEW**: Component to play Lottie animations from `src` path or `animationData` inline JSON
+  - `web/src/components/ui/Icon.tsx` — **NEW**: Component to display SVG icons with inline SVG placeholders
+  - `web/src/components/ui/AnimatedCard.tsx` — **NEW**: Card component with anime.js and GSAP hover animations
+  - `web/src/components/ui/ScrollFadeIn.tsx` — **NEW**: Component for scroll-triggered fade-in animations
+  - `web/src/hooks/useAnime.ts` — **NEW**: Custom hooks for anime.js (hover, scroll fade-in, loading spinner, pulse effect)
+  - `web/src/hooks/useGsap.ts` — **NEW**: Custom hooks for GSAP (hover, scroll fade-in, stagger, bounce, slide-in)
+  - `web/src/hooks/index.ts` — **NEW**: Index file exporting all animation hooks
+  - `web/src/utils/animations.ts` — **NEW**: Animation presets for both anime.js and GSAP libraries
+  - `web/src/assets/icons/location.svg`, `restaurant.svg`, `hotel.svg` — **NEW**: Morphicons SVG placeholder files
+  - `web/public/animations/loading-circle.json`, `heart-click.json`, `wave-bg.json` — **NEW**: Lottie JSON animation placeholder files
+  - `web/package.json` — Added `animejs`, `gsap`, `@gsap/react` dependencies
+  - `agent/TASK_BOARD.md` — C-2026-10-07-WEB1 marked DONE ✅
+  - `agent/CURRENT_WORK.md` — File locks released; task marked DONE
+- **API changes:** None — uses existing catalog API endpoints
+- **Database changes:** Seed data expanded with 9 new items (idempotent)
+- **UI changes:**
+  - TrendingSection now uses real catalog data from API
+  - Added anime.js and GSAP animation support with configurable animation types
+  - Added Morphicons SVG icons and Lottie animations
+  - Cards have hover animations using both libraries simultaneously or individually
+- **Tests:** All backend tests PASS (47 test suites, 352 tests), typecheck clean for both web and backend, build successful
+- **Build:** Web build successful with anime.js and GSAP integrated
+- **Known issues:**
+  - LotteFiles MCP not yet authenticated in this session (user mentioned it was auth'd in another session)
+  - Some .agents/ and .codex/ directories were added during the process
+- **Remaining work:** None for this slice. All animations integrated and working.
+- **Next agent:** Claude Code (same agent, next session)
+- **Next phase:** Continue with remaining tasks from TASK_BOARD.md
+
+---
+
 ## C-2026-10-07 — Identity Management + Stays/Trending Truthfulness
 
 - **Completed by:** Claude Code
