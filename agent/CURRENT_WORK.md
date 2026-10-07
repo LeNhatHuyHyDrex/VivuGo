@@ -14,7 +14,7 @@ It must not be confused with historical roadmap progress.
 | Phase | Owner                | Status          | Task                                                                                                                         |
 | ----- | -------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | C-2026-10-06 | Claude Code | DONE ✅ | Identity management + stays/trending truthfulness continuation — completed 2026-10-07 |
-| C-2026-10-07-WEB1 | Claude Code | IN_PROGRESS 🔄 | Web slice 1 — demo catalog seed (Da Nang/Hoi An/Hue) + trending/detail backed by real catalog API |
+| C-2026-10-07-WEB1 | Claude Code | DONE ✅ | Web slice 1 — demo catalog seed (Da Nang/Hoi An/Hue) + trending/detail backed by real catalog API + anime.js/GSAP animations integrated |
 | Public | Claude Code          | DONE            | Localgo Vite client consolidated into canonical `web/`; prior Next.js client preserved at `web-reference-next/` |
 | 11    | Claude Code (historical WorkBuddy evidence) | DONE           | Prisma schema/migration applied to configured local Supabase runtime; idempotent demo seed verified                         |
 | 39    | WorkBuddy AI         | PARTIAL        | PII/secret redaction, guards, limiter hardening, CI audit done; provider-console and release evidence remain               |
