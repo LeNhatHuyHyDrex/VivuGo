@@ -1,0 +1,139 @@
+- generic [active] [ref=e1]:
+  - link "Bỏ qua đến nội dung chính" [ref=e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=e3]:
+    - navigation "Điều hướng chính" [ref=e4]:
+      - link "VivuGo — Trang chủ" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e9]: VivuGo
+      - generic [ref=e10]:
+        - link "Khám phá" [ref=e11] [cursor=pointer]:
+          - /url: /explore
+        - link "Lập kế hoạch AI" [ref=e12] [cursor=pointer]:
+          - /url: /planner
+        - link "Chuyến đi" [ref=e13] [cursor=pointer]:
+          - /url: /trips
+  - main [ref=e16]:
+    - generic [ref=e17]:
+      - generic [ref=e20]:
+        - generic [ref=e21]:
+          - paragraph [ref=e22]: Du lịch có căn cứ, đi theo cách của bạn
+          - heading "Chuyến đi hay bắt đầu từ một câu hỏi đúng." [level=1] [ref=e23]
+          - paragraph [ref=e24]: VivuGo giúp bạn khám phá địa điểm, tìm lưu trú phù hợp và biến ý tưởng thành một lịch trình có thể thực hiện.
+          - generic [ref=e25]:
+            - link "Khám phá ngay" [ref=e26] [cursor=pointer]:
+              - /url: /explore
+            - link "Hỏi AI Planner" [ref=e27] [cursor=pointer]:
+              - /url: /planner
+          - generic [ref=e28]:
+            - generic [ref=e29]: Thông tin có nguồn
+            - generic [ref=e30]: CTA rõ ràng
+            - generic [ref=e31]: Không bịa dữ liệu
+        - generic [ref=e34]:
+          - generic [ref=e35]:
+            - generic [ref=e36]:
+              - paragraph [ref=e37]: Gợi ý cho cuối tuần
+              - paragraph [ref=e38]: Đà Nẵng · 3 ngày
+            - generic [ref=e39]: AI Planner
+          - generic [ref=e40]:
+            - generic [ref=e41]:
+              - generic [ref=e42]: "1"
+              - generic [ref=e43]:
+                - paragraph [ref=e44]: Sơn Trà lúc bình minh
+                - paragraph [ref=e45]: Đề xuất có kiểm tra nguồn
+            - generic [ref=e46]:
+              - generic [ref=e47]: "2"
+              - generic [ref=e48]:
+                - paragraph [ref=e49]: Bữa trưa gần biển
+                - paragraph [ref=e50]: Đề xuất có kiểm tra nguồn
+            - generic [ref=e51]:
+              - generic [ref=e52]: "3"
+              - generic [ref=e53]:
+                - paragraph [ref=e54]: Một nơi nghỉ thật yên
+                - paragraph [ref=e55]: Đề xuất có kiểm tra nguồn
+          - generic [ref=e56]:
+            - paragraph [ref=e57]: Bạn muốn chuyến đi có nhịp độ thế nào?
+            - paragraph [ref=e58]: Chậm · nhiều thiên nhiên
+      - main [ref=e59]:
+        - search [ref=e61]:
+          - generic [ref=e62]:
+            - generic [aria-hidden] [ref=e63]: ⌕
+            - generic [ref=e64]: Bạn muốn đi đâu?
+            - textbox "Bạn muốn đi đâu?" [ref=e65]:
+              - /placeholder: Bạn muốn khám phá nơi nào?
+          - button "Tìm địa điểm" [ref=e66] [cursor=pointer]
+        - region [ref=e67]:
+          - generic [ref=e68]:
+            - generic [ref=e69]:
+              - paragraph [ref=e70]: Bắt đầu từ đây
+              - heading "Điều gì đưa bạn đi hôm nay?" [level=2] [ref=e71]
+            - link "Xem tất cả" [ref=e72] [cursor=pointer]:
+              - /url: /explore
+          - generic [ref=e73]:
+            - link "⌖ Địa điểm đáng đi Gợi ý có nguồn và thời điểm cập nhật rõ ràng. Bắt đầu →" [ref=e74] [cursor=pointer]:
+              - /url: /explore
+              - generic [ref=e75]: ⌖
+              - heading "Địa điểm đáng đi" [level=3] [ref=e76]
+              - paragraph [ref=e77]: Gợi ý có nguồn và thời điểm cập nhật rõ ràng.
+              - generic [ref=e78]: Bắt đầu →
+            - link "✦ AI Planner Tạo lộ trình theo thời gian, ngân sách và nhịp điệu của bạn. Bắt đầu →" [ref=e79] [cursor=pointer]:
+              - /url: /planner
+              - generic [ref=e80]: ✦
+              - heading "AI Planner" [level=3] [ref=e81]
+              - paragraph [ref=e82]: Tạo lộ trình theo thời gian, ngân sách và nhịp điệu của bạn.
+              - generic [ref=e83]: Bắt đầu →
+            - link "⌂ Lưu trú tin cậy Chỉ hiển thị CTA đặt phòng khi inventory đã sẵn sàng. Bắt đầu →" [ref=e84] [cursor=pointer]:
+              - /url: /accommodations
+              - generic [ref=e85]: ⌂
+              - heading "Lưu trú tin cậy" [level=3] [ref=e86]
+              - paragraph [ref=e87]: Chỉ hiển thị CTA đặt phòng khi inventory đã sẵn sàng.
+              - generic [ref=e88]: Bắt đầu →
+        - region [ref=e89]:
+          - generic [ref=e90]:
+            - generic [ref=e91]:
+              - generic [ref=e92]:
+                - paragraph [ref=e93]: Có thể đặt ngay
+                - heading "Nơi nghỉ cho hành trình sắp tới" [level=2] [ref=e94]
+              - link "Xem thêm" [ref=e95] [cursor=pointer]:
+                - /url: /accommodations
+            - generic [ref=e96]:
+              - link "Đã xác thực Son Tra Retreat Eco-Lodge Sơn Trà · Đà Nẵng Từ 1.200.000đ / đêm" [ref=e97] [cursor=pointer]:
+                - /url: /accommodations/1
+                - generic [ref=e98]: Đã xác thực
+                - generic [ref=e99]:
+                  - heading "Son Tra Retreat Eco-Lodge" [level=3] [ref=e100]
+                  - paragraph [ref=e101]: Sơn Trà · Đà Nẵng
+                  - paragraph [ref=e102]: Từ 1.200.000đ / đêm
+              - link "Phổ biến Han River Studio Hải Châu · Đà Nẵng Từ 850.000đ / đêm" [ref=e103] [cursor=pointer]:
+                - /url: /accommodations/2
+                - generic [ref=e104]: Phổ biến
+                - generic [ref=e105]:
+                  - heading "Han River Studio" [level=3] [ref=e106]
+                  - paragraph [ref=e107]: Hải Châu · Đà Nẵng
+                  - paragraph [ref=e108]: Từ 850.000đ / đêm
+              - link "Mới cập nhật Mộc Nhiên Hideaway Hội An · Quảng Nam Từ 980.000đ / đêm" [ref=e109] [cursor=pointer]:
+                - /url: /accommodations/3
+                - generic [ref=e110]: Mới cập nhật
+                - generic [ref=e111]:
+                  - heading "Mộc Nhiên Hideaway" [level=3] [ref=e112]
+                  - paragraph [ref=e113]: Hội An · Quảng Nam
+                  - paragraph [ref=e114]: Từ 980.000đ / đêm
+        - region [ref=e115]:
+          - generic [ref=e116]:
+            - generic [ref=e117]:
+              - paragraph [ref=e118]: Khi kết nối không ổn định
+              - heading "Vẫn biết mình đang làm gì tiếp theo." [level=2] [ref=e119]
+              - paragraph [ref=e120]: Các trạng thái tải, trống, lỗi và offline đều có hướng xử lý rõ ràng — không để bạn mắc kẹt giữa hành trình.
+            - link "Xem địa điểm quanh đây" [ref=e121] [cursor=pointer]:
+              - /url: /explore
+  - contentinfo [ref=e122]:
+    - generic [ref=e124]:
+      - paragraph [ref=e125]: © 2026 VivuGo. Nền tảng du lịch AI.
+      - navigation "Footer navigation" [ref=e126]:
+        - link "Giới thiệu" [ref=e127] [cursor=pointer]:
+          - /url: /about
+        - link "Quyền riêng tư" [ref=e128] [cursor=pointer]:
+          - /url: /privacy
+        - link "Điều khoản" [ref=e129] [cursor=pointer]:
+          - /url: /terms
+  - alert [ref=e130]

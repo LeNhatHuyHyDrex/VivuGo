@@ -253,9 +253,11 @@ export class CatalogService {
       );
     }
     if (accommodation && accommodation.status === 'ACTIVE' && !accommodation.deletedAt) {
+      const prices = await this.loadAccommodationPrices([accommodation.id]);
       return this.fromAccommodation(
         accommodation,
-        await this.loadPublicMediaFor('ACCOMMODATION', accommodation.id)
+        await this.loadPublicMediaFor('ACCOMMODATION', accommodation.id),
+        prices.get(accommodation.id)
       );
     }
     return this.demoDataAllowed ? this.getBySlug(slug) : undefined;
