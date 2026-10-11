@@ -1,648 +1,308 @@
 'use client';
 
 /**
- * VivuGo Admin — Identity & Role Management (AC-IDENTITY)
+ * VivuGo Admin — Users & roles (AC-IDENTITY).
  *
- * Lists users from GET /v1/admin/identity/users and exposes role grant/revoke
- * and account suspend/reactivate through the backend RBAC hierarchy:
- *   - OWNER may manage USER, PARTNER, ADMIN, and OWNER.
- *   - Normal ADMIN may manage only USER and PARTNER.
+ * The backend RBAC hierarchy is the security boundary:
+ *   - OWNER may manage USER, PARTNER, ADMIN and OWNER.
+ *   - ADMIN may manage only USER and PARTNER.
  *   - Only OWNER may suspend or reactivate accounts.
- *
- * The backend is the security boundary. UI role checks are convenience only.
- * No hard deletion — "remove admin" means revoking the ADMIN/OWNER assignment
- * and optionally suspending the account (see agent/DECISIONS.md D-018).
+ * No hard deletion — removing an admin revokes the ADMIN/OWNER assignment (DECISIONS D-018).
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowClockwise, Crown, Handshake, LockKey, LockKeyOpen, MagnifyingGlass, ShieldCheck, UserCircle, UsersThree, X } from '@phosphor-icons/react';
 import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
 import { useSession } from '@/lib/session';
-
-/* ------------------------------------------------------------------ types */
+import { EmptyState, PageHeader, Skeleton, StatCard, timeAgo } from '@/components/ui/admin-ui';
 
 type AssignableRole = 'USER' | 'PARTNER' | 'ADMIN' | 'OWNER';
-type AccountStatus = 'ACTIVE' | 'SUSPENDED';
-
-interface RoleAssignment {
-  role: string;
-  grantedAt: string;
-  grantedBy: string | null;
-}
 
 interface IdentityUser {
   id: string;
   email: string | null;
   displayName: string | null;
   avatarUrl: string | null;
-  status: AccountStatus | string;
+  status: string;
   primaryRole: string | null;
   createdAt: string;
   lastLoginAt: string | null;
-  roles: RoleAssignment[];
+  roles: Array<{ role: string; grantedAt: string; grantedBy: string | null }>;
 }
 
-type ActionKind =
-  | { type: 'grant'; role: AssignableRole }
-  | { type: 'revoke'; role: AssignableRole }
-  | { type: 'status'; status: AccountStatus };
+type Action = { type: 'grant'; role: AssignableRole } | { type: 'revoke'; role: AssignableRole } | { type: 'status'; status: 'ACTIVE' | 'SUSPENDED' };
 
-/* --------------------------------------------------------------- helpers */
-
-const ROLE_LABELS: Record<string, string> = {
-  USER: 'Người dùng',
-  PARTNER: 'Đối tác',
-  ADMIN: 'Quản trị viên',
-  OWNER: 'Chủ sở hữu',
+const ROLE: Record<string, { label: string; badge: string; desc: string }> = {
+  OWNER: { label: 'Chủ hệ thống', badge: 'badge-violet', desc: 'Toàn quyền, kể cả Trung tâm AI, cấp/thu quyền quản trị và khoá tài khoản.' },
+  ADMIN: { label: 'Quản trị viên', badge: 'badge-sky', desc: 'Duyệt đối tác, cơ sở, cộng đồng, ảnh; sửa nội dung website. Không vào được Trung tâm AI.' },
+  PARTNER: { label: 'Đối tác', badge: 'badge-amber', desc: 'Dùng cổng đối tác: đăng cơ sở, quản lý phòng, giá, xem đơn đặt phòng của mình.' },
+  USER: { label: 'Người dùng', badge: 'badge-slate', desc: 'Du khách: lên lịch trình, đặt phòng, chia sẻ chuyến đi, đánh giá.' },
 };
+const ORDER: AssignableRole[] = ['OWNER', 'ADMIN', 'PARTNER', 'USER'];
 
-const STATUS_LABELS: Record<string, string> = {
-  ACTIVE: 'Hoạt động',
-  SUSPENDED: 'Đã khóa',
-};
-
-const roleClass: Record<string, string> = {
-  USER: 'bg-vivugo-sky-50 text-vivugo-sky-700',
-  PARTNER: 'bg-vivugo-gold-50 text-vivugo-gold-700',
-  ADMIN: 'bg-vivugo-purple-50 text-vivugo-purple-700',
-  OWNER: 'bg-vivugo-teal-50 text-vivugo-teal-700',
-};
-
-const statusClass: Record<string, string> = {
-  ACTIVE: 'bg-vivugo-mint-50 text-vivugo-mint-700',
-  SUSPENDED: 'bg-vivugo-red-50 text-vivugo-red-700',
-};
-
-function describeError(caught: unknown, fallback: string): string {
+function describe(caught: unknown, fallback: string) {
   if (caught instanceof ApiError) {
-    if (caught.status === 401) return 'Phiên Admin đã hết hạn. Hãy đăng nhập lại.';
-    if (caught.status === 403) return 'Tài khoản chưa đủ quyền thực hiện thao tác này.';
-    if (caught.status === 404) return 'Người dùng không tồn tại hoặc đã bị xóa.';
-    if (caught.status === 400) return caught.message || 'Yêu cầu không hợp lệ.';
-    if (isAuthRequiredError(caught)) return fallback;
+    if (caught.status === 401) return 'Phiên đã hết hạn. Hãy đăng nhập lại.';
+    if (isAuthRequiredError(caught)) return 'Tài khoản của bạn không đủ quyền cho thao tác này.';
     return caught.message || fallback;
   }
   return fallback;
 }
 
-function formatDate(iso: string | null): string {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleString('vi-VN');
-}
-
-function initials(user: IdentityUser): string {
-  if (user.displayName) return user.displayName.charAt(0).toUpperCase();
-  if (user.email) return user.email.charAt(0).toUpperCase();
-  return '?';
-}
-
-function Icon({ name }: { name: 'users' | 'shield' | 'search' | 'refresh' }) {
-  const paths: Record<string, string> = {
-    users:
-      'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
-    shield: 'M12 3 19 6v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6zM9 12l2 2 4-4',
-    search: 'M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0Z',
-    refresh: 'M1 4v6h6M23 20v-6h-6M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15',
-  };
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-5 w-5"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={1.8}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d={paths[name]} />
-    </svg>
+function Avatar({ user, size = 'h-10 w-10 text-sm' }: { user: IdentityUser; size?: string }) {
+  const letter = (user.displayName || user.email || '?').trim()[0]?.toUpperCase();
+  return user.avatarUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className={`${size} shrink-0 rounded-xl object-cover`} />
+  ) : (
+    <span className={`${size} flex shrink-0 items-center justify-center rounded-xl font-black text-white`} style={{ backgroundImage: 'linear-gradient(135deg,#8B5CF6,#6D28D9)' }}>{letter}</span>
   );
 }
 
-/* ================================================================ page === */
+const topRole = (u: IdentityUser) => ORDER.find((r) => u.roles.some((a) => a.role === r)) ?? 'USER';
 
 export default function IdentityPage() {
   const { profile } = useSession();
-  const isOwner = useMemo(
-    () => Boolean(profile?.roles?.includes('OWNER')),
-    [profile]
-  );
-
-  const [users, setUsers] = useState<IdentityUser[]>([]);
-  const [assignableRoles, setAssignableRoles] = useState<AssignableRole[]>([]);
-  const [loading, setLoading] = useState(true);
+  const isOwner = Boolean(profile?.roles?.includes('OWNER'));
+  const [users, setUsers] = useState<IdentityUser[] | null>(null);
+  const [assignable, setAssignable] = useState<AssignableRole[]>([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [searchQ, setSearchQ] = useState('');
-  const [draftQ, setDraftQ] = useState('');
-  const [selectedId, setSelectedId] = useState('');
-
-  const [pendingAction, setPendingAction] = useState<ActionKind | null>(null);
+  const [draft, setDraft] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'ALL' | AssignableRole | 'SUSPENDED'>('ALL');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pending, setPending] = useState<Action | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  /* --------------------------------------------------------- data loading */
-
   const load = useCallback(async (q?: string) => {
-    setLoading(true);
     setError('');
     try {
       const [rolesRes, usersRes] = await Promise.all([
         apiClient.get<{ data: { roles: AssignableRole[] } }>('/admin/identity/roles'),
-        apiClient.get<{ data: IdentityUser[] }>(
-          `/admin/identity/users${q ? `?q=${encodeURIComponent(q)}` : ''}`
-        ),
+        apiClient.get<{ data: IdentityUser[] }>('/admin/identity/users', { params: { q: q || undefined } }),
       ]);
-      setAssignableRoles(rolesRes.data.roles);
-      setUsers(usersRes.data);
-      setSelectedId((current) =>
-        usersRes.data.some((u) => u.id === current) ? current : (usersRes.data[0]?.id ?? '')
-      );
+      setAssignable(rolesRes.data.roles ?? []);
+      setUsers(Array.isArray(usersRes.data) ? usersRes.data : []);
     } catch (caught) {
-      setError(describeError(caught, 'Không tải được danh sách người dùng từ backend.'));
-    } finally {
-      setLoading(false);
+      setUsers([]);
+      setError(describe(caught, 'Không tải được danh sách người dùng.'));
     }
   }, []);
 
   useEffect(() => {
-    void load(searchQ || undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void load();
+  }, [load]);
 
-  function handleSearch(event: React.FormEvent) {
-    event.preventDefault();
-    setSearchQ(draftQ);
-    void load(draftQ || undefined);
-  }
+  const all = users ?? [];
+  const counts = useMemo(
+    () => ({
+      total: all.length,
+      admins: all.filter((u) => u.roles.some((r) => r.role === 'ADMIN' || r.role === 'OWNER')).length,
+      partners: all.filter((u) => u.roles.some((r) => r.role === 'PARTNER')).length,
+      suspended: all.filter((u) => u.status === 'SUSPENDED').length,
+    }),
+    [all]
+  );
+  const visible = all.filter((u) => (roleFilter === 'ALL' ? true : roleFilter === 'SUSPENDED' ? u.status === 'SUSPENDED' : u.roles.some((r) => r.role === roleFilter)));
+  const selected = all.find((u) => u.id === selectedId) ?? null;
+  const held = new Set(selected?.roles.map((r) => r.role) ?? []);
+  const isSelf = selected?.id === profile?.id;
 
-  function handleReload() {
-    void load(searchQ || undefined);
-  }
-
-  /* ------------------------------------------------------- action dispatch */
-
-  function openAction(action: ActionKind) {
-    setPendingAction(action);
-    setConfirmed(false);
-    setNotice('');
-    setError('');
-  }
-
-  async function applyAction() {
-    if (!pendingAction || !selected || !confirmed) return;
+  async function apply() {
+    if (!pending || !selected || !confirmed) return;
     setSubmitting(true);
     setError('');
-    setNotice('');
     try {
-      if (pendingAction.type === 'grant') {
-        await apiClient.post(`/admin/identity/users/${selected.id}/roles`, {
-          role: pendingAction.role,
-        });
-        setNotice(`Đã cấp vai trò ${ROLE_LABELS[pendingAction.role] ?? pendingAction.role} cho ${selected.email ?? selected.id}.`);
-      } else if (pendingAction.type === 'revoke') {
-        await apiClient.post(`/admin/identity/users/${selected.id}/roles/revoke`, {
-          role: pendingAction.role,
-        });
-        setNotice(`Đã thu hồi vai trò ${ROLE_LABELS[pendingAction.role] ?? pendingAction.role} khỏi ${selected.email ?? selected.id}.`);
-      } else if (pendingAction.type === 'status') {
-        await apiClient.post(`/admin/identity/users/${selected.id}/status`, {
-          status: pendingAction.status,
-        });
-        setNotice(
-          pendingAction.status === 'SUSPENDED'
-            ? `Đã khóa tài khoản ${selected.email ?? selected.id}.`
-            : `Đã kích hoạt lại tài khoản ${selected.email ?? selected.id}.`
-        );
+      const who = selected.email ?? selected.displayName ?? selected.id;
+      if (pending.type === 'grant') {
+        await apiClient.post(`/admin/identity/users/${selected.id}/roles`, { role: pending.role });
+        setNotice(`Đã cấp vai trò ${ROLE[pending.role].label} cho ${who}.`);
+      } else if (pending.type === 'revoke') {
+        await apiClient.post(`/admin/identity/users/${selected.id}/roles/revoke`, { role: pending.role });
+        setNotice(`Đã thu hồi vai trò ${ROLE[pending.role].label} của ${who}.`);
+      } else {
+        await apiClient.post(`/admin/identity/users/${selected.id}/status`, { status: pending.status });
+        setNotice(pending.status === 'SUSPENDED' ? `Đã khoá tài khoản ${who}.` : `Đã mở khoá tài khoản ${who}.`);
       }
-      setPendingAction(null);
-      // Reload to reflect changes
-      await load(searchQ || undefined);
+      setPending(null);
+      await load(draft.trim());
     } catch (caught) {
-      setError(describeError(caught, 'Thao tác thất bại. Vui lòng thử lại.'));
+      setError(describe(caught, 'Thao tác thất bại.'));
     } finally {
       setSubmitting(false);
     }
   }
 
-  /* ------------------------------------------------------------- derived */
-
-  const selected = users.find((u) => u.id === selectedId) ?? null;
-
-  const userRoleSet = useMemo(
-    () => new Set(selected?.roles.map((r) => r.role) ?? []),
-    [selected]
-  );
-
-  const grantable = useMemo(
-    () => assignableRoles.filter((r) => !userRoleSet.has(r)),
-    [assignableRoles, userRoleSet]
-  );
-
-  const revokable = useMemo(
-    () => assignableRoles.filter((r) => userRoleSet.has(r)),
-    [assignableRoles, userRoleSet]
-  );
-
-  /* --------------------------------------------------------------- render */
+  const open = (a: Action) => {
+    setPending(a);
+    setConfirmed(false);
+    setError('');
+  };
 
   return (
     <div className="space-y-6">
-      {/* Page header */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-vivugo-purple-600">
-            AC-IDENTITY
-          </p>
-          <h1 className="mt-2 text-2xl font-bold text-vivugo-neutral-900">
-            Quản lý định danh & phân quyền
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-vivugo-neutral-500">
-            Cấp/thu hồi vai trò và khóa/mở tài khoản. Backend là nguồn bảo mật duy nhất — UI chỉ
-            là giao diện tiện ích.
-          </p>
-        </div>
-        <div className="rounded-xl border border-vivugo-purple-200 bg-vivugo-purple-50 px-4 py-3 text-sm text-vivugo-purple-800">
-          <div className="flex items-center gap-2 font-semibold">
-            <Icon name="shield" />
-            {isOwner ? 'Vai trò: OWNER — toàn quyền' : 'Vai trò: ADMIN — USER/PARTNER'}
-          </div>
-          <p className="mt-1 text-xs">
-            Xóa admin = thu hồi vai trò ADMIN/OWNER, không xóa hồ sơ người dùng.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title="Người dùng & phân quyền"
+        subtitle={isOwner ? 'Bạn là Chủ hệ thống — có thể quản lý mọi vai trò và khoá tài khoản.' : 'Quản trị viên chỉ cấp/thu vai trò Người dùng và Đối tác.'}
+        actions={<button type="button" className="btn-secondary" onClick={() => void load(draft.trim())}><ArrowClockwise size={16} /> Tải lại</button>}
+      />
 
-      {/* Toolbar */}
-      <form className="flex flex-wrap gap-3" onSubmit={handleSearch}>
-        <div className="relative flex-1 min-w-48">
-          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-vivugo-neutral-400">
-            <Icon name="search" />
-          </span>
-          <input
-            type="search"
-            placeholder="Tìm theo email hoặc tên…"
-            value={draftQ}
-            onChange={(e) => setDraftQ(e.target.value)}
-            className="input-field pl-10"
-            aria-label="Tìm kiếm người dùng"
-          />
-        </div>
-        <button type="submit" className="btn-primary text-sm" disabled={loading}>
-          Tìm kiếm
-        </button>
-        <button
-          type="button"
-          className="btn-secondary text-sm"
-          onClick={handleReload}
-          disabled={loading}
-        >
-          <Icon name="refresh" />
-          {loading ? 'Đang tải…' : 'Tải lại'}
-        </button>
-      </form>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Tài khoản" value={users ? counts.total : '—'} icon={<UsersThree size={18} weight="fill" />} onClick={() => setRoleFilter('ALL')} active={roleFilter === 'ALL'} />
+        <StatCard label="Quản trị" value={users ? counts.admins : '—'} icon={<ShieldCheck size={18} weight="fill" />} tone="violet" onClick={() => setRoleFilter('ADMIN')} active={roleFilter === 'ADMIN'} />
+        <StatCard label="Đối tác" value={users ? counts.partners : '—'} icon={<Handshake size={18} weight="fill" />} tone="amber" onClick={() => setRoleFilter('PARTNER')} active={roleFilter === 'PARTNER'} />
+        <StatCard label="Đã khoá" value={users ? counts.suspended : '—'} icon={<LockKey size={18} weight="fill" />} tone="red" onClick={() => setRoleFilter('SUSPENDED')} active={roleFilter === 'SUSPENDED'} />
+      </div>
 
-      {/* Notices */}
-      {notice && (
-        <div
-          role="status"
-          className="rounded-lg border border-vivugo-mint-200 bg-vivugo-mint-50 px-4 py-3 text-sm text-vivugo-mint-700"
-        >
-          {notice}
+      <section className="card flex flex-wrap items-center gap-3 p-4">
+        <div className="seg">
+          {(['ALL', 'OWNER', 'ADMIN', 'PARTNER', 'USER', 'SUSPENDED'] as const).map((r) => (
+            <button key={r} type="button" className="seg-item" aria-pressed={roleFilter === r} onClick={() => setRoleFilter(r)}>
+              {r === 'ALL' ? 'Tất cả' : r === 'SUSPENDED' ? 'Đã khoá' : ROLE[r].label}
+            </button>
+          ))}
         </div>
-      )}
-      {error && !pendingAction && (
-        <div
-          role="alert"
-          className="rounded-lg border border-vivugo-red-100 bg-vivugo-red-50 px-4 py-3 text-sm text-vivugo-red-700"
-        >
-          <p>{error}</p>
-          <button type="button" className="btn-secondary mt-3 text-sm" onClick={handleReload}>
-            Thử lại
-          </button>
-        </div>
-      )}
+        <form className="relative min-w-[240px] flex-1" onSubmit={(e) => { e.preventDefault(); void load(draft.trim()); }}>
+          <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
+          <input className="input-field pl-10" placeholder="Tìm theo email hoặc tên… (Enter)" value={draft} onChange={(e) => setDraft(e.target.value)} />
+        </form>
+      </section>
 
-      {/* Main layout */}
-      {loading && users.length === 0 ? (
-        <p role="status" className="text-sm text-vivugo-neutral-500">
-          Đang tải danh sách người dùng…
-        </p>
-      ) : !error && users.length === 0 ? (
-        <section className="card p-8 text-center" role="status">
-          <Icon name="users" />
-          <h2 className="mt-4 text-xl font-semibold text-vivugo-neutral-900">
-            Không tìm thấy người dùng
-          </h2>
-          <p className="mt-2 text-sm text-vivugo-neutral-500">
-            Thử từ khóa khác hoặc xóa tìm kiếm.
-          </p>
-        </section>
-      ) : users.length > 0 ? (
-        <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
-          {/* User list */}
-          <section className="card overflow-hidden" aria-label="Danh sách người dùng">
-            <div className="border-b border-vivugo-neutral-200 p-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-vivugo-neutral-900">Người dùng</h2>
-                <span className="rounded-full bg-vivugo-neutral-100 px-2.5 py-1 text-xs font-semibold text-vivugo-neutral-600">
-                  {users.length} tài khoản
-                </span>
-              </div>
-            </div>
-            <div className="divide-y divide-vivugo-neutral-200 max-h-[70vh] overflow-y-auto">
-              {users.map((user) => (
-                <button
-                  key={user.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(user.id);
-                    setNotice('');
-                    setPendingAction(null);
-                  }}
-                  className={`w-full p-4 text-left transition-colors hover:bg-vivugo-neutral-50 ${
-                    user.id === selectedId
-                      ? 'border-l-4 border-vivugo-teal-700 bg-vivugo-teal-50'
-                      : 'border-l-4 border-transparent'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    {user.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={user.avatarUrl}
-                        alt={user.displayName ?? ''}
-                        className="h-9 w-9 rounded-full object-cover shrink-0"
-                      />
-                    ) : (
-                      <div className="h-9 w-9 rounded-full bg-vivugo-teal-700 flex items-center justify-center text-white text-sm font-bold shrink-0">
-                        {initials(user)}
+      {notice && <div className="alert alert-ok" role="status">{notice}</div>}
+      {error && !pending && <div className="alert alert-error" role="alert">{error}</div>}
+
+      {users === null ? (
+        <Skeleton className="h-80" />
+      ) : visible.length === 0 ? (
+        <EmptyState icon={<UserCircle size={26} weight="duotone" />} title="Không có tài khoản phù hợp" text="Thử bộ lọc hoặc từ khoá khác." />
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="table-admin min-w-[880px]">
+            <thead>
+              <tr>
+                <th>Tài khoản</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Đăng nhập gần nhất</th>
+                <th>Tham gia</th>
+                <th className="text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((u) => (
+                <tr key={u.id}>
+                  <td>
+                    <div className="flex items-center gap-3">
+                      <Avatar user={u} />
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-vivugo-neutral-900">{u.displayName || '—'} {u.id === profile?.id && <span className="badge badge-slate ml-1">Bạn</span>}</p>
+                        <p className="truncate text-xs text-vivugo-neutral-500">{u.email}</p>
                       </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-vivugo-neutral-800">
-                        {user.displayName ?? user.email ?? user.id}
-                      </p>
-                      <p className="truncate text-xs text-vivugo-neutral-500">{user.email}</p>
                     </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          statusClass[user.status] ?? 'bg-vivugo-neutral-100 text-vivugo-neutral-500'
-                        }`}
-                      >
-                        {STATUS_LABELS[user.status] ?? user.status}
-                      </span>
-                      {user.primaryRole && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                            roleClass[user.primaryRole] ?? 'bg-vivugo-neutral-100 text-vivugo-neutral-600'
-                          }`}
-                        >
-                          {ROLE_LABELS[user.primaryRole] ?? user.primaryRole}
-                        </span>
-                      )}
+                  </td>
+                  <td>
+                    <div className="flex flex-wrap gap-1">
+                      {ORDER.filter((r) => u.roles.some((a) => a.role === r)).map((r) => <span key={r} className={`badge ${ROLE[r].badge}`}>{ROLE[r].label}</span>)}
                     </div>
-                  </div>
-                </button>
+                  </td>
+                  <td><span className={`badge badge-dot ${u.status === 'SUSPENDED' ? 'badge-red' : 'badge-green'}`}>{u.status === 'SUSPENDED' ? 'Đã khoá' : 'Hoạt động'}</span></td>
+                  <td className="text-xs text-vivugo-neutral-500">{u.lastLoginAt ? timeAgo(u.lastLoginAt) : 'Chưa đăng nhập'}</td>
+                  <td className="text-xs text-vivugo-neutral-500">{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
+                  <td className="text-right"><button type="button" className="btn-secondary whitespace-nowrap text-xs" onClick={() => { setSelectedId(u.id); setNotice(''); }}>Phân quyền</button></td>
+                </tr>
               ))}
-            </div>
-          </section>
-
-          {/* User detail */}
-          {selected && (
-            <section className="space-y-5" aria-label="Chi tiết người dùng">
-              {/* Identity card */}
-              <div className="card p-5 sm:p-6">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="flex items-center gap-4">
-                    {selected.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={selected.avatarUrl}
-                        alt={selected.displayName ?? ''}
-                        className="h-14 w-14 rounded-full object-cover shrink-0"
-                      />
-                    ) : (
-                      <div className="h-14 w-14 rounded-full bg-vivugo-teal-700 flex items-center justify-center text-white text-xl font-bold shrink-0">
-                        {initials(selected)}
-                      </div>
-                    )}
-                    <div>
-                      <h2 className="text-lg font-bold text-vivugo-neutral-900">
-                        {selected.displayName ?? '—'}
-                      </h2>
-                      <p className="text-sm text-vivugo-neutral-500">{selected.email}</p>
-                      <p className="mt-1 font-mono text-xs text-vivugo-neutral-400">{selected.id}</p>
-                    </div>
-                  </div>
-                  {/* Status + suspend controls (OWNER only) */}
-                  <div className="flex flex-wrap gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
-                        statusClass[selected.status] ?? 'bg-vivugo-neutral-100 text-vivugo-neutral-500'
-                      }`}
-                    >
-                      {STATUS_LABELS[selected.status] ?? selected.status}
-                    </span>
-                    {isOwner && (
-                      selected.status === 'ACTIVE' ? (
-                        <button
-                          type="button"
-                          className="btn-danger text-sm"
-                          onClick={() => openAction({ type: 'status', status: 'SUSPENDED' })}
-                        >
-                          Khóa tài khoản
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn-primary text-sm"
-                          onClick={() => openAction({ type: 'status', status: 'ACTIVE' })}
-                        >
-                          Kích hoạt lại
-                        </button>
-                      )
-                    )}
-                  </div>
-                </div>
-
-                <div className="mt-5 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-vivugo-neutral-400">
-                      Tạo lúc
-                    </p>
-                    <p className="mt-1 text-vivugo-neutral-800">{formatDate(selected.createdAt)}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-vivugo-neutral-400">
-                      Đăng nhập lần cuối
-                    </p>
-                    <p className="mt-1 text-vivugo-neutral-800">{formatDate(selected.lastLoginAt)}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-vivugo-neutral-400">
-                      Vai trò chính
-                    </p>
-                    <p className="mt-1 text-vivugo-neutral-800">
-                      {selected.primaryRole
-                        ? (ROLE_LABELS[selected.primaryRole] ?? selected.primaryRole)
-                        : '—'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-vivugo-neutral-400">
-                      Số vai trò
-                    </p>
-                    <p className="mt-1 text-vivugo-neutral-800">{selected.roles.length}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Current role assignments */}
-              <div className="card p-5">
-                <h3 className="font-semibold text-vivugo-neutral-900">Vai trò hiện tại</h3>
-                {selected.roles.length === 0 ? (
-                  <p className="mt-4 text-sm text-vivugo-neutral-500">Chưa có vai trò nào.</p>
-                ) : (
-                  <div className="mt-4 space-y-3">
-                    {selected.roles.map((assignment) => (
-                      <div
-                        key={assignment.role}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-vivugo-neutral-200 p-3"
-                      >
-                        <div>
-                          <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                              roleClass[assignment.role] ?? 'bg-vivugo-neutral-100 text-vivugo-neutral-600'
-                            }`}
-                          >
-                            {ROLE_LABELS[assignment.role] ?? assignment.role}
-                          </span>
-                          <p className="mt-1 text-xs text-vivugo-neutral-400">
-                            Cấp lúc {formatDate(assignment.grantedAt)}
-                            {assignment.grantedBy ? ` bởi ${assignment.grantedBy}` : ''}
-                          </p>
-                        </div>
-                        {revokable.includes(assignment.role as AssignableRole) && (
-                          <button
-                            type="button"
-                            className="btn-danger text-xs px-3 py-1.5 min-h-0"
-                            onClick={() =>
-                              openAction({ type: 'revoke', role: assignment.role as AssignableRole })
-                            }
-                          >
-                            Thu hồi
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Grant role */}
-              {grantable.length > 0 && (
-                <div className="card p-5">
-                  <h3 className="font-semibold text-vivugo-neutral-900">Cấp vai trò mới</h3>
-                  <p className="mt-1 text-sm text-vivugo-neutral-500">
-                    {isOwner
-                      ? 'OWNER có thể cấp bất kỳ vai trò nào.'
-                      : 'Admin thường chỉ cấp USER hoặc PARTNER.'}
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {grantable.map((role) => (
-                      <button
-                        key={role}
-                        type="button"
-                        className="btn-secondary text-sm"
-                        onClick={() => openAction({ type: 'grant', role })}
-                      >
-                        + {ROLE_LABELS[role] ?? role}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-          )}
+            </tbody>
+          </table>
         </div>
-      ) : null}
+      )}
 
-      {/* Confirmation dialog */}
-      {pendingAction && selected && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-vivugo-neutral-900/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="action-title"
-        >
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
-            <h2 id="action-title" className="text-lg font-bold text-vivugo-neutral-900">
-              {pendingAction.type === 'grant'
-                ? `Xác nhận cấp vai trò ${ROLE_LABELS[pendingAction.role]}`
-                : pendingAction.type === 'revoke'
-                  ? `Xác nhận thu hồi vai trò ${ROLE_LABELS[pendingAction.role]}`
-                  : pendingAction.status === 'SUSPENDED'
-                    ? 'Xác nhận khóa tài khoản'
-                    : 'Xác nhận kích hoạt lại'}
+      {selected && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-sm" role="dialog" aria-modal="true" onClick={() => setSelectedId(null)}>
+          <aside className="h-full w-full max-w-xl overflow-y-auto bg-white shadow-2xl animate-fade-up" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-vivugo-neutral-100 bg-white/95 p-6 backdrop-blur">
+              <div className="flex min-w-0 items-center gap-4">
+                <Avatar user={selected} size="h-14 w-14 text-xl" />
+                <div className="min-w-0">
+                  <h2 className="truncate text-xl font-extrabold text-vivugo-neutral-900">{selected.displayName || selected.email}</h2>
+                  <p className="truncate text-sm text-vivugo-neutral-500">{selected.email}</p>
+                  <span className={`badge badge-dot mt-1 ${selected.status === 'SUSPENDED' ? 'badge-red' : 'badge-green'}`}>{selected.status === 'SUSPENDED' ? 'Đã khoá' : 'Hoạt động'}</span>
+                </div>
+              </div>
+              <button type="button" className="btn-icon" onClick={() => setSelectedId(null)} aria-label="Đóng"><X size={16} /></button>
+            </div>
+
+            <div className="space-y-6 p-6">
+              <section>
+                <p className="label mb-3">Vai trò</p>
+                <ul className="space-y-2">
+                  {ORDER.map((r) => {
+                    const has = held.has(r);
+                    const manageable = assignable.includes(r);
+                    const lockSelf = isSelf && (r === 'OWNER' || r === 'ADMIN') && has;
+                    return (
+                      <li key={r} className={`flex items-start gap-3 rounded-2xl border p-4 ${has ? 'border-vivugo-purple-200 bg-vivugo-purple-50/40' : 'border-vivugo-neutral-200'}`}>
+                        <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${has ? 'bg-vivugo-purple-600 text-white' : 'bg-vivugo-neutral-100 text-vivugo-neutral-400'}`}>
+                          {r === 'OWNER' ? <Crown size={16} weight="fill" /> : r === 'ADMIN' ? <ShieldCheck size={16} weight="fill" /> : r === 'PARTNER' ? <Handshake size={16} weight="fill" /> : <UserCircle size={16} weight="fill" />}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-vivugo-neutral-900">{ROLE[r].label}</p>
+                          <p className="text-xs leading-5 text-vivugo-neutral-500">{ROLE[r].desc}</p>
+                        </div>
+                        {manageable && !lockSelf ? (
+                          has ? (
+                            <button type="button" className="btn-secondary text-xs hover:!border-vivugo-red-200 hover:!text-vivugo-red-600" onClick={() => open({ type: 'revoke', role: r })}>Thu hồi</button>
+                          ) : (
+                            <button type="button" className="btn-secondary text-xs" onClick={() => open({ type: 'grant', role: r })}>+ Cấp</button>
+                          )
+                        ) : (
+                          <span className="text-[11px] font-semibold text-vivugo-neutral-400">{lockSelf ? 'Không tự thu hồi' : has ? 'Đang có' : 'Không đủ quyền'}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+
+              <section className="grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-2xl bg-vivugo-neutral-50 p-4"><p className="label">Tham gia</p><p className="mt-1 font-bold">{new Date(selected.createdAt).toLocaleString('vi-VN')}</p></div>
+                <div className="rounded-2xl bg-vivugo-neutral-50 p-4"><p className="label">Đăng nhập gần nhất</p><p className="mt-1 font-bold">{selected.lastLoginAt ? new Date(selected.lastLoginAt).toLocaleString('vi-VN') : '—'}</p></div>
+              </section>
+
+              {isOwner && !isSelf && (
+                <section className="rounded-2xl border border-vivugo-red-100 p-4">
+                  <p className="font-bold text-vivugo-neutral-900">{selected.status === 'SUSPENDED' ? 'Mở khoá tài khoản' : 'Khoá tài khoản'}</p>
+                  <p className="mt-1 text-xs text-vivugo-neutral-500">Tài khoản bị khoá không đăng nhập được; dữ liệu vẫn được giữ nguyên. Chỉ Chủ hệ thống làm được.</p>
+                  {selected.status === 'SUSPENDED' ? (
+                    <button type="button" className="btn-primary mt-3" onClick={() => open({ type: 'status', status: 'ACTIVE' })}><LockKeyOpen size={16} /> Mở khoá</button>
+                  ) : (
+                    <button type="button" className="btn-danger mt-3" onClick={() => open({ type: 'status', status: 'SUSPENDED' })}><LockKey size={16} /> Khoá tài khoản</button>
+                  )}
+                </section>
+              )}
+              <p className="font-mono text-[11px] text-vivugo-neutral-400">ID: {selected.id}</p>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {pending && selected && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl animate-fade-up">
+            <h2 className="text-lg font-extrabold text-vivugo-neutral-900">
+              {pending.type === 'grant' ? `Cấp vai trò ${ROLE[pending.role].label}?` : pending.type === 'revoke' ? `Thu hồi vai trò ${ROLE[pending.role].label}?` : pending.status === 'SUSPENDED' ? 'Khoá tài khoản này?' : 'Mở khoá tài khoản này?'}
             </h2>
-            <p className="mt-2 text-sm text-vivugo-neutral-500">
-              Tài khoản:{' '}
-              <strong className="font-medium text-vivugo-neutral-800">
-                {selected.email ?? selected.id}
-              </strong>
-            </p>
-
-            {pendingAction.type === 'revoke' && (
-              <div className="mt-4 rounded-lg bg-vivugo-amber-50 p-3 text-sm text-vivugo-amber-700">
-                Thu hồi vai trò không xóa hồ sơ người dùng. Tài khoản vẫn tồn tại với các vai trò
-                còn lại. Backend sẽ từ chối nếu đây là vai trò duy nhất.
-              </div>
-            )}
-
-            {pendingAction.type === 'status' && pendingAction.status === 'SUSPENDED' && (
-              <div className="mt-4 rounded-lg bg-vivugo-red-50 p-3 text-sm text-vivugo-red-700">
-                Tài khoản bị khóa sẽ không thể đăng nhập. Hồ sơ và dữ liệu được giữ nguyên.
-                Chỉ OWNER mới được thực hiện thao tác này.
-              </div>
-            )}
-
-            {error && (
-              <p className="mt-3 text-sm text-vivugo-red-700">{error}</p>
-            )}
-
+            <p className="mt-1 text-sm text-vivugo-neutral-500">{selected.email ?? selected.id}</p>
+            {pending.type === 'grant' && (pending.role === 'OWNER' || pending.role === 'ADMIN') && <p className="alert alert-warn mt-4">Vai trò này truy cập được trang quản trị. Chỉ cấp cho người bạn tin tưởng.</p>}
+            {pending.type === 'revoke' && <p className="alert alert-info mt-4">Hồ sơ người dùng vẫn được giữ, chỉ mất quyền của vai trò này.</p>}
+            {error && <p className="alert alert-error mt-4">{error}</p>}
             <label className="mt-5 flex items-start gap-3 text-sm text-vivugo-neutral-700">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(e) => setConfirmed(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-vivugo-teal-700"
-              />
-              Tôi xác nhận đây là tài khoản đúng và hiểu hệ quả của thao tác này.
+              <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#7C3AED]" />
+              Tôi đã kiểm tra đúng tài khoản và hiểu hệ quả.
             </label>
-
             <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                className="btn-secondary"
-                disabled={submitting}
-                onClick={() => {
-                  setPendingAction(null);
-                  setError('');
-                }}
-              >
-                Huỷ
-              </button>
-              <button
-                type="button"
-                disabled={!confirmed || submitting}
-                onClick={() => void applyAction()}
-                className={
-                  pendingAction.type === 'revoke' ||
-                  (pendingAction.type === 'status' && pendingAction.status === 'SUSPENDED')
-                    ? 'btn-danger'
-                    : 'btn-primary'
-                }
-              >
+              <button type="button" className="btn-secondary" disabled={submitting} onClick={() => { setPending(null); setError(''); }}>Huỷ</button>
+              <button type="button" disabled={!confirmed || submitting} onClick={() => void apply()} className={pending.type === 'revoke' || (pending.type === 'status' && pending.status === 'SUSPENDED') ? 'btn-danger' : 'btn-violet'}>
                 {submitting ? 'Đang xử lý…' : 'Xác nhận'}
               </button>
             </div>

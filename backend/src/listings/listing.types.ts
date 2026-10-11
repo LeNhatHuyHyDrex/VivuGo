@@ -1,4 +1,4 @@
-export type ListingStatus = 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'ACTIVE' | 'SUSPENDED';
+export type ListingStatus = 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'ACTIVE' | 'SUSPENDED' | 'REJECTED';
 export type InventoryStatus = 'OPEN' | 'CLOSED' | 'STOP_SELL';
 export type PolicyType = 'CANCELLATION' | 'CHECK_IN_CHECK_OUT' | 'CHILDREN' | 'PETS' | 'PAYMENT' | 'HOUSE_RULES' | 'OTHER';
 
@@ -15,6 +15,15 @@ export interface ListingProfile {
   status: ListingStatus;
   readinessPassedAt?: string;
   updatedAt: string;
+  slug?: string;
+  type?: string;
+  lat?: number;
+  lng?: number;
+  checkInTime?: string;
+  checkOutTime?: string;
+  bookability?: string;
+  /** Partner index only: first cover/ordered photo. */
+  coverUrl?: string;
 }
 
 export interface RoomType {
@@ -26,6 +35,8 @@ export interface RoomType {
   maxAdults: number;
   maxChildren: number;
   totalUnits: number;
+  /** Nightly price shown before a date-specific rate exists (VND). */
+  basePriceMinor?: number;
   archived: boolean;
 }
 

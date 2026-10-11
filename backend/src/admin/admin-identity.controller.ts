@@ -50,37 +50,37 @@ export class AdminIdentityController {
 
   @Get('users')
   @RequirePermissions('user.read.global')
-  listUsers(@Query() query: UserQueryDto) {
-    return { data: this.identity.listUsers(query.q) };
+  async listUsers(@Query() query: UserQueryDto) {
+    return { data: await this.identity.listUsers(query.q) };
   }
 
   @Post('users/:id/roles')
   @RequirePermissions('role.manage.global')
-  grantRole(
+  async grantRole(
     @Param('id') id: string,
     @Body() dto: GrantRoleDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return { data: this.identity.grantRole(user.roles, id, dto.role, user.id) };
+    return { data: await this.identity.grantRole(user.roles, id, dto.role, user.id) };
   }
 
   @Post('users/:id/roles/revoke')
   @RequirePermissions('role.manage.global')
-  revokeRole(
+  async revokeRole(
     @Param('id') id: string,
     @Body() dto: RevokeRoleDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return { data: this.identity.revokeRole(user.roles, id, dto.role) };
+    return { data: await this.identity.revokeRole(user.roles, id, dto.role) };
   }
 
   @Post('users/:id/status')
   @RequirePermissions('user.manage.global')
-  setStatus(
+  async setStatus(
     @Param('id') id: string,
     @Body() dto: SetStatusDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return { data: this.identity.setUserStatus(user.roles, id, dto.status) };
+    return { data: await this.identity.setUserStatus(user.roles, id, dto.status) };
   }
 }

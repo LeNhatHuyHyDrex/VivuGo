@@ -53,8 +53,8 @@ export interface Destination {
   };
   travelTimeFromHanoi: string;
   coordinates: {
-    lat: number;
-    lng: number;
+    lat: number | null;
+    lng: number | null;
   };
   locationRaw: string;
   mapScreenshot: string;
@@ -64,6 +64,26 @@ export interface Destination {
     value: string;
   }[];
   provinceId?: number;
+  /** Canonical catalog authority metadata, present for `/catalog/:slug` records. */
+  catalog?: {
+    slug: string;
+    type: "PLACE" | "RESTAURANT" | "ACCOMMODATION";
+    bookability: "DISCOVERY_ONLY" | "VIVUGO_BOOKABLE" | "UNAVAILABLE";
+    cta: {
+      canViewDetails: boolean;
+      canBook: boolean;
+      primaryAction: "VIEW_DETAILS" | "BOOK" | "UNAVAILABLE";
+      reason?: "DISCOVERY_ONLY" | "STALE" | "INVENTORY_UNAVAILABLE";
+    };
+    provenance: {
+      sourceKind: string;
+      provider?: string;
+      ownership: "EXTERNAL_DISCOVERY" | "VIVUGO_OWNED";
+      attributionRequired: boolean;
+      freshness: "FRESH" | "STALE" | "UNKNOWN";
+    };
+    verificationStatus: "UNVERIFIED" | "PENDING" | "VERIFIED";
+  };
 }
 
 export interface BackendAttraction {
@@ -82,6 +102,43 @@ export interface BackendAttraction {
   previewVideo: string | null;
   provinceId: number;
   gallery?: string[];
+}
+
+export interface CatalogItemResponse {
+  id: string;
+  slug: string;
+  name: string;
+  type: "PLACE" | "RESTAURANT" | "ACCOMMODATION";
+  accommodationType?: string;
+  description: string;
+  location: {
+    lat: number | null;
+    lng: number | null;
+    addressLine: string;
+    city: string;
+  };
+  media: Array<{ url: string; width?: number; height?: number; alt?: string }>;
+  rating: { avg: number; count: number; provenance: string };
+  amenities: string[];
+  provenance: {
+    source: {
+      kind: string;
+      provider?: string;
+      freshness: "FRESH" | "STALE" | "UNKNOWN";
+    };
+    ownership: "EXTERNAL_DISCOVERY" | "VIVUGO_OWNED";
+    attributionRequired: boolean;
+  };
+  trust: { verificationStatus: "UNVERIFIED" | "PENDING" | "VERIFIED" };
+  bookability: "DISCOVERY_ONLY" | "VIVUGO_BOOKABLE" | "UNAVAILABLE";
+  cta: {
+    canViewDetails: boolean;
+    canBook: boolean;
+    primaryAction: "VIEW_DETAILS" | "BOOK" | "UNAVAILABLE";
+    reason?: "DISCOVERY_ONLY" | "STALE" | "INVENTORY_UNAVAILABLE";
+  };
+  pricing?: { currency: string; priceFrom: number };
+  policies: Array<{ key: string; label: string; value: string }>;
 }
 
 export interface NearbyService {
@@ -131,6 +188,84 @@ export const getAllNearbyServices = async (
 ): Promise<BackendResponse<NearbyService[]>> => {
   const response = await instance.get(`/nearby-services/${targetType}/${targetId}`);
   return response.data;
+};
+
+function catalogCategory(item: CatalogItemResponse): string {
+  if (item.type === "ACCOMMODATION") return item.accommodationType ?? "Lưu trú";
+  if (item.type === "RESTAURANT") return "Nhà hàng";
+  return "Điểm tham quan";
+}
+
+function catalogLocation(item: CatalogItemResponse): string {
+  return [item.location.addressLine, item.location.city].filter(Boolean).join(", ");
+}
+
+function catalogPrice(item: CatalogItemResponse): string {
+  if (!item.pricing || !Number.isFinite(item.pricing.priceFrom) || item.pricing.priceFrom <= 0) {
+    return "Chưa cập nhật";
+  }
+  return `${new Intl.NumberFormat("vi-VN").format(item.pricing.priceFrom)} ${item.pricing.currency}`;
+}
+
+export function mapCatalogItemToDestination(item: CatalogItemResponse): Destination {
+  const media = item.media.filter((entry) => Boolean(entry.url));
+  const ratingIsKnown = Number.isFinite(item.rating.avg) && item.rating.count > 0;
+  const location = catalogLocation(item) || "Địa điểm đang cập nhật";
+  const description = item.description.trim() || "Thông tin chi tiết đang được cập nhật.";
+  const heroImage = media[0]?.url ?? "";
+
+  return {
+    id: item.id,
+    name: item.name,
+    location,
+    heroImage: heroImage || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'%3E%3Crect width='1600' height='900' fill='%230f172a'/%3E%3Cpath d='M0 700 420 430 760 650 1050 340 1600 730V900H0Z' fill='%231e293b'/%3E%3Ccircle cx='1280' cy='220' r='90' fill='%2333d7d1' fill-opacity='.35'/%3E%3Ctext x='800' y='480' fill='white' fill-opacity='.78' font-family='Arial,sans-serif' font-size='42' text-anchor='middle'%3EẢnh đang được cập nhật%3C/text%3E%3C/svg%3E",
+    rating: ratingIsKnown ? item.rating.avg.toFixed(1) : "Chưa có",
+    reviews: ratingIsKnown ? item.rating.count.toLocaleString("vi-VN") : "Chưa có",
+    distance: "Chưa xác định",
+    price: catalogPrice(item),
+    time: "Chưa cập nhật",
+    category: catalogCategory(item),
+    description,
+    gallery: media.map((entry) => entry.url),
+    services: [],
+    reviewsData: {
+      average: ratingIsKnown ? item.rating.avg : 0,
+      total: ratingIsKnown ? item.rating.count : 0,
+      breakdown: [],
+      list: [],
+    },
+    travelTips: DEFAULT_TRAVEL_TIPS,
+    weatherCurrent: { temp: 0, description: "Thời tiết đang cập nhật", icon: "Cloud" },
+    travelTimeFromHanoi: "Chưa cập nhật",
+    coordinates: { lat: item.location.lat, lng: item.location.lng },
+    locationRaw: location,
+    mapScreenshot: "",
+    quickInfo: [
+      { id: 1, label: "Nguồn dữ liệu", value: item.provenance.source.provider ?? item.provenance.source.kind },
+      { id: 2, label: "Độ mới", value: item.provenance.source.freshness },
+      { id: 3, label: "Trạng thái", value: item.cta.canBook ? "Có thể đặt trên VivuGo" : item.bookability === "UNAVAILABLE" ? "Chưa khả dụng" : "Chỉ khám phá" },
+    ],
+    catalog: {
+      slug: item.slug,
+      type: item.type,
+      bookability: item.bookability,
+      cta: item.cta,
+      provenance: {
+        sourceKind: item.provenance.source.kind,
+        provider: item.provenance.source.provider,
+        ownership: item.provenance.ownership,
+        attributionRequired: item.provenance.attributionRequired,
+        freshness: item.provenance.source.freshness,
+      },
+      verificationStatus: item.trust.verificationStatus,
+    },
+  };
+}
+
+export const getCatalogItemDetail = async (
+  slug: string,
+): Promise<AxiosResponse<BackendResponse<CatalogItemResponse>>> => {
+  return instance.get<BackendResponse<CatalogItemResponse>>(`/catalog/items/${encodeURIComponent(slug)}`);
 };
 
 /**

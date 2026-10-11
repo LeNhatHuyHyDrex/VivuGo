@@ -301,8 +301,9 @@
 .popover {
   position: absolute;
   top: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: auto;
+  right: 0;
+  transform: none;
   z-index: 60;
   width: 320px;
   max-width: calc(100vw - 32px);
@@ -430,6 +431,12 @@
 }
 
 // ── Price badge & book button on result cards ──────────────────
+.ratingMeta {
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
 .priceBadge {
   margin-top: 0.45rem;
   font-size: 1rem;
@@ -463,6 +470,16 @@
     background: rgba(100, 116, 139, 0.12);
     color: #475569;
   }
+}
+
+.freshnessBadge {
+  display: inline-flex;
+  margin: 0.35rem 0 0 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: #475569;
+  background: rgba(100, 116, 139, 0.12);
 }
 
 .cardActions {
@@ -513,6 +530,8 @@
   }
 
   .popover {
-    left: 50%;
+    left: auto;
+    right: 0;
+    transform: none;
   }
 }

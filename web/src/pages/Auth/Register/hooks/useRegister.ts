@@ -4,10 +4,12 @@ import { toast } from "react-toastify";
 import {
   postSignUp,
   postLoginGoogle,
+  postLoginGooglePopup,
   type AuthResponseData,
 } from "../../../../services/userService";
 import { useDispatch } from "react-redux";
 import { loginSuccess } from "../../../../redux/slices/userSlice";
+import { firebaseAuthMessage } from "../../../../utils/firebaseAuthErrors";
 
 // --- Constants ---
 const VALID_EMAIL_REGEX = /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/;
@@ -42,7 +44,7 @@ export const useRegister = ({ onToggle }: UseRegisterProps) => {
       if (provider !== "google") throw new Error("Facebook sign-in is not configured");
       const response = await postLoginGoogle(token);
 
-      if (response.data?.status === 200 && response.data.data) {
+      if ((response.data?.status === 200 || response.data?.status === 201) && response.data.data) {
         saveAuthData(response.data.data);
         toast.success(`Đăng ký qua ${provider === "google" ? "Google" : "Facebook"} thành công!`);
         navigate("/");
@@ -50,8 +52,7 @@ export const useRegister = ({ onToggle }: UseRegisterProps) => {
         toast.error(response.data?.message || `Đăng ký qua ${provider} thất bại!`);
       }
     } catch (error) {
-      console.error(`${provider} Auth Error:`, error);
-      toast.error(`Lỗi xác thực ${provider}!`);
+      toast.error(firebaseAuthMessage(error, `Lỗi xác thực ${provider}!`, "social"));
     } finally {
       setIsLoading(false);
     }
@@ -93,20 +94,42 @@ export const useRegister = ({ onToggle }: UseRegisterProps) => {
     setIsLoading(true);
     try {
       const res = await postSignUp(
-        formData.name.trim(), 
-        formData.email.trim(), 
+        formData.name.trim(),
+        formData.email.trim(),
         formData.pass
       );
-      
-      if (res.data?.status === 200) {
-        toast.success(res.data.message || "Đăng ký thành công!");
-        setTimeout(onToggle, 1500);
+
+      if ((res.data?.status === 200 || res.data?.status === 201) && res.data.data) {
+        saveAuthData(res.data.data);
+        toast.success(res.data.message || "Đăng ký thành công! Chào mừng bạn đến với VivuGo.");
+        navigate("/");
       } else {
         toast.error(res.data?.message || "Đăng ký thất bại.");
       }
     } catch (error) {
-      console.error("Register Error:", error);
-      toast.error("Không thể đăng ký. Vui lòng thử lại sau.");
+      toast.error(firebaseAuthMessage(error, "Không thể đăng ký. Vui lòng thử lại sau."));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * Đăng ký bằng Google qua popup chính chủ của Firebase — không cần
+   * Client ID của bên thứ ba, không còn lỗi origin_mismatch.
+   */
+  const handleGoogleLogin = async () => {
+    try {
+      setIsLoading(true);
+      const res = await postLoginGooglePopup();
+      if ((res.data?.status === 200 || res.data?.status === 201) && res.data.data) {
+        saveAuthData(res.data.data);
+        toast.success("Đăng ký bằng Google thành công! Chào mừng bạn đến với VivuGo.");
+        navigate("/");
+      } else {
+        toast.error(res.data?.message || "Đăng ký Google thất bại.");
+      }
+    } catch (error) {
+      toast.error(firebaseAuthMessage(error, "Lỗi xác thực Google!", "social"));
     } finally {
       setIsLoading(false);
     }
@@ -123,6 +146,7 @@ export const useRegister = ({ onToggle }: UseRegisterProps) => {
     isLoading,
     handleChange,
     handleRegister,
+    handleGoogleLogin,
     handleSocialSuccess,
   };
 };

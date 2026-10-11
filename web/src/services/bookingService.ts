@@ -62,7 +62,7 @@ function randomIdempotencyKey(): string {
 
 export async function fetchRoomTypes(accommodationId: string): Promise<RoomType[]> {
   const response = await instance.get<{ data: RoomType[] }>(
-    `/booking/accommodations/${accommodationId}/room-types`
+    `/accommodations/${accommodationId}/room-types`
   );
   return response.data?.data ?? [];
 }
@@ -74,7 +74,7 @@ export async function checkAvailability(
   rooms = 1
 ): Promise<AvailabilityResult> {
   const response = await instance.get<{ data: AvailabilityResult }>(
-    `/booking/accommodations/${roomTypeId}/availability`,
+    `/accommodations/${roomTypeId}/availability`,
     { params: { check_in: checkIn, check_out: checkOut, rooms: String(rooms) } }
   );
   return response.data?.data ?? { available: false };
@@ -95,4 +95,47 @@ export async function getBooking(id: string): Promise<BookingRecord> {
 export async function markBookingPaid(id: string): Promise<BookingRecord> {
   const response = await instance.post<{ data: BookingRecord }>(`/bookings/${id}/pay`);
   return response.data?.data;
+}
+
+/** Shape returned by GET /v1/bookings (list of the signed-in user's bookings). */
+export interface MyBooking {
+  id: string;
+  bookingCode: string;
+  status: string;
+  accommodationId: string;
+  checkInDate: string;
+  checkOutDate: string;
+  roomsCount: number;
+  totalMinor: number;
+}
+
+export async function listMyBookings(): Promise<MyBooking[]> {
+  const response = await instance.get<{ data: MyBooking[] }>("/bookings");
+  return Array.isArray(response.data?.data) ? response.data.data : [];
+}
+
+const LIVE_STATUSES = new Set(["PENDING_PAYMENT", "PAID", "CONFIRMED", "COMPLETED", "CANCEL_REQUESTED"]);
+
+export const BOOKING_STATUS_LABEL: Record<string, string> = {
+  PENDING_PAYMENT: "Chờ thanh toán",
+  PAID: "Đã thanh toán",
+  CONFIRMED: "Đã xác nhận",
+  COMPLETED: "Đã hoàn tất",
+  CANCEL_REQUESTED: "Đang yêu cầu hủy",
+};
+
+/** The live booking that covers this lodging stay (same property, same check-in), if any. */
+export function bookingForLodging(
+  bookings: MyBooking[],
+  lodging: { entityId?: string | number; checkInDate: string } | null,
+): MyBooking | null {
+  if (!lodging?.entityId) return null;
+  return (
+    bookings.find(
+      (b) =>
+        LIVE_STATUSES.has(b.status) &&
+        String(b.accommodationId) === String(lodging.entityId) &&
+        b.checkInDate === lodging.checkInDate,
+    ) ?? null
+  );
 }

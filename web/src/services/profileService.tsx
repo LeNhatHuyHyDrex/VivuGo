@@ -82,6 +82,13 @@ export interface FavoriteItem {
   createdAt: string;
 }
 
+/** Saved-place reference backed by `GET/POST/DELETE /v1/me/favorites`. */
+export interface PlaceFavoriteRef {
+  entityType: string;
+  entityId: string;
+  createdAt?: string;
+}
+
 export interface FavoriteResponse {
   content: FavoriteItem[];
   page: {
@@ -191,27 +198,27 @@ export const removeSavedTrip = async (
   throw new Error("Xóa địa điểm yêu thích chưa được backend hỗ trợ.");
 };
 
-export const getFavorites = async (
-  _page = 0,
-  _size = 10,
-): Promise<AxiosResponse<BackendResponse<FavoriteResponse>>> => {
-  throw new Error("Danh sách yêu thích chưa được backend hỗ trợ.");
+export const getFavorites = async (): Promise<
+  AxiosResponse<BackendResponse<PlaceFavoriteRef[]>>
+> => {
+  return instance.get<BackendResponse<PlaceFavoriteRef[]>>("/me/favorites");
 };
 
-export const addFavorite = async (_data: {
-  locationId: number | string;
-  locationType: string;
-  locationName: string;
-  imageUrl: string | null;
-  rating: number;
-  address: string;
-}): Promise<AxiosResponse<BackendResponse<FavoriteItem>>> => {
-  throw new Error("Lưu địa điểm yêu thích chưa được backend hỗ trợ.");
+export const addFavorite = async (data: {
+  entityType: string;
+  entityId: string;
+}): Promise<AxiosResponse<BackendResponse<PlaceFavoriteRef>>> => {
+  return instance.post<BackendResponse<PlaceFavoriteRef>>("/me/favorites", {
+    entity_type: data.entityType,
+    entity_id: data.entityId,
+  });
 };
 
 export const removeFavorite = async (
-  _locationId: number | string,
-  _locationType: string,
-): Promise<AxiosResponse<BackendResponse<void>>> => {
-  throw new Error("Xóa địa điểm yêu thích chưa được backend hỗ trợ.");
+  entityType: string,
+  entityId: string,
+): Promise<AxiosResponse<BackendResponse<{ deleted: boolean }>>> => {
+  return instance.delete<BackendResponse<{ deleted: boolean }>>(
+    `/me/favorites/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}`,
+  );
 };

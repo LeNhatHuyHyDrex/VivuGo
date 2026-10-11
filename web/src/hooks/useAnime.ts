@@ -1,5 +1,26 @@
 import { useEffect, useRef, useCallback } from 'react';
-import * as anime from 'animejs';
+import { animate, set, type JSAnimation } from 'animejs';
+
+function createAnimeAnimation(options: AnimeOptions): JSAnimation {
+  const {
+    targets,
+    easing,
+    direction,
+    begin,
+    complete,
+    autocomplete: _autocomplete,
+    ...parameters
+  } = options;
+
+  return animate(targets, {
+    ...parameters,
+    ...(easing ? { ease: easing } : {}),
+    ...(direction === 'alternate' ? { alternate: true } : {}),
+    ...(direction === 'reverse' ? { reversed: true } : {}),
+    ...(begin ? { onBegin: begin } : {}),
+    ...(complete ? { onComplete: complete } : {}),
+  } as Parameters<typeof animate>[1]);
+}
 
 interface AnimeOptions {
   targets: any;
@@ -24,12 +45,12 @@ interface UseAnimeReturn {
   pause: () => void;
   reverse: () => void;
   restart: () => void;
-  animation: React.MutableRefObject<anime.AnimeInstance | null>;
+  animation: React.MutableRefObject<JSAnimation | null>;
 }
 
 export function useAnime(options: AnimeOptions): UseAnimeReturn {
   const ref = useRef<HTMLElement>(null);
-  const animation = useRef<anime.AnimeInstance | null>(null);
+  const animation = useRef<JSAnimation | null>(null);
 
   const play = useCallback(() => {
     if (animation.current) {
@@ -59,9 +80,9 @@ export function useAnime(options: AnimeOptions): UseAnimeReturn {
   useEffect(() => {
     if (!ref.current) return;
 
-    animation.current = anime({
-      targets: ref.current,
+    animation.current = createAnimeAnimation({
       ...options,
+      targets: ref.current,
     });
 
     return () => {
@@ -77,31 +98,29 @@ export function useAnime(options: AnimeOptions): UseAnimeReturn {
 // Hiệu ứng hover cho card
 export function useHoverAnime() {
   const ref = useRef<HTMLElement>(null);
-  const animation = useRef<anime.AnimeInstance | null>(null);
+  const animation = useRef<JSAnimation | null>(null);
 
   const startHover = useCallback(() => {
     if (!ref.current) return;
 
-    animation.current = anime({
-      targets: ref.current,
+    animation.current = animate(ref.current, {
       scale: 1.05,
       translateY: -5,
       boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
       duration: 300,
-      easing: 'easeOutQuad',
+      ease: 'easeOutQuad',
     });
   }, []);
 
   const endHover = useCallback(() => {
     if (!ref.current) return;
 
-    animation.current = anime({
-      targets: ref.current,
+    animation.current = animate(ref.current, {
       scale: 1,
       translateY: 0,
       boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
       duration: 300,
-      easing: 'easeOutQuad',
+      ease: 'easeOutQuad',
     });
   }, []);
 
@@ -111,20 +130,19 @@ export function useHoverAnime() {
 // Hiệu ứng fade-in khi scroll vào view
 export function useScrollFadeIn(delay: number = 0) {
   const ref = useRef<HTMLElement>(null);
-  const animation = useRef<anime.AnimeInstance | null>(null);
+  const animation = useRef<JSAnimation | null>(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting && ref.current) {
-            animation.current = anime({
-              targets: ref.current,
+            animation.current = animate(ref.current, {
               opacity: [0, 1],
               translateY: [20, 0],
               duration: 600,
               delay,
-              easing: 'easeOutCubic',
+              ease: 'easeOutCubic',
             });
             observer.unobserve(entry.target);
           }
@@ -153,17 +171,16 @@ export function useScrollFadeIn(delay: number = 0) {
 // Hiệu ứng loading spinner
 export function useLoadingSpinner() {
   const ref = useRef<HTMLElement>(null);
-  const animation = useRef<anime.AnimeInstance | null>(null);
+  const animation = useRef<JSAnimation | null>(null);
 
   useEffect(() => {
     if (!ref.current) return;
 
-    animation.current = anime({
-      targets: ref.current,
+    animation.current = animate(ref.current, {
       rotate: [0, 360],
       duration: 1000,
       loop: true,
-      easing: 'linear',
+      ease: 'linear',
     });
 
     return () => {
@@ -179,18 +196,17 @@ export function useLoadingSpinner() {
 // Hiệu ứng pulse cho button
 export function usePulseEffect() {
   const ref = useRef<HTMLElement>(null);
-  const animation = useRef<anime.AnimeInstance | null>(null);
+  const animation = useRef<JSAnimation | null>(null);
 
   const startPulse = useCallback(() => {
     if (!ref.current) return;
 
-    animation.current = anime({
-      targets: ref.current,
+    animation.current = animate(ref.current, {
       scale: [1, 1.05, 1],
       opacity: [1, 0.9, 1],
       duration: 1000,
       loop: true,
-      easing: 'easeInOutSine',
+      ease: 'easeInOutSine',
     });
   }, []);
 
@@ -198,7 +214,7 @@ export function usePulseEffect() {
     if (animation.current) {
       animation.current.pause();
       if (ref.current) {
-        anime.set(ref.current, { scale: 1, opacity: 1 });
+        set(ref.current, { scale: 1, opacity: 1 });
       }
     }
   }, []);

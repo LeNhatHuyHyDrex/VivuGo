@@ -25,7 +25,9 @@ const Sidebar: React.FC<{ data: Destination }> = ({ data }) => {
               height="160"
               style={{ border: 0 }}
               loading="lazy"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(data.name + ' ' + (data.provinceName || ""))}&t=&z=13&ie=UTF8&iwloc=&output=embed`}
+              src={data.locationRaw
+                ? `https://maps.google.com/maps?q=${encodeURIComponent(data.locationRaw)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
+                : undefined}
             ></iframe>
           </div>
           <div className={styles.widgetContent}>
@@ -33,7 +35,7 @@ const Sidebar: React.FC<{ data: Destination }> = ({ data }) => {
             <ul className={styles.widgetList}>
               <li>
                 <Cloud weight="fill" color="#33d7d1" />
-                <span>{data.weatherCurrent.temp}°C, {data.weatherCurrent.description}</span>
+                <span>{data.weatherCurrent.temp > 0 ? `${data.weatherCurrent.temp}°C, ` : ""}{data.weatherCurrent.description}</span>
               </li>
               <li>
                 <Car weight="fill" color="#33d7d1" />
@@ -41,7 +43,9 @@ const Sidebar: React.FC<{ data: Destination }> = ({ data }) => {
               </li>
               <li>
                 <Compass weight="fill" color="#33d7d1" />
-                <span>Tọa độ: {data.locationRaw || "Đang cập nhật"}</span>
+                <span>{data.coordinates.lat !== null && data.coordinates.lng !== null
+                  ? `Tọa độ: ${data.coordinates.lat}, ${data.coordinates.lng}`
+                  : "Tọa độ đang cập nhật"}</span>
               </li>
             </ul>
           </div>

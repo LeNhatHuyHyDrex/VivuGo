@@ -3,6 +3,8 @@ import type { AxiosResponse } from "axios";
 import type { BackendResponse } from "../types/backend";
 import axios from "axios";
 import type { PageInfo } from "./adminService";
+import { dateOfDay, tripToState, totalTripCost } from "../pages/ItineraryDetail/itineraryModel";
+import type { buildTripPayload } from "../pages/ItineraryDetail/itineraryModel";
 
 export interface CostBreakdown {
   accommodation: number;
@@ -233,63 +235,148 @@ export const getSampleItineraryById = async (
   return await getItineraryById(id) as unknown as AxiosResponse<BackendResponse<ItineraryType>>;
 };
 
-export const getItineraryById = async (
-  id: string | number
-): Promise<AxiosResponse<BackendResponse<GeneratedItinerary>>> => {
-  const res = await instance.get<BackendResponse<GeneratedItinerary>>(`/trips/${id}`);
-  const trip = res.data.data as any;
-  if (!trip) throw new Error("Trip not found");
-  const days = new Map<string, GeneratedDay>();
-  for (const item of trip.items || []) {
-    const date = item.date || trip.createdAt.slice(0, 10);
-    const day = days.get(date) || { dayNumber: days.size + 1, date, theme: "Hành trình", activities: [] };
-    day.activities.push({
-      order: day.activities.length + 1,
-      startTime: item.startTime || "09:00",
-      endTime: "11:00",
-      durationMinutes: 120,
-      type: String(item.kind || "PLACE").toLowerCase(),
-      entityId: Number(item.entityId) || 0,
-      name: item.title,
-      description: item.note || null,
-      address: "",
-      location: "",
-      latitude: null,
-      longitude: null,
-      rating: null,
-      estimatedCost: 0,
-      imageUrl: null,
-      gallery: [],
-      tips: [],
-    });
-    days.set(date, day);
-  }
-  return { ...res, data: { ...res.data, data: {
-    id,
-    itineraryId: String(id),
-    userId: Number(trip.ownerId) || 0,
-    title: trip.title,
-    provinceName: trip.destination,
+export const mapTripToGeneratedItinerary = (trip: any): GeneratedItinerary => {
+  const state = tripToState(trip);
+  const { meta, lodging } = state;
+  const itineraryDays: GeneratedDay[] = Array.from({ length: meta.dayCount }, (_, index) => {
+    const dayNumber = index + 1;
+    return {
+      dayNumber,
+      date: dateOfDay(meta.startDate, dayNumber),
+      theme: meta.dayThemes[dayNumber] || "Hành trình",
+      activities: state.points
+        .filter((p) => p.day === dayNumber)
+        .map((p, order) => ({
+          order: order + 1,
+          startTime: p.time,
+          endTime: p.endTime || p.time,
+          durationMinutes: p.durationMinutes || 60,
+          type: p.type === "hotel" ? "hotel" : p.type === "restaurant" ? "restaurant" : "attraction",
+          entityId: Number(p.entityId) || 0,
+          name: p.name,
+          description: p.note || null,
+          address: p.address || "",
+          location: p.address || "",
+          latitude: p.lat || null,
+          longitude: p.lng || null,
+          rating: p.rating ?? null,
+          estimatedCost: p.estimatedCost || 0,
+          imageUrl: p.imageUrl || null,
+          gallery: [],
+          tips: [],
+        })),
+    };
+  });
+  const total = totalTripCost(state);
+  return {
+    id: trip.id,
+    itineraryId: String(trip.id),
+    userId: 0,
+    title: meta.title,
+    provinceName: meta.destination,
     provinceId: 0,
-    days: days.size,
-    budget: "0",
+    days: meta.dayCount,
+    // Planned budget when the user set one, otherwise the estimate itself.
+    budget: String(meta.budget || total),
     interests: [],
-    totalEstimatedCost: 0,
+    totalEstimatedCost: total,
     totalDistance: 0,
     averageRating: null,
     reasonRecommended: "",
-    startDate: trip.createdAt,
-    itineraryDays: [...days.values()],
-    hotels: [],
+    startDate: meta.startDate,
+    itineraryDays,
+    hotels: lodging
+      ? [
+          {
+            hotelId: 0,
+            name: lodging.name,
+            address: lodging.address,
+            latitude: lodging.lat ?? 0,
+            longitude: lodging.lng ?? 0,
+            checkInDay: 1,
+            checkOutDay: lodging.nights + 1,
+            nights: lodging.nights,
+            pricePerNight: lodging.pricePerNight,
+            totalPrice: lodging.total,
+            rating: lodging.rating ?? 0,
+            imageUrl: lodging.imageUrl ?? "",
+          },
+        ]
+      : [],
     costBreakdown: null,
-    status: trip.status === "DRAFT" ? "DRAFT" : "PUBLISHED",
-  } } };
+    status: meta.status,
+    ...(trip.status ? { tripStatus: trip.status } : {}),
+  } as GeneratedItinerary;
+};
+
+/** Raw saved trip (GET /v1/trips/:id) — the editor maps it itself with tripToState. */
+export const getTripById = async (id: string | number): Promise<SavedTrip> => {
+  const res = await instance.get<BackendResponse<SavedTrip>>(`/trips/${id}`);
+  const trip = (res.data as any)?.data ?? res.data;
+  if (!trip || typeof trip !== "object" || !("id" in trip)) throw new Error("Không tìm thấy lịch trình.");
+  return trip as SavedTrip;
+};
+
+export const getItineraryById = async (
+  id: string | number
+): Promise<AxiosResponse<BackendResponse<GeneratedItinerary>>> => {
+  const res = await instance.get<BackendResponse<any>>(`/trips/${id}`);
+  const trip = (res.data as any)?.data ?? res.data;
+  if (!trip) throw new Error("Trip not found");
+  return {
+    ...res,
+    data: {
+      status: 200,
+      message: res.data?.message || "Lấy thông tin chuyến đi thành công",
+      data: mapTripToGeneratedItinerary(trip),
+    },
+  };
 };
 
 export const saveTravelPlan = async (planData: Partial<ItineraryType>): Promise<
   AxiosResponse<BackendResponse<ItineraryType>>
 > => {
   return await instance.post<BackendResponse<ItineraryType>>("/travel-plans", planData);
+};
+
+export type TripItemKind = 'PLACE' | 'RESTAURANT' | 'ACCOMMODATION' | 'ACTIVITY' | 'TRANSPORT' | 'NOTE';
+
+/** Body of POST /v1/trips and PATCH /v1/trips/:id/customize (built by buildTripPayload). */
+export type TripPayload = ReturnType<typeof buildTripPayload>;
+
+/** Persisted trip as returned by the backend `GET /v1/trips` (source of truth). */
+export interface SavedTrip {
+  id: string;
+  ownerId: string;
+  title: string;
+  destination: string;
+  status: string;
+  visibility: string;
+  moderation: string;
+  startDate?: string;
+  endDate?: string;
+  travelers?: number;
+  budgetMinor?: number;
+  items: any[];
+  days?: Array<{ date: string; title?: string }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Persist the editor state as a real trip (POST /v1/trips). */
+export const createTrip = async (
+  payload: TripPayload,
+): Promise<AxiosResponse<BackendResponse<SavedTrip>>> => {
+  return await instance.post<BackendResponse<SavedTrip>>("/trips", payload);
+};
+
+/** Mark a freshly saved trip as planned (DRAFT -> PLANNED). Best effort. */
+export const markTripPlanned = async (id: string): Promise<void> => {
+  try {
+    await instance.patch(`/trips/${id}/status`, { status: "PLANNED" });
+  } catch {
+    // The trip itself is saved; the status flip must never fail the save.
+  }
 };
 
 export const updateTravelPlan = async (id: string | number, points: ItineraryActivity[]): Promise<
@@ -299,9 +386,15 @@ export const updateTravelPlan = async (id: string | number, points: ItineraryAct
 };
 
 export const getTravelMetrics = async (p1: {lat: number, lng: number}, p2: {lat: number, lng: number}) => {
-  // Safety check for valid coordinates
-  if (!p1.lat || !p1.lng || !p2.lat || !p2.lng) {
-    return { distance: "0.0", duration: 0 };
+  // Tọa độ thiếu hoặc Null Island (0,0) không bao giờ là vị trí thật ở VN —
+  // ném lỗi để caller hiện "Chưa tính được" thay vì "0.0 km" giả.
+  for (const value of [p1.lat, p1.lng, p2.lat, p2.lng]) {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new Error("Missing coordinates for route metrics");
+    }
+  }
+  if (p1.lat === 0 && p1.lng === 0 && p2.lat === 0 && p2.lng === 0) {
+    throw new Error("Null Island coordinates are not a real location");
   }
 
   try {
@@ -350,14 +443,38 @@ export const getAISuggestedRoute = async (planData: AIPlanRequest): Promise<
 };
 
 /**
- * [PRIVATE] Lấy danh sách lộ trình cá nhân của người dùng theo userId
+ * Lấy danh sách lộ trình cá nhân của người dùng (GET /v1/trips)
  */
-export const getUserItineraries = async (userId: number | string): Promise<
-  AxiosResponse<BackendResponse<GeneratedItinerary[]>>
-> => {
-  return await instance.get<BackendResponse<GeneratedItinerary[]>>(`/itineraries/my-itineraries`, {
-    params: { userId }
-  });
+export const getUserItineraries = async (
+  _userId?: number | string
+): Promise<AxiosResponse<BackendResponse<GeneratedItinerary[]>>> => {
+  const res = await instance.get<BackendResponse<any[]>>("/trips");
+  const rawList = Array.isArray(res.data?.data)
+    ? res.data.data
+    : Array.isArray(res.data)
+    ? (res.data as any)
+    : [];
+  const mapped = rawList.map(mapTripToGeneratedItinerary);
+  return {
+    ...res,
+    data: {
+      status: 200,
+      message: res.data?.message || "Lấy danh sách chuyến đi thành công",
+      data: mapped,
+    },
+  };
+};
+
+/** Raw saved trips of the signed-in user (GET /v1/trips), archived ones excluded. */
+export const getUserTrips = async (): Promise<SavedTrip[]> => {
+  const res = await instance.get<BackendResponse<SavedTrip[]>>("/trips");
+  const list = Array.isArray((res.data as any)?.data) ? (res.data as any).data : Array.isArray(res.data) ? (res.data as any) : [];
+  return (list as SavedTrip[]).filter((trip) => trip.status !== "ARCHIVED");
+};
+
+/** "Delete" a trip: the backend keeps history, so it is archived and hidden from lists. */
+export const archiveTrip = async (id: string): Promise<void> => {
+  await instance.patch(`/trips/${id}/status`, { status: "ARCHIVED" });
 };
 
 export const getTravelPlans = async (): Promise<
@@ -407,17 +524,26 @@ export const generateItinerary = async (
   return response;
 };
 
+/** Share a saved trip to the community feed (goes through moderation). */
 export const publishItinerary = async (
-  id: string | number
+  id: string | number,
+  visibility: 'PUBLIC' | 'UNLISTED' = 'PUBLIC',
 ): Promise<AxiosResponse<BackendResponse<unknown>>> => {
-  return await instance.put<BackendResponse<unknown>>(`/itineraries/${id}/publish`);
+  return await instance.post<BackendResponse<unknown>>(`/trips/${id}/publish`, { visibility });
+};
+
+export const customizeTrip = async (
+  id: string | number,
+  data: Partial<TripPayload>,
+): Promise<AxiosResponse<BackendResponse<SavedTrip>>> => {
+  return await instance.patch<BackendResponse<SavedTrip>>(`/trips/${id}/customize`, data);
 };
 
 export const updateItinerary = async (
   id: string | number,
-  data: UpdateItineraryRequest
+  data: UpdateItineraryRequest | any
 ): Promise<AxiosResponse<BackendResponse<GeneratedItinerary>>> => {
-  return await instance.put<BackendResponse<GeneratedItinerary>>(`/itineraries/${id}`, data);
+  return await instance.patch<BackendResponse<GeneratedItinerary>>(`/trips/${id}/customize`, data);
 };
 
 export const getNearbyServiceById = async (
@@ -520,6 +646,9 @@ export const itineraryService = {
   getTravelPlans,
   generateItinerary,
   publishItinerary,
+  createTrip,
+  customizeTrip,
+  markTripPlanned,
   updateItinerary,
   getNearbyServiceById,
   getDailyRoutePolyline

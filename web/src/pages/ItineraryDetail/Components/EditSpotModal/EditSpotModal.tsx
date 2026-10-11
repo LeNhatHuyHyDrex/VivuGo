@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { type RoutePoint } from "../../types";
 import styles from "./EditSpotModal.module.scss";
-import { X, Notepad, Clock, CalendarBlank, MapPin } from "@phosphor-icons/react";
+import { X, Notepad, Clock, CalendarBlank, MapPin, Money, Sparkle } from "@phosphor-icons/react";
 import Select, { type StylesConfig } from "react-select";
+import { estimatePrice } from "../../../../services/planToolService";
 
 interface Props {
   point: RoutePoint;
@@ -85,6 +86,9 @@ const EditSpotModal: React.FC<Props> = ({ point, onClose, onSave, maxDays = 3 })
   const [duration, setDuration] = useState(point.durationMinutes || 60);
   const [note, setNote] = useState(point.note || "");
   const [daySelect, setDaySelect] = useState(point.day || 1);
+  const [manualPrice, setManualPrice] = useState<string>(point.estimatedCost && point.estimatedCost > 0 ? String(point.estimatedCost) : "");
+  const [isAskingPrice, setIsAskingPrice] = useState(false);
+  const [aiMsg, setAiMsg] = useState<{ tone: 'ok' | 'info' | 'error'; text: string } | null>(null);
   const [alternatives, setAlternatives] = useState<Omit<RoutePoint, 'id' | 'day' | 'time' | 'endTime'>[]>(point.alternatives || []);
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestions, setSuggestions] = useState<any[]>([]);
@@ -142,8 +146,32 @@ const EditSpotModal: React.FC<Props> = ({ point, onClose, onSave, maxDays = 3 })
     setAlternatives(prev => prev.filter((_, i) => i !== idx));
   };
 
+  const handleAskAiPrice = async () => {
+    const rawId = String((point as any).entityId ?? "").trim();
+    if (!rawId) {
+      setAiMsg({ tone: 'info', text: "Địa điểm này chưa có mã catalog nên AI chưa tra được giá." });
+      return;
+    }
+    setIsAskingPrice(true);
+    setAiMsg(null);
+    try {
+      const res = await estimatePrice({ entityId: rawId, type: point.type, city: point.city });
+      if (res.costSource === 'VND_CATALOG' && res.estimatedCostMinor > 0) {
+        setManualPrice(String(res.estimatedCostMinor));
+        setAiMsg({ tone: 'ok', text: `Giá catalog: ${res.estimatedCostMinor.toLocaleString('vi-VN')}đ` });
+      } else {
+        setAiMsg({ tone: 'info', text: `${res.costNote || 'Chưa có giá'}${res.referenceLabel ? ` (${res.referenceLabel})` : ''}` });
+      }
+    } catch (err: any) {
+      setAiMsg({ tone: 'error', text: err?.response?.data?.message || err?.message || "Chưa tra được giá." });
+    } finally {
+      setIsAskingPrice(false);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const parsed = Math.trunc(Number(String(manualPrice).replace(/\D/g, "")) || 0);
     onSave({
       ...point,
       name,
@@ -152,6 +180,9 @@ const EditSpotModal: React.FC<Props> = ({ point, onClose, onSave, maxDays = 3 })
       durationMinutes: duration,
       note: note.trim() || undefined,
       day: daySelect,
+      estimatedCost: parsed,
+      costSource: parsed > 0 ? 'MANUAL' : 'UNKNOWN',
+      costNote: parsed > 0 ? undefined : 'Chưa có giá',
       alternatives: alternatives.length > 0 ? alternatives : undefined
     });
     onClose();
@@ -244,6 +275,35 @@ const EditSpotModal: React.FC<Props> = ({ point, onClose, onSave, maxDays = 3 })
                   </div>
                 </div>
               </div>
+
+              <div className={styles.formRow}>
+                <div className={styles.formGroup}>
+                  <label>Giá tự nhập (VNĐ)</label>
+                  <div className={styles.inputWrapper}>
+                    <Money size={18} weight="fill" className={styles.inputIcon} />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={manualPrice ? Number(String(manualPrice).replace(/\D/g, "")).toLocaleString("vi-VN") : ""}
+                      onChange={(e) => setManualPrice(e.target.value.replace(/\D/g, ""))}
+                      placeholder={point.costSource === 'VND_CATALOG' ? "Giá catalog — sửa nếu thực tế khác" : "Ví dụ: 200000"}
+                    />
+                  </div>
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Tra giá catalog</label>
+                  <button type="button" onClick={handleAskAiPrice} disabled={isAskingPrice} title="Nhờ AI tra giá catalog thật, không bịa giá" style={{ padding: "12px", borderRadius: 12, border: "1px solid #0ea5e9", background: "#fff", color: "#0284c7", fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, justifyContent: "center" }}>
+                    <Sparkle size={18} weight="fill" /> {isAskingPrice ? "Đang tra..." : "Nhờ AI"}
+                  </button>
+                </div>
+              </div>
+
+              {aiMsg && (
+                <div className={`${styles.aiMsg} ${styles[aiMsg.tone]}`} role="status" aria-live="polite">
+                  {aiMsg.text}
+                </div>
+              )}
 
               <div className={styles.formRow}>
                 <div className={styles.formGroup}>

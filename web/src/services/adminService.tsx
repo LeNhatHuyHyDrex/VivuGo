@@ -578,18 +578,30 @@ export const fetchNearbyServicesByType = (
   serviceType: string,
   page = 0,
   size = 10,
-): Promise<AxiosResponse<BackendResponse<{ content: AdminNearbyService[]; page: PageInfo }>>> =>
-  instance.get<BackendResponse<{ content: AdminNearbyService[]; page: PageInfo }>>(
-    `/nearby-services/type/${serviceType}?page=${page}&size=${size}`
+): Promise<AxiosResponse<BackendResponse<{ content: AdminNearbyService[]; page: PageInfo }>>> => {
+  // Map serviceType to catalog type
+  const typeMap: Record<string, string> = {
+    'hotel': 'ACCOMMODATION',
+    'restaurant': 'RESTAURANT',
+    'attraction': 'PLACE',
+    'service': 'SERVICE'
+  };
+  const catalogType = typeMap[serviceType.toLowerCase()] || 'PLACE';
+
+  return instance.get<BackendResponse<{ content: AdminNearbyService[]; page: PageInfo }>>(
+    `/catalog/items?limit=${size}&type=${catalogType}`
   );
+};
 
 export const fetchAllNearbyServices = (
   page = 0,
   size = 10,
-): Promise<AxiosResponse<BackendResponse<{ content: AdminNearbyService[]; page: PageInfo }>>> =>
-  instance.get<BackendResponse<{ content: AdminNearbyService[]; page: PageInfo }>>(
-    `/nearby-services?page=${page}&size=${size}`
+): Promise<AxiosResponse<BackendResponse<{ content: AdminNearbyService[]; page: PageInfo }>>> => {
+  // Fetch all catalog items that can be nearby services
+  return instance.get<BackendResponse<{ content: AdminNearbyService[]; page: PageInfo }>>(
+    `/catalog/items?limit=${size}`
   );
+};
 
 export const removeNearbyService = (
   id: string | number,
@@ -614,10 +626,20 @@ export const updateNearbyService = (
 export const fetchNearbyServicesByTarget = (
   targetType: "attraction" | "hotel" | "restaurant",
   targetId: string | number,
-): Promise<AxiosResponse<BackendResponse<AdminNearbyService[]>>> =>
-  instance.get<BackendResponse<AdminNearbyService[]>>(
-    `/nearby-services/${targetType}/${targetId}`
+): Promise<AxiosResponse<BackendResponse<AdminNearbyService[]>>> => {
+  // Map targetType to catalog type for filtering
+  const typeMap: Record<string, string> = {
+    'attraction': 'PLACE',
+    'hotel': 'ACCOMMODATION',
+    'restaurant': 'RESTAURANT'
+  };
+  const catalogType = typeMap[targetType] || 'PLACE';
+
+  // Fetch catalog items of the same type as the target
+  return instance.get<BackendResponse<AdminNearbyService[]>>(
+    `/catalog/items?limit=50&type=${catalogType}`
   );
+};
 // Itineraries (Lộ trình)
 export interface ItineraryActivity {
   order: number;

@@ -8,3 +8,21 @@ export interface AdminOverview {
   claims: { total: number; pendingReview: number };
   generatedAt: string;
 }
+
+export interface AdminPulse {
+  queues: {
+    tripsPending: number;
+    reviewsPending: number;
+    mediaPending: number;
+    reportsOpen: number;
+    claimsPending: number;
+    listingsPending: number;
+  };
+  /** Daily counts for the last 14 UTC days, aligned with `days`. */
+  trends: { days: string[]; users: number[]; trips: number[]; bookings: number[] };
+  topDestinations: Array<{ name: string; trips: number }>;
+  /** Confirmed + completed bookings, whole VND. */
+  revenueMinor: number;
+  activity: Array<{ kind: 'USER' | 'TRIP' | 'BOOKING'; id: string; title: string; detail: string; at: string; amountMinor?: number }>;
+  generatedAt: string;
+}

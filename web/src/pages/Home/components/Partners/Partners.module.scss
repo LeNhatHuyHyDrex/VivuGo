@@ -77,6 +77,20 @@
       object-fit: contain;
     }
 
+    .logoInitial {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem !important;
+      font-weight: 800;
+      color: #fff !important;
+      background: linear-gradient(135deg, #0d9488, #14b8a6);
+      letter-spacing: 0 !important;
+    }
+
     span {
       font-size: 1.5rem;
       font-weight: 800;

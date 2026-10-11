@@ -21,6 +21,15 @@ It must not be confused with historical roadmap progress.
 | 13    | WorkBuddy AI         | PARTIAL        | Flutter scaffold, auth, API client, notifications, maps/weather UI; analyze/tests/debug APK pass, device/emulator verification remains |
 | 41    | WorkBuddy AI         | PARTIAL        | Web/admin/partner audit done; Flutter/device accessibility/performance verification remains                                |
 | 40    | Codex takeover slice | PARTIAL        | Repository CI/CD and Docker readiness verified; real deployment evidence intentionally excluded from current scope          |
+| C-2026-10-08-LOCALGO-UPGRADE | Claude Code | IN_PROGRESS 🔄 | Canonical Localgo catalog-backed Home, Explore, Stays, detail, and provider-truthfulness upgrade; fresh Home/Explore/Stays/detail browser smoke is green after removing the Explore news endpoint dependency and adding honest catalog image placeholders. Backend and canonical `web/` only. Prisma/seed runtime remains blocked by missing non-production DB URLs; web lint retains inherited Localgo baseline errors. |
+| O-2026-10-09-SIXFIX | OpenCode (user-requested takeover) | DONE ✅ | Six-fix truthfulness completion per `C:/Users/ASUS/.claude/plans/cheerful-fluttering-gem.md`: demo `son-tra-retreat` DISCOVERY_ONLY everywhere, controller filter validation + 400 INVALID_FILTER, truthful/accessible gallery, route-reactive detail fetch, honest rating, `/catalog/:slug` navigation. Backend catalog+location specs 15/15 PASS, backend typecheck/build PASS, `node --check` seed PASS, web typecheck/build PASS, `git diff --check` clean. Browser smoke + Prisma seed execution remain for owner (DB URLs still missing). |
+| O-2026-10-09-UXRESTORE | OpenCode (user request) | DONE ✅ | Clone-UI restore + discovery + auth: Trending back to single framer-motion marquee (GSAP/anime.js triple-engine removed), Explore news remounted (D-020 overridden by owner), catalog discovery on q-or-city with address-aware city match, register auto-login + Firebase error messages + PrivateRoute retry UI + guard not-configured warning. Catalog+auth specs 92/92 PASS, both typechecks/builds PASS, `git diff --check` clean. Needs owner: Firebase web config + Google provider + real browser smoke. |
+| O-2026-10-09-HUMANCOPY | OpenCode (user request) | DONE ✅ | Human Stays copy (Google-fact descriptions, phone/website, `Nguồn: Google Maps`), right-aligned filter popover, stale `:3010` server diagnosed + rebooted. Catalog spec 10/10, typechecks/build PASS, browser screenshots verified. Owner still must: Google OAuth origins + Firebase authorized domains + Email/Password provider + rotate exposed password. |
+| O-2026-10-10-AIPLANFLOW | OpenCode + 3 audit subagents (user request) | DONE ✅ | Real LLM planning wired (Claude/9Router orders grounded candidates, numeric refs, tolerant envelope parsing, fail-closed fallback), trip create-first save, honest placeholders, session-source fixes, trip UUID hardening. Full backend suite 47/47 (363 tests) PASS, web typecheck/build PASS, live 9Router plan verified. Test accounts/trips cleaned. Owner retests planner → detail → save in browser. |
+| O-2026-10-10-AIBUDGETANDSAVE | OpenCode (user request) | DONE ✅ | Resolved budget review Network Error (dev CORS tolerance + proxy targets) and trip saving error (TripService foreign key existence check + destination fallback + customize/publish route alignment). Backend trip test suites 5/5 PASS, web & backend production builds PASS. |
+| N-2026-10-10-NEWSAPI | — | DONE ✅ | Superseded: OpenCode implemented the News module directly (O-2026-10-10-NEWSMOD). Locks released. |
+| C-2026-10-11-PLANFLOW | Claude Code | DONE ✅ | Planner→Detail→Save rework: single lodging, scheduled days, snapshot persistence, honest prices, Dashboard per-trip budget/insight, location accuracy. Backend + web tests/builds PASS; logged-in browser smoke remains for owner. |
+| W-2026-10-10-UIHONESTY | Claude Code (Orca worktree vivugo-news-api-2, user-approved) | IN_PROGRESS 🔄 | Honesty cleanup of Dashboard + Review pages. FILES LOCKED for Claude: `web/src/pages/Dashboard/**`, `web/src/pages/Review/**` ONLY (read-only elsewhere, never touch shared services/components). No secrets, no commits outside its branch, typecheck must pass. OpenCode reviews diff before merge. |
 
 ## READY Tasks
 
@@ -67,7 +76,9 @@ Each active task must record: **Agent / Task / Phase / Status / Started / Files 
 
 ---
 
-## Active Tasks
+## Active Tasks — Historical Locks
+
+The entries below are retained for traceability. Current execution is the C-2026-10-08-LOCALGO-UPGRADE task in the global state table above.
 
 ### 0. WorkBuddy AI — Video-reference UI adaptation
 

@@ -1,0 +1,164 @@
+import instance from "../utils/AxiosCustomize";
+
+export type ExploreCatalogType = "PLACE" | "RESTAURANT" | "ACCOMMODATION";
+export type ExplorePresentationType = "pin" | "food" | "bed";
+export type ExploreBookability =
+  | "DISCOVERY_ONLY"
+  | "VIVUGO_BOOKABLE"
+  | "UNAVAILABLE";
+
+export interface ExploreCatalogItem {
+  /** Canonical catalog identity. Never derive an identity from display data. */
+  id: string;
+  slug: string;
+  name: string;
+  location: string;
+  city: string;
+  rating: number | null;
+  reviewCount: number | null;
+  imageUrl: string;
+  description: string;
+  type: ExplorePresentationType;
+  category: string;
+  accommodationType?: string;
+  averagePrice: number | null;
+  latitude?: number;
+  longitude?: number;
+  isHot?: boolean;
+  bookability: ExploreBookability;
+  canBook: boolean;
+  canViewDetails: boolean;
+  freshness: "FRESH" | "STALE" | "UNKNOWN";
+  attributionRequired: boolean;
+}
+
+interface CatalogItemRaw {
+  id?: unknown;
+  slug?: unknown;
+  name?: unknown;
+  type?: unknown;
+  accommodationType?: unknown;
+  description?: unknown;
+  location?: {
+    lat?: unknown;
+    lng?: unknown;
+    city?: unknown;
+    addressLine?: unknown;
+  };
+  media?: Array<{ url?: unknown; isCover?: unknown }>;
+  rating?: { avg?: unknown; count?: unknown };
+  bookability?: unknown;
+  cta?: { canViewDetails?: unknown; canBook?: unknown };
+  provenance?: {
+    source?: { freshness?: unknown };
+    attributionRequired?: unknown;
+  };
+  pricing?: { priceFrom?: unknown };
+}
+
+interface CatalogListResponse {
+  data?: unknown;
+}
+
+export interface ExploreCatalogQuery {
+  type?: ExploreCatalogType;
+  city?: string;
+  q?: string;
+  accommodationType?: string;
+  limit?: number;
+}
+
+const CITY_BY_PROVINCE: Record<string, string> = {
+  "1": "Hue",
+  "2": "Da Nang",
+  "3": "Hoi An",
+};
+
+export function cityForExploreProvince(province: string): string | undefined {
+  return CITY_BY_PROVINCE[province];
+}
+
+function finiteCoordinate(value: unknown, min: number, max: number): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+    return undefined;
+  }
+  return value;
+}
+
+function nonEmptyString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function finiteNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function presentationType(type: unknown): ExplorePresentationType | null {
+  if (type === "PLACE") return "pin";
+  if (type === "RESTAURANT") return "food";
+  if (type === "ACCOMMODATION") return "bed";
+  return null;
+}
+
+function mapCatalogItem(raw: CatalogItemRaw): ExploreCatalogItem | null {
+  const id = nonEmptyString(raw.id);
+  const slug = nonEmptyString(raw.slug);
+  const name = nonEmptyString(raw.name);
+  const type = presentationType(raw.type);
+
+  // A catalog record without its canonical identity cannot safely participate in
+  // selection or detail navigation, so do not render it as an Explore item.
+  if (!id || !slug || !name || !type) return null;
+
+  const addressLine = nonEmptyString(raw.location?.addressLine);
+  const city = nonEmptyString(raw.location?.city);
+  const location = [addressLine, city].filter(Boolean).join(", ") || "Chưa cập nhật địa chỉ";
+  const cover = raw.media?.find((media) => media?.isCover === true) ?? raw.media?.[0];
+  const freshness = raw.provenance?.source?.freshness;
+  const rating = finiteNumber(raw.rating?.avg);
+  const reviewCount = finiteNumber(raw.rating?.count);
+  const averagePrice = finiteNumber(raw.pricing?.priceFrom);
+  const bookability =
+    raw.bookability === "VIVUGO_BOOKABLE" || raw.bookability === "UNAVAILABLE"
+      ? raw.bookability
+      : "DISCOVERY_ONLY";
+
+  return {
+    id,
+    slug,
+    name,
+    location,
+    city,
+    rating,
+    reviewCount,
+    imageUrl: nonEmptyString(cover?.url),
+    description: nonEmptyString(raw.description),
+    type,
+    category: nonEmptyString(raw.accommodationType) || String(raw.type),
+    accommodationType: nonEmptyString(raw.accommodationType) || undefined,
+    averagePrice,
+    latitude: finiteCoordinate(raw.location?.lat, -90, 90),
+    longitude: finiteCoordinate(raw.location?.lng, -180, 180),
+    isHot: rating !== null && rating >= 4.5,
+    bookability,
+    canBook: raw.cta?.canBook === true,
+    canViewDetails: raw.cta?.canViewDetails !== false,
+    freshness: freshness === "FRESH" || freshness === "STALE" ? freshness : "UNKNOWN",
+    attributionRequired: raw.provenance?.attributionRequired === true,
+  };
+}
+
+export async function fetchExploreCatalog(query: ExploreCatalogQuery): Promise<ExploreCatalogItem[]> {
+  const params = new URLSearchParams();
+  params.set("limit", String(query.limit ?? 100));
+  if (query.type) params.set("type", query.type);
+  if (query.city) params.set("city", query.city);
+  if (query.q?.trim()) params.set("q", query.q.trim());
+  if (query.accommodationType) params.set("accommodation_type", query.accommodationType);
+
+  const response = await instance.get<CatalogListResponse>(`/catalog/items?${params.toString()}`);
+  const data = Array.isArray(response.data?.data) ? response.data.data : [];
+  return data
+    .map((item) => mapCatalogItem((item ?? {}) as CatalogItemRaw))
+    .filter((item): item is ExploreCatalogItem => item !== null);
+}

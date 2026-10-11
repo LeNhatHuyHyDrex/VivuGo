@@ -27,78 +27,8 @@ const Testimonials: React.FC = () => {
       }
     } catch (error) {
       console.error("Error fetching testimonials:", error);
-      
-      const fakeReviews: TestimonialItem[] = [
-        {
-          id: "1",
-          name: "Nguyễn Hoàng Anh",
-          role: "Khách tham quan",
-          initial: "HA",
-          color: "bgBlue",
-          text: "Ứng dụng tuyệt vời, giúp tôi lên lịch trình dễ dàng hơn bao giờ hết. Các địa điểm gợi ý rất sát với sở thích của tôi.",
-          delay: "100",
-          nameService: "Cầu Vàng",
-          provinceName: "Đà Nẵng"
-        },
-        {
-          id: "2",
-          name: "Trần Ngọc Diệp",
-          role: "Khách lưu trú",
-          initial: "ND",
-          color: "bgGreen",
-          text: "Rất ấn tượng với tính năng AI tự động tạo lịch trình. Khách sạn và nhà hàng được đề xuất rất phù hợp với ngân sách.",
-          delay: "300",
-          nameService: "Khách sạn Mường Thanh",
-          provinceName: "Thừa Thiên Huế"
-        },
-        {
-          id: "3",
-          name: "Lê Minh Tuấn",
-          role: "Thực khách",
-          initial: "MT",
-          color: "bgPurple",
-          text: "Giao diện đẹp mắt, dễ sử dụng. Thông tin về các nhà hàng rất chi tiết và đánh giá chính xác. Sẽ tiếp tục ủng hộ!",
-          delay: "500",
-          nameService: "Nhà hàng Mộc",
-          provinceName: "Quảng Nam"
-        },
-        {
-          id: "4",
-          name: "Phạm Phương Thảo",
-          role: "Khách tham quan",
-          initial: "PT",
-          color: "bgOrange",
-          text: "Tôi đã có một chuyến du lịch hoàn hảo nhờ TravelAI. Cảm ơn đội ngũ phát triển đã tạo ra một sản phẩm hữu ích như vậy.",
-          delay: "100",
-          nameService: "Bà Nà Hills",
-          provinceName: "Đà Nẵng"
-        },
-        {
-          id: "5",
-          name: "Hoàng Quốc Việt",
-          role: "Khách lưu trú",
-          initial: "QV",
-          color: "bgRed",
-          text: "Ứng dụng rất mượt mà, không bị giật lag. Tìm kiếm và đặt phòng khách sạn diễn ra nhanh chóng, tiện lợi.",
-          delay: "300",
-          nameService: "Resort Nam Hải",
-          provinceName: "Quảng Nam"
-        },
-        {
-          id: "6",
-          name: "Đặng Thu Hương",
-          role: "Thực khách",
-          initial: "TH",
-          color: "bgBlue",
-          text: "Mình rất thích phần review địa điểm, rất chân thực và có ích. Nhờ vậy mà mình đã tìm được nhiều quán ăn ngon.",
-          delay: "500",
-          nameService: "Cơm Niêu",
-          provinceName: "Đà Nẵng"
-        }
-      ];
-      
-      setReviews(fakeReviews);
-      setError(false);
+      setReviews([]);
+      setError(true);
     } finally {
       setLoading(false);
     }

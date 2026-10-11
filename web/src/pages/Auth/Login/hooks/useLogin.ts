@@ -6,8 +6,10 @@ import { loginSuccess } from "../../../../redux/slices/userSlice";
 import {
   postLogin,
   postLoginGoogle,
+  postLoginGooglePopup,
   type AuthResponseData,
 } from "../../../../services/userService";
+import { firebaseAuthMessage } from "../../../../utils/firebaseAuthErrors";
 
 /**
  * Custom hook quản lý toàn bộ state và logic của tính năng Đăng nhập.
@@ -43,7 +45,7 @@ export const useLogin = () => {
       setIsLoading(true);
       if (provider !== "google") throw new Error("Facebook sign-in is not configured");
       const res = await postLoginGoogle(token);
-      if (res.data && res.data.status === 200 && res.data.data) {
+      if (res.data && (res.data.status === 200 || res.data.status === 201) && res.data.data) {
         saveAuthData(res.data.data);
         toast.success(`Đăng nhập ${provider === 'google' ? 'Google' : 'Facebook'} thành công!`);
         navigate("/");
@@ -51,8 +53,7 @@ export const useLogin = () => {
         toast.error(res.data?.message || `Đăng nhập ${provider} thất bại!`);
       }
     } catch (error) {
-      console.error(`${provider} Login Error:`, error);
-      toast.error(`Lỗi đăng nhập ${provider}!`);
+      toast.error(firebaseAuthMessage(error, `Lỗi đăng nhập ${provider}!`, "social"));
     } finally {
       setIsLoading(false);
     }
@@ -75,7 +76,7 @@ export const useLogin = () => {
     setIsLoading(true);
     try {
       const response = await postLogin(cleanEmail, password);
-      if (response.data && response.data.status === 200 && response.data.data) {
+      if (response.data && (response.data.status === 200 || response.data.status === 201) && response.data.data) {
         saveAuthData(response.data.data);
         toast.success(`Chào mừng ${response.data.data.user.fullName || cleanEmail} trở lại!`);
         navigate("/");
@@ -83,8 +84,29 @@ export const useLogin = () => {
         toast.error(response.data?.message || "Đăng nhập thất bại.");
       }
     } catch (error) {
-      console.error("Login Error:", error);
-      toast.error("Không thể đăng nhập. Vui lòng kiểm tra tài khoản và kết nối.");
+      toast.error(firebaseAuthMessage(error, "Không thể đăng nhập. Vui lòng kiểm tra tài khoản và kết nối."));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * Đăng nhập Google bằng popup chính chủ của Firebase — không cần
+   * Client ID của bên thứ ba, không còn lỗi origin_mismatch.
+   */
+  const handleGoogleLogin = async () => {
+    try {
+      setIsLoading(true);
+      const res = await postLoginGooglePopup();
+      if (res.data && (res.data.status === 200 || res.data.status === 201) && res.data.data) {
+        saveAuthData(res.data.data);
+        toast.success(`Chào mừng ${res.data.data.user.fullName || "bạn"} trở lại!`);
+        navigate("/");
+      } else {
+        toast.error(res.data?.message || "Đăng nhập Google thất bại.");
+      }
+    } catch (error) {
+      toast.error(firebaseAuthMessage(error, "Lỗi đăng nhập Google!", "social"));
     } finally {
       setIsLoading(false);
     }
@@ -99,6 +121,7 @@ export const useLogin = () => {
     setShowPassword,
     isLoading,
     handleLogin,
+    handleGoogleLogin,
     handleSocialSuccess,
   };
 };

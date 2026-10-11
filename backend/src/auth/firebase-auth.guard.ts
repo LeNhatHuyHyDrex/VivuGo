@@ -1,10 +1,12 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthService } from './auth.service';
 import { AuthenticatedUser, PERMISSIONS_METADATA_KEY } from './auth.types';
 
 @Injectable()
 export class FirebaseAuthGuard implements CanActivate {
+  private readonly logger = new Logger(FirebaseAuthGuard.name);
+
   constructor(
     private readonly authService: AuthService,
     private readonly reflector: Reflector
@@ -17,6 +19,13 @@ export class FirebaseAuthGuard implements CanActivate {
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new UnauthorizedException('Missing or invalid authorization header');
+    }
+
+    if (!this.authService.isAuthConfigured()) {
+      this.logger.warn(
+        'Firebase Admin is not initialized (missing FIREBASE_PROJECT_ID or service-account file). Rejecting authenticated request.'
+      );
+      throw new UnauthorizedException('Authentication is not configured on the server');
     }
 
     const token = authHeader.slice(7);

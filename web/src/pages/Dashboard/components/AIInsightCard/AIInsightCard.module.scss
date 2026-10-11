@@ -13,6 +13,11 @@ $navy: #1e293b;
   flex-direction: column;
   gap: 15px;
   height: 100%;
+
+  [data-theme="dark"] & {
+    background: var(--bg-card);
+    border-color: var(--border-color);
+  }
 }
 
 .cardHeader {
@@ -47,6 +52,11 @@ $navy: #1e293b;
     strong {
       color: $navy;
       font-weight: 800;
+    }
+
+    [data-theme="dark"] & {
+      color: var(--text-muted);
+      strong { color: var(--text-main); }
     }
   }
 }

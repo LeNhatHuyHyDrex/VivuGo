@@ -14,17 +14,26 @@ const getDistanceInMeters = (lat1: number, lng1: number, lat2: number, lng2: num
   const R = 6371000; // Earth radius in meters
   const dLat = (lat2 - lat1) * Math.PI / 180;
   const dLng = (lng2 - lng1) * Math.PI / 180;
-  const a = 
+  const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
     Math.sin(dLng / 2) * Math.sin(dLng / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 };
 
+/** Hai điểm coi như cùng vị trí khi cách nhau chưa tới 25m. */
+const isSameSpot = (aLat: number, aLng: number, bLat: number, bLng: number) =>
+  Number.isFinite(aLat) && Number.isFinite(aLng) &&
+  Number.isFinite(bLat) && Number.isFinite(bLng) &&
+  getDistanceInMeters(aLat, aLng, bLat, bLng) < 25;
+
 
 interface Props {
   points: RoutePoint[];
+  /** The single stay of the trip (drawn once, as the day's start/end). */
+  lodging?: { name: string; lat?: number; lng?: number; address?: string } | null;
+  lodgingActive?: boolean;
   activePointId: string | null;
   onPointClick: (id: string) => void;
   isPreviewing: boolean;
@@ -32,7 +41,7 @@ interface Props {
   metrics?: Record<string, { distance: string; duration: number }>;
   onOpenNavigation: (lat: number, lng: number, name: string) => void;
   activeDay: number;
-  userLocation: { lat: number, lng: number } | null;
+  userLocation: { lat: number, lng: number, accuracy?: number } | null;
   navRoute: [number, number][] | null;
   isMapExpanded?: boolean;
   nearbyPlaces?: any[];
@@ -80,35 +89,7 @@ const MapEffectManager: React.FC<{
     }
   }, [previewPoint, map]);
 
-  useEffect(() => {
-    let timeoutId: number | ReturnType<typeof setTimeout>;
-    let isCancelled = false;
-
-    const playPreview = async () => {
-      for (const point of points) {
-        if (isCancelled) break;
-        if (point.lat && point.lng) {
-          map.flyTo([point.lat, point.lng], 15, { duration: 1.5 });
-          await new Promise(r => { timeoutId = setTimeout(r, 2500); });
-        }
-      }
-      
-      if (!isCancelled && points.length > 0) {
-        const validPoints = points.filter(p => p.lat && p.lng);
-        if (validPoints.length > 0) {
-          const bounds = L.latLngBounds(validPoints.map(p => [p.lat, p.lng] as [number, number]));
-          map.fitBounds(bounds.pad(0.2));
-        }
-      }
-    };
-
-    if (isPreviewing) playPreview();
-
-    return () => {
-      isCancelled = true;
-      clearTimeout(timeoutId);
-    };
-  }, [isPreviewing, map, points]);
+  // Playback is driven by the page (it must switch the visible day), see ItineraryDetail.
 
   useEffect(() => {
     if (points.length > 0 && !activePointId && !isPreviewing && !previewPoint) {
@@ -155,7 +136,13 @@ const ItineraryMarker: React.FC<{
   });
 
   return (
-    <Marker ref={markerRef} position={[point.lat, point.lng]} icon={icon} eventHandlers={{ click: onClick }} />
+    <Marker
+      ref={markerRef}
+      position={[point.lat, point.lng]}
+      icon={icon}
+      zIndexOffset={isActive ? 1000 : 100}
+      eventHandlers={{ click: onClick }}
+    />
   );
 };
 
@@ -185,23 +172,54 @@ const PreviewMarker: React.FC<{ point: Partial<RoutePoint> }> = ({ point }) => {
   );
 };
 
-const UserLocationMarker: React.FC<{ position: { lat: number, lng: number } }> = ({ position }) => {
-  const map = useMap();
-  
-  useEffect(() => {
-    // Optionally focus on user when position is first found or updated
-  }, [position, map]);
-
+const UserLocationMarker: React.FC<{ position: { lat: number, lng: number, accuracy?: number } }> = ({ position }) => {
   const userIcon = L.divIcon({
     className: 'user-location-marker-wrap',
     html: `<div class="user-pulse-dot"></div>`,
     iconSize: [20, 20],
     iconAnchor: [10, 10],
   });
+  const accuracy = position.accuracy;
+  const approximate = typeof accuracy === 'number' && accuracy > 1500;
+  const label = typeof accuracy === 'number' && Number.isFinite(accuracy)
+    ? approximate
+      ? `Vị trí gần đúng của bạn (sai số ±${(accuracy / 1000).toFixed(1)} km — trình duyệt đang định vị theo mạng/IP)`
+      : `Bạn đang ở đây (±${Math.round(accuracy)} m)`
+    : 'Bạn đang ở đây';
 
   return (
-    <Marker position={[position.lat, position.lng]} icon={userIcon} zIndexOffset={1000}>
-      <Popup>Bạn đang ở đây</Popup>
+    <>
+      {typeof accuracy === 'number' && Number.isFinite(accuracy) && (
+        <Circle
+          center={[position.lat, position.lng]}
+          radius={Math.min(accuracy, 20000)}
+          pathOptions={{ color: approximate ? '#f59e0b' : '#3b82f6', weight: 1, fillOpacity: 0.08, dashArray: approximate ? '4 6' : undefined }}
+          interactive={false}
+        />
+      )}
+      <Marker position={[position.lat, position.lng]} icon={userIcon} zIndexOffset={1000}>
+        <Popup>{label}</Popup>
+      </Marker>
+    </>
+  );
+};
+
+const LodgingMarker: React.FC<{ lodging: { name: string; lat?: number; lng?: number; address?: string }; active: boolean }> = ({ lodging, active }) => {
+  if (typeof lodging.lat !== 'number' || typeof lodging.lng !== 'number') return null;
+  const icon = L.divIcon({
+    className: 'lodging-marker-wrap',
+    html: `<div style="width:${active ? 44 : 38}px;height:${active ? 44 : 38}px;border-radius:50% 50% 50% 8px;background:linear-gradient(135deg,#8b5cf6,#0ea5e9);display:grid;place-items:center;color:#fff;border:3px solid #fff;box-shadow:0 6px 16px rgba(139,92,246,.45);transform:rotate(-45deg)"><svg style="transform:rotate(45deg)" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M224,115.55V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V160H112v48a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V115.55a16,16,0,0,1,5.17-11.78l72-66.66a16,16,0,0,1,21.66,0l72,66.66A16,16,0,0,1,224,115.55Z"></path></svg></div>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 40],
+  });
+  return (
+    <Marker position={[lodging.lat, lodging.lng]} icon={icon} zIndexOffset={900}>
+      <Popup>
+        <b>{lodging.name}</b>
+        <br />
+        Chỗ ở của cả chuyến
+        {lodging.address ? <><br />{lodging.address}</> : null}
+      </Popup>
     </Marker>
   );
 };
@@ -250,10 +268,10 @@ const NearbyMarker: React.FC<{ place: any, isSelected: boolean, onSelect: (p: an
   if (!lat || !lng) return null;
 
   return (
-    <Marker 
-      position={[lat, lng]} 
-      icon={exploreIcon} 
-      zIndexOffset={isSelected ? 1000 : 500}
+    <Marker
+      position={[lat, lng]}
+      icon={exploreIcon}
+      zIndexOffset={isSelected ? 900 : 50}
       eventHandlers={{ 
         click: () => {
           onSelect(place);
@@ -362,7 +380,7 @@ const provinceCenters: Record<string, [number, number]> = {
   "Hội An": [15.8801, 108.3338]
 };
 
-const ItineraryMap: React.FC<Props> = ({ points, activePointId, onPointClick, isPreviewing, previewPoint, metrics = {}, onOpenNavigation, activeDay, userLocation, navRoute, isMapExpanded, nearbyPlaces = [], onAddNearby, selectedNearby, contextualServices = [], onSelectNearby, showNearby = false, onToggleNearby = () => {}, onOpenSearch, dayRouteCoords = [] }) => {
+const ItineraryMap: React.FC<Props> = ({ points, lodging = null, lodgingActive = false, activePointId, onPointClick, isPreviewing, previewPoint, metrics = {}, onOpenNavigation, activeDay, userLocation, navRoute, isMapExpanded, nearbyPlaces = [], onAddNearby, selectedNearby, contextualServices = [], onSelectNearby, showNearby = false, onToggleNearby = () => {}, onOpenSearch, dayRouteCoords = [] }) => {
   const [provinceData, setProvinceData] = useState<any>(null);
   const activePoint = points.find(p => p.id === activePointId);
 
@@ -378,7 +396,7 @@ const ItineraryMap: React.FC<Props> = ({ points, activePointId, onPointClick, is
     for (const [name, center] of Object.entries(provinceCenters)) {
       if (provinceName.includes(name)) return center;
     }
-    return [16.047, 108.206]; // Default Da Nang
+    return provinceCenters["Đà Nẵng"]; // Keep a real, named destination center when item coordinates are unavailable
   };
 
   const initialCenter = getInitialCenter();
@@ -413,12 +431,15 @@ const ItineraryMap: React.FC<Props> = ({ points, activePointId, onPointClick, is
   const renderPolylines = () => {
     if (navRoute && navRoute.length > 0) return null;
     const dailyPoints = points.filter(p => (p.day || 1) === activeDay && p.lat && p.lng);
-    if (dailyPoints.length < 2) return null;
-    
+    if (dailyPoints.length < 1 || (dailyPoints.length < 2 && !lodging)) return null;
+
     // Nối các điểm đường đi chính xác từ OSRM nếu có, nếu không thì fallback về đường nối thẳng
+    const lodgingLatLng = lodging && typeof lodging.lat === 'number' && typeof lodging.lng === 'number'
+      ? [[lodging.lat, lodging.lng] as [number, number]]
+      : [];
     const pathPositions = (dayRouteCoords && dayRouteCoords.length > 0)
       ? dayRouteCoords
-      : dailyPoints.map(p => [p.lat, p.lng] as [number, number]);
+      : [...lodgingLatLng, ...dailyPoints.map(p => [p.lat, p.lng] as [number, number]), ...(dailyPoints.length > 0 ? lodgingLatLng : [])];
     
     return (
       <React.Fragment key={`path-day-${activeDay}`}>
@@ -465,19 +486,28 @@ const ItineraryMap: React.FC<Props> = ({ points, activePointId, onPointClick, is
         {renderPolylines()}
 
         {points.filter(p => (p.day || 1) === activeDay && p.lat && p.lng).map((point) => {
-          const globalIdx = points.findIndex(p => p.id === point.id) + 1;
+          const globalIdx = points.filter(p => (p.day || 1) === activeDay).findIndex(p => p.id === point.id) + 1;
+          // Tách các ghim trùng vị trí để bấm được từng điểm (offset ~20m mỗi nấc).
+          const sameSpotCount = points.filter(
+            (other, otherIndex) =>
+              otherIndex < points.findIndex(p => p.id === point.id) &&
+              isSameSpot(other.lat, other.lng, point.lat, point.lng),
+          ).length;
+          const spreadLat = sameSpotCount > 0 ? point.lat + sameSpotCount * 0.00018 : point.lat;
+          const spreadLng = sameSpotCount > 0 ? point.lng + sameSpotCount * 0.00018 : point.lng;
           return (
-            <ItineraryMarker 
-              key={point.id} 
-              point={point} 
-              index={globalIdx} 
-              isActive={activePointId === point.id} 
-              onClick={() => onPointClick(point.id)} 
+            <ItineraryMarker
+              key={point.id}
+              point={{ ...point, lat: spreadLat, lng: spreadLng }}
+              index={globalIdx}
+              isActive={activePointId === point.id}
+              onClick={() => onPointClick(point.id)}
               onOpenNavigation={onOpenNavigation}
             />
           );
         })}
 
+        {lodging && <LodgingMarker lodging={lodging} active={lodgingActive} />}
         {previewPoint && previewPoint.lat && previewPoint.lng && <PreviewMarker point={previewPoint} />}
         {userLocation && <UserLocationMarker position={userLocation} />}
         
@@ -544,16 +574,21 @@ const ItineraryMap: React.FC<Props> = ({ points, activePointId, onPointClick, is
             return true; // Show all if no active point is selected
           })
           .map((place, idx) => {
-            const isAlreadyInPoints = points.some(p => p.name?.toLowerCase() === place.name?.toLowerCase());
+            const placeLat = place.latitude || (place.location && parseFloat(place.location.split(',')[0]));
+            const placeLng = place.longitude || (place.location && parseFloat(place.location.split(',')[1]));
+            const isAlreadyInPoints = points.some((p) =>
+              p.name?.toLowerCase() === place.name?.toLowerCase() ||
+              (placeLat && placeLng && p.lat && p.lng && isSameSpot(p.lat, p.lng, placeLat, placeLng)),
+            );
             if (isAlreadyInPoints) return null;
-            
+
             return (
-              <NearbyMarker 
-                key={`nearby-${place.serviceType}-${place.id || idx}`} 
-                place={place} 
+              <NearbyMarker
+                key={`nearby-${place.serviceType}-${place.id || idx}`}
+                place={place}
                 isSelected={selectedNearby?.id === place.id}
                 onSelect={(p) => onSelectNearby && onSelectNearby(p)}
-                onAdd={(p) => onAddNearby && onAddNearby(p)} 
+                onAdd={(p) => onAddNearby && onAddNearby(p)}
               />
             );
           })}
@@ -581,7 +616,12 @@ const ItineraryMap: React.FC<Props> = ({ points, activePointId, onPointClick, is
                 name: service.serviceName,
                 serviceType: service.serviceType.toLowerCase()
               };
-              const isAlreadyInPoints = points.some(p => p.name?.toLowerCase() === placeObj.name?.toLowerCase());
+              const svcLat = placeObj.latitude || (placeObj.location && parseFloat(placeObj.location.split(',')[0]));
+              const svcLng = placeObj.longitude || (placeObj.location && parseFloat(placeObj.location.split(',')[1]));
+              const isAlreadyInPoints = points.some((p) =>
+                p.name?.toLowerCase() === placeObj.name?.toLowerCase() ||
+                (svcLat && svcLng && p.lat && p.lng && isSameSpot(p.lat, p.lng, svcLat, svcLng)),
+              );
               if (isAlreadyInPoints) return null;
 
               return (

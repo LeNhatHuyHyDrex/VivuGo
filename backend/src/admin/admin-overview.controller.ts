@@ -16,4 +16,10 @@ export class AdminOverviewController {
   async overview() {
     return { data: await this.admin.overview() };
   }
+
+  @Get('pulse')
+  @RequirePermissions('analytics.read.global')
+  async pulse() {
+    return { data: await this.admin.pulse() };
+  }
 }

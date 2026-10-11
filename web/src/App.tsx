@@ -13,6 +13,7 @@ import AIChatBox from "./components/Ui/AIChatBox/AIChatBox";
 import PrivateRoute from "./routes/PrivateRoute";
 import PreferenceModal from "./components/Modals/PreferenceModal/PreferenceModal";
 import { useSession } from "./context/SessionContext";
+import { useSiteSettings } from "./context/SiteSettingsContext";
 
 // Lazy loading pages
 const Home = lazy(() => import("./pages/Home/Home"));
@@ -31,6 +32,7 @@ const ItineraryDetail = lazy(() => import("./pages/ItineraryDetail/ItineraryDeta
 const NearbyServiceDetail = lazy(() => import("./pages/NearbyServiceDetail/NearbyServiceDetail"));
 const NearbyServices = lazy(() => import("./pages/NearbyServices/NearbyServices"));
 const Stays = lazy(() => import("./pages/Stays/Stays"));
+const Partner = lazy(() => import("./pages/Partner/Partner"));
 
 // Component để quản lý NProgress khi chuyển trang
 const SuspenseLayout = ({ children }: { children: React.ReactNode }) => {
@@ -48,6 +50,7 @@ function App() {
   const [showPreferenceModal, setShowPreferenceModal] = useState(false);
   const navigate = useNavigate();
   const { status, user, preferences, refresh } = useSession();
+  const { chatbotEnabled } = useSiteSettings();
 
   useEffect(() => {
     if (status !== "authenticated" || !user || !preferences) return;
@@ -86,19 +89,14 @@ function App() {
           {/* Group 1: Các trang có Navbar/Footer thông qua Layout */}
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
-            <Route
-              path="/review"
-              element={
-                <PrivateRoute>
-                  <Review />
-                </PrivateRoute>
-              }
-            />
+            <Route path="/review" element={<Review />} />
+            <Route path="/catalog/:slug" element={<DestinationDetail />} />
             <Route path="/attraction/:id" element={<DestinationDetail />} />
             <Route path="/hotel/:id" element={<DestinationDetail />} />
             <Route path="/restaurant/:id" element={<DestinationDetail />} />
             <Route path="/explore" element={<Explore />} />
             <Route path="/stays" element={<Stays />} />
+            <Route path="/partner" element={<Partner />} />
             <Route path="/sample" element={<SampleItinerary />} />
             <Route path="/news" element={<News />} />
             <Route path="/news/:id" element={<NewsDetail />} />
@@ -149,7 +147,7 @@ function App() {
         position="top-right"
         autoClose={5000}
         hideProgressBar={false}
-        style={{ zIndex: 99999 }}
+        style={{ zIndex: 100001 }}
         newestOnTop={false}
         closeOnClick={false}
         rtl={false}
@@ -159,7 +157,7 @@ function App() {
         theme="light"
         transition={Bounce}
       />
-      <AIChatBox />
+      {chatbotEnabled && <AIChatBox />}
       {showPreferenceModal && user && (
         <PreferenceModal
           userId={user.id}

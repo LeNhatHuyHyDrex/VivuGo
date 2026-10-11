@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useSiteSettings } from '../../../context/SiteSettingsContext';
 import styles from './AIChatBox.module.scss';
 import { 
   CalendarBlank,
@@ -12,15 +13,13 @@ import {
   DotsThreeOutline,
   Star,
   Sparkle,
-  ClockCounterClockwise,
-  Trash,
   SignIn
 } from '@phosphor-icons/react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { chatbotService, type ChatSession, type RAGMessageResponse } from '../../../services/chatbotService';
+import { chatbotService } from '../../../services/chatbotService';
 import { itineraryService, type GeneratedItinerary } from '../../../services/itineraryService';
 import { type Hotel, type AdminItinerary, type ItineraryActivity } from '../../../services/adminService';
-import { getAttractions, type HighlightItem } from '../../../services/highlightService';
+import { type HighlightItem } from '../../../services/highlightService';
 import { getAttractionDetail, type Destination } from '../../../services/destinationService';
 
 // Local Assets
@@ -145,6 +144,9 @@ const AILogo: React.FC<{ size?: number; className?: string }> = ({ size = 28, cl
 );
 
 const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) => {
+  const { chatbotGreeting } = useSiteSettings();
+  // Greeting text is managed in Admin → Trung tâm AI / Thương hiệu & nội dung.
+  const WELCOME = useMemo<Message>(() => ({ ...WELCOME_MESSAGE, text: chatbotGreeting || WELCOME_MESSAGE.text }), [chatbotGreeting]);
   const [isOpen, setIsOpen] = useState(false);
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [selectedItineraryId, setSelectedItineraryId] = useState<number | undefined>(propItineraryId);
@@ -154,7 +156,10 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
   const [userItineraries, setUserItineraries] = useState<GeneratedItinerary[]>([]);
   const [isInitAttempted, setIsInitAttempted] = useState(false);
   const [lastUserId, setLastUserId] = useState<number | null>(null);
-  const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
+  const [messages, setMessages] = useState<Message[]>(() => [WELCOME]);
+  useEffect(() => {
+    setMessages((current) => (current.length === 1 && current[0].id === 'welcome' ? [WELCOME] : current));
+  }, [WELCOME]);
 
   // Sync selectedItineraryId with props if it changes (e.g. navigating to different itinerary)
   useEffect(() => {
@@ -162,7 +167,7 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
       setSelectedItineraryId(propItineraryId);
       setSessionId(null);
       setIsInitAttempted(false);
-      setMessages([WELCOME_MESSAGE]);
+      setMessages([WELCOME]);
     }
   }, [propItineraryId, selectedItineraryId]);
   const [inputValue, setInputValue] = useState('');
@@ -175,11 +180,6 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
   const [suggestedFoods, setSuggestedFoods] = useState<FoodItem[]>([]);
   const [suggestedPlaces, setSuggestedPlaces] = useState<Partial<Destination>[]>([]);
   const [isLoadingItineraries, setIsLoadingItineraries] = useState(false);
-  
-  // Chat Sessions History States
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const [userSessions, setUserSessions] = useState<ChatSession[]>([]);
-  const [isLoadingSessions, setIsLoadingSessions] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -209,7 +209,7 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
       console.log("[AIChatBox] User changed or logged out, resetting state");
       setSessionId(null);
       setIsInitAttempted(false);
-      setMessages([WELCOME_MESSAGE]);
+      setMessages([WELCOME]);
       setShowSelectionForm(true);
       setShowSuggestions(true);
       setLastUserId(currentUserId);
@@ -242,116 +242,12 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
   const handleNewChat = () => {
     setSessionId(null);
     setSelectedItineraryId(undefined);
-    setMessages([WELCOME_MESSAGE]);
+    setMessages([WELCOME]);
     setShowSelectionForm(true);
     setShowSuggestions(true);
     setSelectionMode('actions');
     setIsInitAttempted(false);
     fetchAndShowItineraries();
-  };
-
-  // Chat History operations
-  const handleToggleHistory = () => {
-    const nextState = !isHistoryOpen;
-    setIsHistoryOpen(nextState);
-    if (nextState) {
-      fetchUserSessions();
-    }
-  };
-
-  const fetchUserSessions = async () => {
-    try {
-      setIsLoadingSessions(true);
-      const res = await chatbotService.getUserSessions();
-      if (res.data.status === 200 && res.data.data) {
-        setUserSessions(res.data.data);
-      }
-    } catch (err) {
-      console.error("[AIChatBox] Failed to fetch user sessions:", err);
-    } finally {
-      setIsLoadingSessions(false);
-    }
-  };
-
-  const getItineraryTitle = (itineraryId: number | null) => {
-    if (!itineraryId) return "Trò chuyện chung";
-    const found = userItineraries.find(it => {
-      const rawId = it.id || (it as any).itineraryId;
-      const id = typeof rawId === 'string' ? parseInt(rawId) : rawId;
-      return id === itineraryId;
-    });
-    return found ? found.title : `Lộ trình #${itineraryId}`;
-  };
-
-  const handleSelectSession = async (session: ChatSession) => {
-    setIsHistoryOpen(false);
-    setSessionId(session.id);
-    setSelectedItineraryId(session.itineraryId || undefined);
-    setIsTyping(true);
-    setShowSelectionForm(false);
-    
-    try {
-      const historyRes = await chatbotService.getChatHistory(session.id);
-      if (historyRes.data.status === 200 && historyRes.data.data) {
-        const history: Message[] = [];
-        
-        historyRes.data.data.forEach((msg: RAGMessageResponse) => {
-          if (msg.userMessage) {
-            history.push({
-              id: `${msg.id}-user`,
-              text: msg.userMessage,
-              sender: 'user',
-              timestamp: new Date(msg.timestamp)
-            });
-          }
-          if (msg.aiResponse) {
-            history.push({
-              id: `${msg.id}-ai`,
-              text: msg.aiResponse,
-              sender: 'ai',
-              timestamp: new Date(msg.timestamp)
-            });
-          }
-        });
-        
-        if (history.length > 0) {
-          setMessages(history);
-          setShowSuggestions(false);
-        } else {
-          setMessages([
-            WELCOME_MESSAGE,
-            {
-              id: 'session-reconnect-' + Date.now(),
-              text: `Đã kết nối lại với phiên chat của lộ trình: ${getItineraryTitle(session.itineraryId)}. Hãy đặt câu hỏi bất kỳ để tôi hỗ trợ bạn nhé!`,
-              sender: 'ai',
-              timestamp: new Date()
-            }
-          ]);
-          setShowSuggestions(true);
-        }
-      }
-    } catch (err) {
-      console.error("[AIChatBox] Failed to load chat history:", err);
-    } finally {
-      setIsTyping(false);
-    }
-  };
-
-  const handleDeleteSession = async (e: React.MouseEvent, id: number) => {
-    e.stopPropagation(); // Avoid triggering click to load session
-    if (!window.confirm("Bạn có chắc chắn muốn xóa phiên chat này không?")) return;
-    
-    try {
-      const res = await chatbotService.deleteSession(id);
-      if (res.data.status === 200 || res.data.status === 204) {
-        setUserSessions(prev => prev.filter(s => s.id !== id));
-        if (sessionId === id) {
-          handleNewChat();
-        }
-      }
-    } catch (err) {
-      console.error("[AIChatBox] Failed to delete session:", err);
-    }
   };
 
   // Init session only when chat is opened and no session exists
@@ -375,112 +271,18 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
     }
   }, [propItineraryId, isOpen]);
 
-  const initSession = async () => {
+  const initSession = () => {
     setIsInitAttempted(true);
-    console.log("[AIChatBox] initSession - propItineraryId:", propItineraryId);
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
-      setMessages(prev => [...prev, {
-        id: 'require-login',
-        text: 'Vui lòng đăng nhập để tôi có thể hỗ trợ bạn lưu lại lịch sử trò chuyện và tư vấn lộ trình cá nhân nhé!',
-        sender: 'ai',
-        timestamp: new Date(),
-        isLoginPrompt: true
-      }]);
-      setShowSuggestions(false);
-      return;
-    }
-
-    try {
-      if (propItineraryId) {
-        const res = await chatbotService.getOrCreateSession(propItineraryId);
-        if (res.data.status === 200 && res.data.data) {
-          const session = res.data.data;
-          setSessionId(session.id);
-          setShowSelectionForm(false); // Hide the selection form since it is already selected via props
-          
-          // Fetch history
-          const historyRes = await chatbotService.getChatHistory(session.id);
-          if (historyRes.data.status === 200 && historyRes.data.data) {
-            const history: Message[] = [];
-            
-            historyRes.data.data.forEach((msg: RAGMessageResponse) => {
-              // If it's a message from user
-              if (msg.userMessage) {
-                history.push({
-                  id: `${msg.id}-user`,
-                  text: msg.userMessage,
-                  sender: 'user',
-                  timestamp: new Date(msg.timestamp)
-                });
-              }
-              
-              // If it's a message from AI
-              if (msg.aiResponse) {
-                history.push({
-                  id: `${msg.id}-ai`,
-                  text: msg.aiResponse,
-                  sender: 'ai',
-                  timestamp: new Date(msg.timestamp)
-                });
-              }
-            });
-            
-            if (history.length > 0) {
-              setMessages(history);
-              setShowSuggestions(false);
-            } else {
-              // Brand new session, greet user with selected itinerary title context
-              setShowSuggestions(true);
-              try {
-                const userStr = localStorage.getItem("user");
-                if (userStr) {
-                  const user = JSON.parse(userStr);
-                  const listRes = await itineraryService.getUserItineraries(user.id);
-                  if (listRes.data.status === 200 && listRes.data.data) {
-                    const itineraries = listRes.data.data;
-                    setUserItineraries(itineraries);
-                    const currentIt = itineraries.find((it: any) => {
-                      const rawId = it.id || (it as any).itineraryId;
-                      const id = typeof rawId === 'string' ? parseInt(rawId) : rawId;
-                      return id === propItineraryId;
-                    });
-                    if (currentIt) {
-                      setMessages(prev => [...prev, {
-                        id: 'session-created-' + Date.now(),
-                        text: `Đã kết nối thành công với lộ trình: ${currentIt.title}. Tôi đã sẵn sàng hỗ trợ bạn! Bạn muốn tôi tối ưu lại thời gian, gợi ý món ngon hay tìm thêm điểm tham quan cho lộ trình này?`,
-                        sender: 'ai',
-                        timestamp: new Date()
-                      }]);
-                    }
-                  }
-                }
-              } catch (err) {
-                console.error("[AIChatBox] Failed to resolve selected itinerary details:", err);
-                setMessages(prev => [...prev, {
-                  id: 'session-created-' + Date.now(),
-                  text: `Đã kết nối thành công với lộ trình của bạn. Tôi đã sẵn sàng hỗ trợ bạn! Bạn muốn tôi tối ưu lại thời gian, gợi ý món ngon hay tìm thêm điểm tham quan cho lộ trình này?`,
-                  sender: 'ai',
-                  timestamp: new Date()
-                }]);
-              }
-            }
-          }
-        }
-      } else {
-        // No itinerary selected yet (Home page). Start with a clean slate!
-        setSessionId(null);
-        setSelectedItineraryId(undefined);
-        setMessages([WELCOME_MESSAGE]);
-        setShowSuggestions(true);
-        setShowSelectionForm(true);
-        fetchAndShowItineraries();
-      }
-    } catch (error: any) {
-      console.error("Failed to initialize chat session:", error);
-      if (error.response?.status === 401) {
-        handleTokenExpired();
-      }
+    setSessionId(null);
+    if (propItineraryId) {
+      setSelectedItineraryId(propItineraryId);
+      setShowSelectionForm(false);
+      setShowSuggestions(true);
+    } else {
+      setSelectedItineraryId(undefined);
+      setShowSelectionForm(true);
+      setShowSuggestions(true);
+      fetchAndShowItineraries();
     }
   };
 
@@ -526,12 +328,9 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
     }
   };
 
-  const handleSelectItinerary = async (itinerary: GeneratedItinerary) => {
-    console.log("[AIChatBox] Full itinerary object:", itinerary);
+  const handleSelectItinerary = (itinerary: GeneratedItinerary) => {
     const rawId = itinerary.id || (itinerary as any).itineraryId;
-    const id = typeof rawId === 'string' ? parseInt(rawId) : rawId;
-    
-    console.log("[AIChatBox] handleSelectItinerary - Resolved ID:", id, "Title:", itinerary.title);
+    const id = typeof rawId === 'string' ? parseInt(rawId, 10) : rawId;
     
     if (!id) {
       console.error("[AIChatBox] Failed to resolve itinerary ID!");
@@ -540,58 +339,16 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
 
     setSelectedItineraryId(id);
     setShowSelectionForm(false);
-    
-    // Re-initialize session with selected itinerary context
-    try {
-      console.log("[AIChatBox] sync session with new itineraryId (getOrCreate):", id);
-      const res = await chatbotService.getOrCreateSession(id);
-      if (res.data.status === 200 || res.data.status === 201) {
-        if (res.data.data) {
-          const session = res.data.data;
-          setSessionId(session.id);
-          
-          // Fetch history for this session
-          const historyRes = await chatbotService.getChatHistory(session.id);
-          if (historyRes.data.status === 200 && historyRes.data.data && historyRes.data.data.length > 0) {
-            const history: Message[] = [];
-            historyRes.data.data.forEach((msg: RAGMessageResponse) => {
-              if (msg.userMessage) {
-                history.push({
-                  id: `${msg.id}-user`,
-                  text: msg.userMessage,
-                  sender: 'user',
-                  timestamp: new Date(msg.timestamp)
-                });
-              }
-              if (msg.aiResponse) {
-                history.push({
-                  id: `${msg.id}-ai`,
-                  text: msg.aiResponse,
-                  sender: 'ai',
-                  timestamp: new Date(msg.timestamp)
-                });
-              }
-            });
-            if (history.length > 0) {
-              setMessages(history);
-              setShowSuggestions(false);
-              return; // Stop here if history loaded
-            }
-          }
-          
-          // If no history, show success message from backend
-          const successMsg: Message = {
-            id: 'session-created-' + Date.now(),
-            text: `${res.data.message || "Đã kết nối thành công"} cho lộ trình: ${itinerary.title}. Tôi đã sẵn sàng hỗ trợ bạn! Bạn muốn tôi tối ưu lại thời gian, gợi ý món ngon hay tìm thêm điểm tham quan cho lộ trình này?`,
-            sender: 'ai',
-            timestamp: new Date()
-          };
-          setMessages(prev => [...prev, successMsg]);
-        }
+    setShowSuggestions(true);
+    setMessages(prev => [
+      ...prev,
+      {
+        id: 'session-created-' + Date.now(),
+        text: `Đã chọn lộ trình: "${itinerary.title}". Tôi đã sẵn sàng hỗ trợ bạn! Bạn muốn tôi tối ưu lại thời gian, gợi ý món ngon hay tìm thêm điểm tham quan cho lộ trình này?`,
+        sender: 'ai',
+        timestamp: new Date()
       }
-    } catch (error) {
-      console.error("[AIChatBox] Failed to sync session with itinerary:", error);
-    }
+    ]);
   };
 
   const handleSend = async (text?: string, itId?: number, intent: string = 'question', forcedSessionId?: number, hiddenContext?: string) => {
@@ -672,113 +429,32 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
 
       const currentSessionId = forcedSessionId || sessionId;
       console.log("[AIChatBox] currentSessionId:", currentSessionId);
-      
-      if (currentSessionId) {
-        const startTime = Date.now();
-        console.log("[AIChatBox] Calling chatbotService.sendMessage with intent:", detectedIntent);
-        const res = await chatbotService.sendMessage(currentSessionId, apiText, currentItId, detectedIntent);
-        console.log("[AIChatBox] sendMessage response:", res.data);
-        
-        // Ensure typing indicator shows for at least 1.2 seconds for realistic "thinking"
-        const elapsedTime = Date.now() - startTime;
-        const remainingDelay = Math.max(0, 1200 - elapsedTime);
-        
-        if ((res.data.status === 200 || res.data.status === 201) && res.data.data) {
-          const aiMsg = res.data.data;
-          const aiResponse: Message = {
-            id: aiMsg.id.toString(),
-            text: aiMsg.aiResponse || "", // Using aiResponse from RAG response
-            sender: 'ai',
-            timestamp: new Date(aiMsg.timestamp) // Using timestamp from RAG response
-          };
-          
-          setTimeout(() => {
-            setMessages(prev => [...prev, aiResponse]);
-            setIsTyping(false);
-          }, remainingDelay);
 
-          // Dynamic card loading based on detected intent after the AI message loads
-          setTimeout(async () => {
-            const currentItinerary = userItineraries.find(it => it.id === currentItId);
-            const provinceId = currentItinerary?.provinceId;
-
-            if (detectedIntent === 'place') {
-              try {
-                const attractionRes = await getAttractions(0, 10, provinceId);
-                const allPlaces = attractionRes.data.data?.content || [];
-                const mappedPlaces = allPlaces.map(p => ({
-                  id: p.id,
-                  name: p.name || "Địa điểm tham quan",
-                  price: p.averagePrice ? `${p.averagePrice.toLocaleString()}đ` : "Miễn phí",
-                  rating: (p.rating || 0).toString(),
-                  reviews: (p.reviewCount || 0).toString(),
-                  description: p.description || "Địa danh nổi tiếng với giá trị lịch sử và văn hóa đặc sắc.",
-                  heroImage: p.imageUrl || "https://placehold.co/600x400?text=Hình+ảnh+đang+cập+nhật"
-                })).slice(0, 4);
-
-                if (mappedPlaces.length > 0) {
-                  setSuggestedPlaces(mappedPlaces);
-                  setSelectionMode('places');
-                  setShowSelectionForm(true);
-                }
-              } catch (e) {
-                console.error("Failed to load attractions dynamically:", e);
-              }
-            } else if (detectedIntent === 'food') {
-              const foodData = [
-                { name: "Bánh mì Phượng", desc: "Bánh mì ngon nhất thế giới với nước sốt độc bản.", img: banhMiImg },
-                { name: "Cơm gà Bà Buội", desc: "Đặc sản Hội An với thịt gà ta thả vườn và cơm dẻo.", img: comGaImg },
-                { name: "Cao Lầu Thanh", desc: "Sợi mì vàng óng ăn kèm thịt xíu và rau sống Trà Quế.", img: caoLauImg }
-              ];
-              setSuggestedFoods(foodData);
-              setSelectionMode('foods');
-              setShowSelectionForm(true);
-            }
-          }, remainingDelay + 500);
-        } else {
-          setIsTyping(false);
-        }
-      } else {
-        // If sessionId is missing, try to create it on the fly
-        console.log("[AIChatBox] sessionId missing, attempting auto-creation with itId:", currentItId);
-        
-        let targetItId = currentItId;
-        
-        if (!targetItId && detectedIntent === 'optimize') {
-          setMessages(prev => [...prev, {
-            id: 'missing-itinerary-' + Date.now(),
-            text: 'Vui lòng chọn hoặc tạo một lộ trình trước khi thực hiện tối ưu nhé!',
-            sender: 'ai',
-            timestamp: new Date()
-          }]);
+      // Canonical grounded chat first (POST /v1/ai/chat) — no sessions/RAG.
+      try {
+        const history = messages.slice(-6).map((m) => ({ role: m.sender === 'user' ? 'user' as const : 'assistant' as const, content: m.text }));
+        const grounded = await chatbotService.aiChat(apiText, history);
+        if (grounded?.reply) {
+          setMessages((prev) => [...prev, { id: 'ai-' + Date.now(), text: grounded.reply, sender: 'ai', timestamp: new Date() }]);
           setIsTyping(false);
           return;
         }
-
-        // If targetItId is null/undefined (i.e. general chat), use POST createSession to create a session without itineraryId
-        let sessionRes;
-        if (!targetItId) {
-          console.log("[AIChatBox] Creating general session using POST /chatbot-rag/sessions");
-          sessionRes = await chatbotService.createSession(undefined);
-        } else {
-          console.log("[AIChatBox] Getting or creating itinerary-bound session using GET /chatbot-rag/sessions");
-          sessionRes = await chatbotService.getOrCreateSession(targetItId);
-        }
-        if (sessionRes.data.status === 200 || sessionRes.data.status === 201) {
-          if (sessionRes.data.data) {
-            const newId = sessionRes.data.data.id;
-            setSessionId(newId);
-            
-            // Pass the NEW id to the recursive call to prevent infinite loop
-            // Keep currentItId as undefined so the message is sent generally
-            handleSend(displayText, currentItId, detectedIntent, newId, hiddenContext);
-          } else {
-            setIsTyping(false);
-          }
-        } else {
-          setIsTyping(false);
-        }
+      } catch (err) {
+        console.warn("[AIChatBox] canonical /ai/chat failed:", err);
+        setMessages((prev) => [...prev, {
+          id: 'ai-error-' + Date.now(),
+          text: 'Trợ lý AI hiện chưa phản hồi được. Bạn thử lại sau nhé.',
+          sender: 'ai',
+          timestamp: new Date()
+        }]);
+        setIsTyping(false);
+        return;
       }
+
+      // The grounded endpoint is the only supported chat contract.
+      setIsTyping(false);
+      return;
+
     } catch (error: unknown) {
       console.error("Failed to send message:", error);
       const err = error as { response?: { status?: number } };
@@ -907,22 +583,13 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
               </div>
               <div className={styles.headerActions}>
                 {isLoggedIn && (
-                  <>
-                    <button 
-                      onClick={handleToggleHistory}
-                      title="Lịch sử trò chuyện"
-                      className={`${styles.newChatBtn} ${styles.historyToggle} ${isHistoryOpen ? styles.activeBtn : ''}`}
-                    >
-                      <ClockCounterClockwise size={18} weight="bold" />
-                    </button>
-                    <button 
-                      onClick={handleNewChat}
-                      title="Tư vấn lộ trình khác"
-                      className={styles.newChatBtn}
-                    >
-                      <Plus size={18} weight="bold" />
-                    </button>
-                  </>
+                  <button 
+                    onClick={handleNewChat}
+                    title="Tư vấn lộ trình khác"
+                    className={styles.newChatBtn}
+                  >
+                    <Plus size={18} weight="bold" />
+                  </button>
                 )}
                 <button onClick={() => setIsOpen(false)} title="Thu nhỏ">
                   <Minus size={18} weight="bold" />
@@ -932,63 +599,6 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
                 </button>
               </div>
             </div>
-
-            {/* Session History Panel Overlay */}
-            <AnimatePresence>
-              {isHistoryOpen && (
-                <motion.div 
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -20 }}
-                  className={styles.historyPanel}
-                >
-                  <div className={styles.historyHeader}>
-                    <h3>Lịch sử trò chuyện</h3>
-                    <button className={styles.closeHistoryBtn} onClick={() => setIsHistoryOpen(false)}>
-                      <X size={16} weight="bold" />
-                    </button>
-                  </div>
-                  <div className={styles.historyList}>
-                    {isLoadingSessions ? (
-                      <div className={styles.historyLoading}>
-                        <div className={styles.spinner} />
-                        <span>Đang tải các phiên chat...</span>
-                      </div>
-                    ) : userSessions.length > 0 ? (
-                      [...userSessions].sort((a, b) => b.id - a.id).map((session) => (
-                        <div 
-                          key={session.id} 
-                          className={`${styles.sessionCard} ${sessionId === session.id ? styles.activeSession : ''}`}
-                          onClick={() => handleSelectSession(session)}
-                        >
-                          <div className={styles.sessionInfo}>
-                            <ChatCircleDots size={20} weight="bold" />
-                            <div className={styles.sessionText}>
-                              <strong>{getItineraryTitle(session.itineraryId)}</strong>
-                              <span>
-                                {new Date(session.updatedAt || session.createdAt).toLocaleDateString("vi-VN")} • {session.messageCount || 0} tin nhắn
-                              </span>
-                            </div>
-                          </div>
-                          <button 
-                            className={styles.deleteSessionBtn}
-                            onClick={(e) => handleDeleteSession(e, session.id)}
-                            title="Xóa phiên chat"
-                          >
-                            <Trash size={16} />
-                          </button>
-                        </div>
-                      ))
-                    ) : (
-                      <div className={styles.emptyHistory}>
-                        <ClockCounterClockwise size={32} weight="bold" />
-                        <p>Chưa có lịch sử trò chuyện nào.</p>
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
             <div className={styles.messageArea} ref={messageAreaRef}>
               <AnimatePresence initial={false}>

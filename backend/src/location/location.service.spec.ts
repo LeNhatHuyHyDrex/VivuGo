@@ -60,7 +60,8 @@ describe('LocationService', () => {
       radiusKm: 50,
       bookableOnly: true,
     });
-    expect(bookable.data).toHaveLength(1);
+    // The son-tra-retreat demo is discovery-only, so no in-memory marker is bookable.
+    expect(bookable.data).toHaveLength(0);
     expect(bookable.data.every((marker) => marker.bookable)).toBe(true);
     expect(bookable.appliedFilters.bookableOnly).toBe(true);
   });

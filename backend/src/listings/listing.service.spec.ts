@@ -102,7 +102,7 @@ function createPrismaMock() {
       create: jest.fn(),
       update: jest.fn(),
     },
-    mediaAsset: { count: jest.fn() },
+    mediaAsset: { count: jest.fn(), findMany: jest.fn() },
     roomType: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
     roomRate: { upsert: jest.fn(), count: jest.fn() },
     roomInventory: { findUnique: jest.fn(), upsert: jest.fn(), count: jest.fn() },
@@ -113,6 +113,7 @@ function createPrismaMock() {
       count: jest.fn(),
     },
     listingReadinessCheck: { create: jest.fn() },
+    listingReviewEvent: { create: jest.fn(), findMany: jest.fn() },
   };
   prisma.$transaction = jest.fn((arg: any) =>
     typeof arg === 'function' ? arg(prisma) : Promise.all(arg)
@@ -157,7 +158,6 @@ describe('ListingService (Prisma-backed)', () => {
       city: 'Da Nang',
       address: 'Son Tra',
       mediaCount: 0,
-      verificationStatus: 'VERIFIED',
     });
     // Simulate the separate upload/confirm step required before activation readiness.
     prisma.mediaAsset.count.mockResolvedValue(3);
@@ -211,7 +211,6 @@ describe('ListingService (Prisma-backed)', () => {
       city: 'Da Nang',
       address: 'Son Tra',
       mediaCount: 0,
-      verificationStatus: 'VERIFIED',
     });
 
     expect(listing.status).toBe('DRAFT');
@@ -222,7 +221,8 @@ describe('ListingService (Prisma-backed)', () => {
           partnerId: PARTNER_ID,
           name: 'Son Tra Retreat',
           status: 'DRAFT',
-          verificationStatus: 'VERIFIED',
+          // Verification is admin-only: a new listing always starts PENDING.
+          verificationStatus: 'PENDING',
         }),
       })
     );
@@ -293,6 +293,20 @@ describe('ListingService (Prisma-backed)', () => {
     expect(prisma.accommodation.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: LISTING_ID }, data: { status: 'ACTIVE' } })
     );
+  });
+
+  it('submits a ready listing for admin review only when the partner account is approved', async () => {
+    const listing = await readyListing();
+    prisma.accommodation.findFirst.mockResolvedValue(accommodationRow({ status: 'DRAFT', verificationStatus: 'PENDING' }));
+    prisma.partnerProfile.findUnique.mockResolvedValueOnce({ status: 'PENDING' });
+    await expect(service.submitForReview(listing.id, USER_ID)).rejects.toThrow(ConflictException);
+
+    prisma.partnerProfile.findUnique.mockResolvedValue({ id: PARTNER_ID, status: 'ACTIVE' });
+    prisma.accommodation.update.mockResolvedValue(accommodationRow({ status: 'PENDING_REVIEW', verificationStatus: 'PENDING' }));
+    const result = await service.submitForReview(listing.id, USER_ID);
+    expect(result.listing.status).toBe('PENDING_REVIEW');
+    expect(prisma.accommodation.update).toHaveBeenCalledWith(expect.objectContaining({ data: { status: 'PENDING_REVIEW', verificationStatus: 'PENDING' } }));
+    expect(prisma.listingReviewEvent.create).toHaveBeenCalledWith({ data: { accommodationId: LISTING_ID, action: 'SUBMITTED', actorId: null } });
   });
 
   it('rejects activation when readiness is incomplete', async () => {
@@ -399,17 +413,34 @@ describe('ListingService (Prisma-backed)', () => {
 
   it('lists only the accommodations owned by the acting partner', async () => {
     prisma.accommodation.findMany.mockResolvedValue([accommodationRow()]);
+    prisma.mediaAsset.findMany.mockResolvedValue([
+      { ownerId: LISTING_ID, secureUrl: 'https://img/cover.jpg', isCover: true, sortOrder: 1 },
+      { ownerId: LISTING_ID, secureUrl: 'https://img/other.jpg', isCover: false, sortOrder: 0 },
+    ]);
 
     const listings = await service.listListings(USER_ID);
 
     expect(listings).toHaveLength(1);
-    expect(listings[0]).toMatchObject({ id: LISTING_ID, partnerUserId: USER_ID, mediaCount: 0 });
+    expect(listings[0]).toMatchObject({ id: LISTING_ID, partnerUserId: USER_ID, mediaCount: 2, coverUrl: 'https://img/cover.jpg' });
     expect(prisma.accommodation.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { partnerId: PARTNER_ID, deletedAt: null },
         orderBy: { createdAt: 'desc' },
       })
     );
+  });
+
+  it('reads a day-by-day calendar merging rates and inventory, with gaps left null', async () => {
+    prisma.roomRate.findMany = jest.fn().mockResolvedValue([{ stayDate: new Date('2030-01-01T00:00:00Z'), priceMinor: 900000n }]);
+    prisma.roomInventory.findMany = jest.fn().mockResolvedValue([
+      { stayDate: new Date('2030-01-01T00:00:00Z'), totalUnits: 4, bookedUnits: 1, heldUnits: 1, status: 'OPEN' },
+    ]);
+
+    const cal = await service.getCalendar(roomTypeRow().id, USER_ID, '2030-01-01', 3);
+
+    expect(cal.days).toHaveLength(3);
+    expect(cal.days[0]).toEqual({ date: '2030-01-01', priceMinor: 900000, totalUnits: 4, bookedUnits: 1, heldUnits: 1, status: 'OPEN' });
+    expect(cal.days[1]).toMatchObject({ date: '2030-01-02', priceMinor: null, totalUnits: null, status: null });
   });
 
   it('returns an empty listing index when the actor has no partner profile', async () => {

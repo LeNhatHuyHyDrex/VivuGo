@@ -4,25 +4,22 @@ import "./index.css";
 import App from "./App.tsx";
 import { BrowserRouter } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import { Provider } from "react-redux";
 import { store } from "./redux/store";
 import { ThemeProvider } from "./context/ThemeContext.tsx";
 import { SessionProvider } from "./context/SessionContext";
-
-const GOOGLE_CLIENT_ID =
-  import.meta.env.VITE_GOOGLE_CLIENT_ID || "35389148779-5q201oc5grq17f0934nosdlshqcqr8b8.apps.googleusercontent.com";
+import { SiteSettingsProvider } from "./context/SiteSettingsContext";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Provider store={store}>
       <ThemeProvider>
         <SessionProvider>
-          <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+          <SiteSettingsProvider>
             <BrowserRouter>
               <App />
             </BrowserRouter>
-          </GoogleOAuthProvider>
+          </SiteSettingsProvider>
         </SessionProvider>
       </ThemeProvider>
     </Provider>

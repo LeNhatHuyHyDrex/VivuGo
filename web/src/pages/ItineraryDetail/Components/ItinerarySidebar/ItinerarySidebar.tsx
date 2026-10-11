@@ -1,16 +1,22 @@
-import React, { useState, useRef, useEffect } from "react";
-import { type RoutePoint, type TravelMetric } from "../../types";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { type LodgingStay, type RoutePoint, type TravelMetric, type TripMeta } from "../../types";
 import { toast } from "react-toastify";
+import { getWeatherForecast, type WeatherData } from "../../../../services/weatherService";
+import { reviewBudget, type BudgetReview, type ReplacementCandidate } from "../../../../services/planToolService";
+import { apiErrorMessage } from "../../../../utils/apiError";
 import {
-  type ItineraryType,
-  type GeneratedItinerary,
-} from "../../../../services/itineraryService";
-import {
-  getWeatherForecast,
-  type WeatherData,
-} from "../../../../services/weatherService";
+  costBuckets,
+  dateOfDay,
+  dayActivityCost,
+  estimateLeg,
+  formatVnd,
+  hasRealCoords,
+  totalTripCost,
+} from "../../itineraryModel";
 import styles from "./ItinerarySidebar.module.scss";
 import PlaceCard from "../PlaceCard/PlaceCard";
+import LodgingCard, { type LodgingRole } from "../LodgingCard/LodgingCard";
+import type { MyBooking } from "../../../../services/bookingService";
 import {
   ChartBar,
   Money,
@@ -19,8 +25,6 @@ import {
   PlayCircle,
   StopCircle,
   PlusCircle,
-  SunHorizon,
-  MoonStars,
   RocketLaunch,
   X,
   DotsThreeOutlineVertical,
@@ -33,8 +37,13 @@ import {
   CloudRain,
   MagicWand,
   Info,
+  House,
+  ForkKnife,
+  Ticket,
+  ShareNetwork,
+  CheckCircle,
+  Bed,
 } from "@phosphor-icons/react";
-import * as Icons from "@phosphor-icons/react";
 import {
   DndContext,
   closestCenter,
@@ -43,349 +52,311 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import {
-  arrayMove,
-  SortableContext,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { arrayMove, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 
 interface Props {
   points: RoutePoint[];
+  lodging: LodgingStay | null;
+  lodgingBooking?: MyBooking | null;
+  meta: TripMeta;
+  isSaved: boolean;
+  isDirty: boolean;
   activePointId: string | null;
+  lodgingActive: boolean;
   onPointClick: (id: string) => void;
+  onFocusLodging: () => void;
   isPreviewing: boolean;
   onTogglePreview: () => void;
   onOpenAddModal: () => void;
-  planData?: {
-    destination: string;
-    budget: string;
-    peopleGroup: string;
-    interests: string[];
-    travelDate: string;
-  };
   metrics?: Record<string, TravelMetric>;
   activeDay: number;
   setActiveDay: (day: number) => void;
   onOpenNavigation: (lat: number, lng: number, name: string) => void;
-  onFetchSample?: () => void;
-  fullItinerary?: GeneratedItinerary | ItineraryType | null;
+  onOptimize: () => void;
   isMapExpanded?: boolean;
   onToggleMap?: () => void;
-  status?: "DRAFT" | "PUBLISHED";
-  onPublish?: () => void;
-  isPublishing?: boolean;
+  onSave: () => void;
+  onShare: () => void;
+  isSaving?: boolean;
   isLoading?: boolean;
   onDeleteSpot?: (id: string) => void;
   onEditSpot?: (point: RoutePoint) => void;
+  onReplaceSpot?: (current: RoutePoint, next: ReplacementCandidate) => void;
+  onPriceChange?: (updated: RoutePoint) => void;
   onReorder?: (newPoints: RoutePoint[]) => void;
+  onSwapLodging: () => void;
+  onBookLodging: () => void;
+  onLodgingPriceChange: (pricePerNight: number) => void;
   hasOptimized?: boolean;
   showNearby?: boolean;
 }
 
-const parseBudgetValue = (budgetStr?: string | number) => {
-  if (!budgetStr) return 0;
-  const cleaned = String(budgetStr).replace(/[^\d]/g, "");
-  return parseInt(cleaned, 10) || 0;
+const minutesOf = (time: string) => {
+  const [h, m] = String(time).split(":").map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : NaN;
 };
 
 const ItinerarySidebar: React.FC<Props> = ({
   points,
+  lodging,
+  lodgingBooking = null,
+  meta,
+  isSaved,
+  isDirty,
   activePointId,
+  lodgingActive,
   onPointClick,
+  onFocusLodging,
   isPreviewing,
   onTogglePreview,
   onOpenAddModal,
-  planData,
   metrics = {},
   activeDay,
   setActiveDay,
   onOpenNavigation,
-  onFetchSample,
-  fullItinerary,
+  onOptimize,
   onToggleMap,
-  status = "DRAFT",
-  onPublish,
-  isPublishing = false,
+  onSave,
+  onShare,
+  isSaving = false,
   isLoading = false,
   onDeleteSpot,
   onEditSpot,
+  onReplaceSpot,
+  onPriceChange,
   onReorder,
+  onSwapLodging,
+  onBookLodging,
+  onLodgingPriceChange,
   hasOptimized = false,
   showNearby = false,
 }) => {
   const [showStats, setShowStats] = useState(false);
   const [showFooter, setShowFooter] = useState(true);
   const [weatherMap, setWeatherMap] = useState<Record<string, WeatherData>>({});
+  const [budgetReview, setBudgetReview] = useState<BudgetReview | null>(null);
+  const [isReviewing, setIsReviewing] = useState(false);
   const statsRef = useRef<HTMLDivElement>(null);
 
-  const totalCost = points.reduce((acc, p) => acc + (p.estimatedCost || 0), 0);
-  const plannedBudget = parseBudgetValue(
-    fullItinerary?.budget || planData?.budget,
-  );
+  const totalCost = totalTripCost({ points, lodging });
+  const plannedBudget = meta.budget;
   const isOverBudget = plannedBudget > 0 && totalCost > plannedBudget;
-  const budgetProgress =
-    plannedBudget > 0 ? (totalCost / plannedBudget) * 100 : 0;
+  const budgetProgress = plannedBudget > 0 ? (totalCost / plannedBudget) * 100 : 0;
+  const dayCount = Math.max(meta.dayCount, ...points.map((p) => p.day || 1), 1);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-  );
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-
     const oldIndex = points.findIndex((p) => p.id === active.id);
     const newIndex = points.findIndex((p) => p.id === over.id);
-
-    if (onReorder) {
-      const newPoints = arrayMove(points, oldIndex, newIndex);
-      onReorder(newPoints);
-    }
+    if (oldIndex < 0 || newIndex < 0) return;
+    // Only reorder inside the same day.
+    if ((points[oldIndex].day || 1) !== (points[newIndex].day || 1)) return;
+    onReorder?.(arrayMove(points, oldIndex, newIndex));
   };
 
-  const getConflict = (point: RoutePoint, nextPoint?: RoutePoint) => {
-    const [h, m] = point.time.split(":").map(Number);
-    const timeInMins = h * 60 + m;
-
-    // 1. Business hours (Simulated)
-    if (point.type === "attraction") {
-      if (timeInMins >= 20 * 60)
-        return "Địa điểm tham quan có thể đã đóng cửa sau 20h.";
-      if (timeInMins < 8 * 60)
-        return "Hầu hết các địa điểm tham quan chỉ mở cửa sau 08:00.";
+  // Honest conflict: only an actual overlap with the next stop of the same day.
+  const getConflict = (point: RoutePoint, next?: RoutePoint) => {
+    if (!next) return null;
+    const end = point.endTime ? minutesOf(point.endTime) : NaN;
+    const nextStart = minutesOf(next.time);
+    if (Number.isFinite(end) && Number.isFinite(nextStart) && end > nextStart) {
+      return "Giờ kết thúc trùng với địa điểm tiếp theo. Nhấn 'Tối ưu' để sắp xếp lại.";
     }
-
-    // 2. Overlap with next
-    if (nextPoint && nextPoint.day === point.day) {
-      const [nh, nm] = nextPoint.time.split(":").map(Number);
-      const nextTimeInMins = nh * 60 + nm;
-      if (timeInMins >= nextTimeInMins) {
-        return "Thời gian trùng lặp với địa điểm tiếp theo. Nhấn 'Tối ưu' để sắp xếp lại.";
-      }
-    }
-
     return null;
   };
 
-  const hasConflicts = points.some((p, i) => {
-    // We need to find the next point in the same day for this check
-    const nextInDay = points.slice(i + 1).find(next => next.day === p.day);
-    return getConflict(p, nextInDay) !== null;
-  });
+  const hasConflicts = useMemo(() => {
+    for (let day = 1; day <= dayCount; day++) {
+      const list = points.filter((p) => (p.day || 1) === day);
+      for (let i = 0; i < list.length - 1; i++) if (getConflict(list[i], list[i + 1])) return true;
+    }
+    return false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [points, dayCount]);
 
   const handleSaveClick = () => {
-    if (isOverBudget || hasConflicts) {
-      toast.warning(
-        isOverBudget 
-          ? "Tổng chi phí đang vượt quá ngân sách! Hãy nhấn 'Tối ưu' để cân đối lại."
-          : "Lịch trình đang có sự trùng lặp thời gian! Hãy nhấn 'Tối ưu' để sắp xếp lại.",
-        { position: "top-right", autoClose: 5000 }
-      );
-      return;
+    if (hasConflicts) {
+      toast.warning("Lịch trình có giờ trùng nhau — vẫn lưu được, bạn có thể bấm 'Tối ưu' để sắp xếp lại.");
     }
-    onPublish?.();
+    onSave();
   };
 
+  // Weather: from the lodging (the day's base) or the first stop with real coordinates.
+  const weatherAnchor = useMemo(
+    () => (hasRealCoords(lodging) ? { lat: lodging!.lat as number, lng: lodging!.lng as number } : points.find((p) => hasRealCoords(p))),
+    [lodging, points],
+  );
   useEffect(() => {
-    const fetchRealWeather = async () => {
-      try {
-        const lat = points[0]?.lat || 16.047;
-        const lng = points[0]?.lng || 108.206;
-        console.log("Fetching weather for:", lat, lng);
-        const data = await getWeatherForecast(lat, lng);
-        console.log("Weather data received:", data);
-        setWeatherMap(data.daily);
-      } catch (err) {
-        console.error("Weather fetch error:", err);
-      }
+    if (!weatherAnchor) return;
+    let cancelled = false;
+    getWeatherForecast(weatherAnchor.lat, weatherAnchor.lng)
+      .then((data) => !cancelled && setWeatherMap(data.daily))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
     };
-    if (points.length > 0) {
-      fetchRealWeather();
-    }
-  }, [points]);
+  }, [weatherAnchor?.lat, weatherAnchor?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        showStats &&
-        statsRef.current &&
-        !statsRef.current.contains(event.target as Node)
-      ) {
-        setShowStats(false);
-      }
+      if (showStats && statsRef.current && !statsRef.current.contains(event.target as Node)) setShowStats(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showStats]);
 
-  const dailyPoints = points.filter(
-    (p) => Number(p.day || 1) === Number(activeDay),
-  );
-
-  const handleTabClick = (day: number) => {
-    setActiveDay(day);
-    setShowStats(false);
-  };
+  const dailyPoints = points.filter((p) => Number(p.day || 1) === Number(activeDay));
 
   const getWeatherIcon = (code: number) => {
     if (code === 0) return <Sun size={14} weight="fill" />;
     if (code <= 3) return <CloudSun size={14} weight="fill" />;
-    if (code <= 65 || (code >= 80 && code <= 82))
-      return <CloudRain size={14} weight="fill" />;
-    if (code >= 95) return <CloudRain size={14} weight="fill" />; // Thunderstorm
+    if (code <= 65 || (code >= 80 && code <= 82)) return <CloudRain size={14} weight="fill" />;
+    if (code >= 95) return <CloudRain size={14} weight="fill" />;
     return <CloudSun size={14} weight="fill" />;
   };
 
-  const getDayWeather = (dayIndex: number) => {
-    const baseDateStr = fullItinerary?.startDate || planData?.travelDate;
-    if (!baseDateStr) return null;
-
-    const date = Array.isArray(baseDateStr)
-      ? new Date(baseDateStr[0], baseDateStr[1] - 1, baseDateStr[2])
-      : new Date(baseDateStr as string);
-
-    if (isNaN(date.getTime())) return null;
-
-    date.setDate(date.getDate() + dayIndex - 1);
-    const dateKey = date.toISOString().split("T")[0];
-
-    // 1. Try exact date match
-    if (weatherMap[dateKey]) return weatherMap[dateKey];
-
-    // 2. Fallback: If no exact match (e.g. trip in past/future),
-    // show weather for the corresponding day of the current week for demo
-    const forecastDates = Object.keys(weatherMap).sort();
-    if (forecastDates.length > 0) {
-      const fallbackKey = forecastDates[(dayIndex - 1) % forecastDates.length];
-      return weatherMap[fallbackKey];
-    }
-
-    return null;
+  // Only a real forecast for that exact date — never recycled from another day.
+  const getDayWeather = (day: number) => {
+    const live = weatherMap[dateOfDay(meta.startDate, day)];
+    if (live) return { weatherCode: live.weatherCode, temp: live.temp, rain: null as number | null };
+    const planned = meta.dayWeather[day];
+    // Plan forecast has no WMO code: derive the icon from rain probability.
+    return planned ? { weatherCode: planned.rain >= 60 ? 61 : planned.rain >= 30 ? 3 : 0, temp: planned.temp, rain: planned.rain } : null;
   };
 
-  const getSmartInsights = (dayPoints: RoutePoint[]) => {
-    const tips = [];
-    if (dayPoints.length === 0)
-      return [
-        "Hôm nay là ngày nghỉ ngơi của bạn. Hãy tận hưởng không khí tại khách sạn!",
-      ];
+  const formatDayLabel = (day: number) => {
+    const date = new Date(`${dateOfDay(meta.startDate, day)}T00:00:00`);
+    if (isNaN(date.getTime())) return "--/--";
+    const weekday = new Intl.DateTimeFormat("vi-VN", { weekday: "short" }).format(date);
+    const dayMonth = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit" }).format(date);
+    return `${weekday}, ${dayMonth}`;
+  };
 
-    const hasOutdoor = dayPoints.some(
-      (p) => p.type === "attraction" || p.type === "other",
-    );
-    const hasDining = dayPoints.some((p) => p.type === "restaurant");
-    const hasBeach = dayPoints.some(
-      (p) =>
-        p.name.toLowerCase().includes("biển") ||
-        p.name.toLowerCase().includes("bãi"),
-    );
-    const isLongDay = dayPoints.length > 3;
+  const startDateLabel = (() => {
+    const date = new Date(`${meta.startDate}T00:00:00`);
+    return isNaN(date.getTime()) ? meta.startDate : new Intl.DateTimeFormat("vi-VN").format(date);
+  })();
 
-    if (hasOutdoor)
-      tips.push(
-        "Sáng nay bạn nên mang theo kem chống nắng và mũ vì sẽ tham quan ngoài trời nhiều.",
-      );
-    if (hasDining)
-      tips.push(
-        "Các nhà hàng tại đây thường rất đông vào giờ cao điểm, bạn nên đặt bàn trước.",
-      );
-    if (hasBeach)
-      tips.push(
-        "Chuẩn bị đồ bơi và khăn tắm nếu bạn có ý định xuống tắm biển Đà Nẵng.",
-      );
-    if (isLongDay)
-      tips.push(
-        "Lịch trình hôm nay di chuyển khá nhiều, đừng quên sạc đầy pin điện thoại và mang theo sạc dự phòng.",
-      );
-
-    // Fallback if no specific tips
-    if (tips.length === 0)
-      tips.push(
-        "Hãy kiểm tra kỹ thời gian mở cửa của các địa điểm trước khi khởi hành.",
-      );
-
+  const getSmartInsights = (dayList: RoutePoint[]) => {
+    const tips: string[] = [];
+    if (dayList.length === 0) return ["Ngày này đang trống — hãy thêm địa điểm hoặc nghỉ ngơi tại chỗ ở."];
+    if (dayList.some((p) => p.type === "attraction" || p.type === "other"))
+      tips.push("Mang theo kem chống nắng và mũ vì sẽ tham quan ngoài trời.");
+    if (dayList.some((p) => p.type === "restaurant")) tips.push("Giờ ăn cao điểm thường đông, nên đặt bàn trước.");
+    if (dayList.some((p) => /biển|bãi/i.test(p.name))) tips.push("Chuẩn bị đồ bơi và khăn tắm nếu bạn muốn xuống biển.");
+    if (dayList.length > 4) tips.push("Hôm nay di chuyển khá nhiều, nhớ mang sạc dự phòng.");
+    if (tips.length === 0) tips.push("Kiểm tra giờ mở cửa của các địa điểm trước khi khởi hành.");
     return tips.slice(0, 2);
   };
-
   const dailyInsights = getSmartInsights(dailyPoints);
 
-  const renderTimelineGroup = (
-    title: string,
-    groupPoints: RoutePoint[],
-    icon: React.ReactNode,
-    color: string,
-  ) => {
-    if (groupPoints.length === 0) return null;
+  const lodgingRole: LodgingRole = activeDay === 1 ? "arrive" : activeDay >= dayCount && dayCount > 1 ? "depart" : "stay";
 
+  const renderLeg = (
+    key: string,
+    label: string,
+    leg: { meters: number; minutes: number } | null,
+    color: string,
+    icon?: React.ReactNode,
+  ) => (
+    <div className={styles.timelineConnector} key={key}>
+      <div className={styles.flowingLine} style={{ background: color }}></div>
+      <div className={styles.distanceBubble}>
+        {leg ? (
+          <>
+            {icon ?? (leg.meters < 1000 ? <PersonSimpleWalk size={14} weight="fill" /> : leg.meters < 5000 ? <Moped size={14} weight="fill" /> : <Car size={14} weight="fill" />)}
+            <span>
+              {label} <b>{(leg.meters / 1000).toFixed(1)} km</b> • {leg.minutes} phút
+            </span>
+          </>
+        ) : (
+          <span>
+            {label} · chưa tính được khoảng cách
+          </span>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderTimeline = () => {
+    const color = "#0ea5e9";
+    const first = dailyPoints[0];
+    const last = dailyPoints[dailyPoints.length - 1];
     return (
       <div className={styles.timeGroup}>
         <div className={styles.groupHeader}>
-          <div
-            className={styles.iconBox}
-            style={{ color: color, background: `${color}15` }}
-          >
-            {icon}
+          <div className={styles.iconBox} style={{ color, background: `${color}15` }}>
+            <CalendarBlank size={20} weight="fill" />
           </div>
-          <h3 className={styles.groupTitle}>{title}</h3>
-          <span className={styles.countBadge}>
-            {groupPoints.length} địa điểm
-          </span>
+          <h3 className={styles.groupTitle}>Lộ trình Ngày {activeDay}</h3>
+          <span className={styles.countBadge}>{dailyPoints.length} địa điểm</span>
         </div>
 
         <div className={styles.groupContent}>
-          <SortableContext
-            items={groupPoints.map((p) => p.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            {groupPoints.map((point, idx) => {
-              const globalIdx = points.findIndex((p) => p.id === point.id) + 1;
+          {lodging && (
+            <>
+              <LodgingCard
+                lodging={lodging}
+                role={lodgingRole}
+                active={lodgingActive}
+                booking={lodgingBooking}
+                onFocus={onFocusLodging}
+                onSwap={onSwapLodging}
+                onBook={onBookLodging}
+                onPriceChange={onLodgingPriceChange}
+                onNavigate={hasRealCoords(lodging) ? () => onOpenNavigation(lodging.lat as number, lodging.lng as number, lodging.name) : undefined}
+              />
+              {first && renderLeg("from-lodging", "Từ chỗ ở", estimateLeg(lodging, first), "#8b5cf6", <Bed size={14} weight="fill" />)}
+            </>
+          )}
+          <SortableContext items={dailyPoints.map((p) => p.id)} strategy={verticalListSortingStrategy}>
+            {dailyPoints.map((point, idx) => {
+              const next = dailyPoints[idx + 1];
+              const metric = next ? metrics[`${point.id}-${next.id}`] : undefined;
               return (
                 <React.Fragment key={point.id}>
                   <PlaceCard
                     point={point}
-                    index={globalIdx}
+                    index={idx + 1}
                     isActive={activePointId === point.id}
                     onClick={() => onPointClick(point.id)}
                     onOpenNavigation={onOpenNavigation}
                     onEdit={onEditSpot}
                     onDelete={onDeleteSpot}
-                    conflictMsg={getConflict(point, groupPoints[idx + 1])}
+                    onReplace={onReplaceSpot}
+                    onPriceChange={onPriceChange}
+                    conflictMsg={getConflict(point, next)}
                   />
-
-                  {idx < groupPoints.length - 1 && (
+                  {next && (
                     <div className={styles.timelineConnector}>
-                      <div
-                        className={styles.flowingLine}
-                        style={{ background: color }}
-                      ></div>
+                      <div className={styles.flowingLine} style={{ background: color }}></div>
                       <div className={styles.distanceBubble}>
-                        {(() => {
-                          const nextPoint = groupPoints[idx + 1];
-                          const metric = metrics[`${point.id}-${nextPoint.id}`];
-
-                          if (!metric)
+                        {!metric ? (
+                          <span className={styles.calculating}>...</span>
+                        ) : metric.note === "same-place" ? (
+                          <>
+                            <PersonSimpleWalk size={14} weight="fill" />
+                            <span>Cùng vị trí</span>
+                          </>
+                        ) : metric.note === "unknown-coords" ? (
+                          <span>Chưa tính được khoảng cách</span>
+                        ) : (
+                          (() => {
+                            const dist = parseFloat(metric.distance);
+                            const Icon = dist < 1 ? PersonSimpleWalk : dist < 5 ? Moped : Car;
                             return (
-                              <span className={styles.calculating}>...</span>
+                              <>
+                                <Icon size={14} weight="fill" />
+                                <span>
+                                  <b>{metric.distance} km</b> • {metric.duration} phút
+                                </span>
+                              </>
                             );
-
-                          const dist = parseFloat(metric.distance);
-                          let TransportIcon = Car;
-                          if (dist < 1) TransportIcon = PersonSimpleWalk;
-                          else if (dist < 5) TransportIcon = Moped;
-
-                          return (
-                            <>
-                              <TransportIcon size={14} weight="fill" />
-                              <span>
-                                <b>{metric.distance} km</b> • {metric.duration} phút
-                              </span>
-                            </>
-                          );
-                        })()}
+                          })()
+                        )}
                       </div>
                     </div>
                   )}
@@ -393,9 +364,35 @@ const ItinerarySidebar: React.FC<Props> = ({
               );
             })}
           </SortableContext>
+          {lodging && last && renderLeg("to-lodging", "Về chỗ ở", estimateLeg(last, lodging), "#8b5cf6", <House size={14} weight="fill" />)}
         </div>
       </div>
     );
+  };
+
+  const buckets = costBuckets({ points, lodging });
+  const handleReview = async () => {
+    setIsReviewing(true);
+    try {
+      const res = await reviewBudget({
+        budgetMinor: plannedBudget,
+        items: [
+          // The stay counts ONCE, as a single item with its whole-trip total.
+          ...(lodging ? [{ type: "ACCOMMODATION", estimatedCostMinor: lodging.total, costSource: lodging.costSource }] : []),
+          ...points.map((p) => ({
+            type: p.type === "restaurant" ? "RESTAURANT" : "PLACE",
+            estimatedCostMinor: Math.trunc(Number(p.estimatedCost) || 0),
+            costSource: p.costSource || "UNKNOWN",
+          })),
+        ],
+      });
+      setBudgetReview(res);
+      toast.success(res.computedLocally ? "Đã đánh giá ngân sách (tính ngay trên máy vì chưa kết nối được máy chủ)." : "AI đã hoàn thành đánh giá ngân sách!");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Chưa đánh giá được ngân sách."), { position: "top-right" });
+    } finally {
+      setIsReviewing(false);
+    }
   };
 
   return (
@@ -404,56 +401,23 @@ const ItinerarySidebar: React.FC<Props> = ({
         <div className={styles.topBar}>
           <div className={styles.locationTag}>
             <MapPin size={14} weight="fill" />
-            <span>
-              {fullItinerary?.provinceName ||
-                fullItinerary?.province ||
-                planData?.destination ||
-                "Việt Nam"}
-            </span>
+            <span>{meta.destination || "Việt Nam"}</span>
           </div>
           <div className={styles.dateTag}>
             <span>
-              {fullItinerary?.startDate ||
-                planData?.travelDate ||
-                "Tháng 5, 2024"}
+              {startDateLabel} · {dayCount} ngày{lodging ? ` ${lodging.nights} đêm` : ""}
             </span>
           </div>
-          {!!fullItinerary?.totalDistance &&
-            fullItinerary.totalDistance > 0 && (
-              <div className={styles.distanceTag}>
-                <span>{fullItinerary.totalDistance.toFixed(1)} km</span>
-              </div>
-            )}
 
           <div className={styles.headerRight}>
             <div
               className={`${styles.budgetWidget} ${isOverBudget ? styles.overBudget : ""}`}
-              title={`Tổng chi phí dự kiến: ${totalCost.toLocaleString()}đ / Ngân sách: ${plannedBudget.toLocaleString()}đ`}
+              title={`Tổng chi phí dự kiến: ${totalCost.toLocaleString("vi-VN")}đ${plannedBudget > 0 ? ` / Ngân sách: ${plannedBudget.toLocaleString("vi-VN")}đ` : ""}`}
             >
-              {isOverBudget ? (
-                <Info size={18} weight="fill" color="#ef4444" />
-              ) : (
-                <Money size={18} weight="duotone" color="#10b981" />
-              )}
-              <span>
-                {plannedBudget > 0
-                  ? plannedBudget.toLocaleString("vi-VN")
-                  : totalCost.toLocaleString("vi-VN")}
-                đ
-              </span>
-              {isOverBudget && (
-                <span className={styles.warningText}>Vượt!</span>
-              )}
+              {isOverBudget ? <Info size={18} weight="fill" color="#ef4444" /> : <Money size={18} weight="duotone" color="#10b981" />}
+              <span>{totalCost > 0 ? formatVnd(totalCost) : "Chưa có giá"}</span>
+              {isOverBudget && <span className={styles.warningText}>Vượt!</span>}
             </div>
-
-            {/*  <button 
-                type="button"
-                className={styles.topActionBtn}
-                onClick={onToggleMap}
-                title="Chế độ xem bản đồ"
-              >
-                <div className={styles.statsIcon}><MapPin size={20} weight="bold" /></div>
-              </button> */}
 
             <button
               type="button"
@@ -468,112 +432,49 @@ const ItinerarySidebar: React.FC<Props> = ({
           </div>
         </div>
 
-        <h1 className={styles.itiMainTitle}>
-          {fullItinerary?.title || "Lộ trình khám phá"}
-        </h1>
+        <h1 className={styles.itiMainTitle}>{meta.title || "Lộ trình khám phá"}</h1>
 
         <div className={styles.itiDaysTabs}>
           <div className={styles.tabsTrack}>
-            {(() => {
-              const maxDay =
-                points.length > 0
-                  ? Math.max(...points.map((p) => p.day || 1))
-                  : 1;
-              const tabs = [];
-              for (let i = 1; i <= maxDay; i++) {
-                tabs.push(
-                  <button
-                    type="button"
-                    key={`day-${i}`}
-                    className={`${styles.dayTab} ${!showStats && activeDay === i ? styles.dayTabActive : ""}`}
-                    onClick={() => handleTabClick(i)}
-                    title={`Xem lịch trình ngày ${i}`}
-                  >
-                    <span className={styles.dayNum}>Ngày {i}</span>
-                    <span className={styles.dayDate}>
-                      {(() => {
-                        const baseDateStr =
-                          fullItinerary?.startDate || planData?.travelDate;
-                        if (!baseDateStr) return "--/--";
-
-                        const date = Array.isArray(baseDateStr)
-                          ? new Date(
-                              baseDateStr[0],
-                              baseDateStr[1] - 1,
-                              baseDateStr[2],
-                            )
-                          : new Date(baseDateStr as string);
-
-                        if (isNaN(date.getTime())) return "--/--";
-
-                        date.setDate(date.getDate() + i - 1);
-
-                        try {
-                          const weekday = new Intl.DateTimeFormat("vi-VN", {
-                            weekday: "short",
-                          }).format(date);
-                          const dayMonth = new Intl.DateTimeFormat("vi-VN", {
-                            day: "2-digit",
-                            month: "2-digit",
-                          }).format(date);
-                          return `${weekday}, ${dayMonth}`;
-                        } catch {
-                          return "--/--";
-                        }
-                      })()}
-                    </span>
+            {Array.from({ length: dayCount }, (_, index) => {
+              const day = index + 1;
+              const weather = getDayWeather(day);
+              const cost = dayActivityCost(points, day);
+              return (
+                <button
+                  type="button"
+                  key={`day-${day}`}
+                  className={`${styles.dayTab} ${!showStats && activeDay === day ? styles.dayTabActive : ""}`}
+                  onClick={() => {
+                    setActiveDay(day);
+                    setShowStats(false);
+                  }}
+                  title={`Xem lịch trình ngày ${day}`}
+                >
+                  <span className={styles.dayNum}>Ngày {day}</span>
+                  <span className={styles.dayDate}>{formatDayLabel(day)}</span>
+                  {weather && (
                     <div className={styles.tabWeather}>
-                      {(() => {
-                        const weather = getDayWeather(i);
-                        if (weather) {
-                          return (
-                            <>
-                              {getWeatherIcon(weather.weatherCode)}
-                              <span>{weather.temp}°C</span>
-                            </>
-                          );
-                        }
-                        // Default fallback if no data
-                        return (
-                          <>
-                            <Sun size={14} weight="fill" />
-                            <span>--°C</span>
-                          </>
-                        );
-                      })()}
+                      {getWeatherIcon(weather.weatherCode)}
+                      <span>{weather.temp}°C{weather.rain !== null && weather.rain >= 30 ? ` · mưa ${weather.rain}%` : ""}</span>
                     </div>
-                    <div className={styles.dayCost}>
-                      {(() => {
-                        const dayCost = points
-                          .filter((p) => Number(p.day || 1) === i)
-                          .reduce((sum, p) => sum + (Number(p.estimatedCost) || 0), 0);
-                        return <span>{dayCost > 0 ? `${dayCost.toLocaleString("vi-VN")}đ` : "0đ"}</span>;
-                      })()}
-                    </div>
-                  </button>,
-                );
-              }
-              return tabs;
-            })()}
+                  )}
+                  <div className={styles.dayCost} title="Chi phí hoạt động & ăn uống trong ngày (chưa gồm chỗ ở)">
+                    <span>{cost > 0 ? formatVnd(cost) : "Chưa có giá"}</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <button
-          type="button"
-          className={styles.collapseSidebarBtn}
-          onClick={onToggleMap}
-          title="Thu gọn danh sách"
-        >
+        <button type="button" className={styles.collapseSidebarBtn} onClick={onToggleMap} title="Thu gọn danh sách">
           <CaretLeft size={20} weight="bold" />
         </button>
       </div>
 
       <div className={styles.itiContentScrollable}>
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           {isLoading ? (
             <div className={styles.loadingSkeleton}>
               {[1, 2, 3].map((i) => (
@@ -589,87 +490,46 @@ const ItinerarySidebar: React.FC<Props> = ({
             </div>
           ) : (
             <>
-              {fullItinerary?.reasonRecommended && !showStats && (
+              {!showStats && (
                 <div className={styles.aiInsightsBox}>
                   <div className={styles.insightHeader}>
                     <div className={styles.aiIcon}>
                       <MagicWand size={20} weight="fill" />
                     </div>
                     <div className={styles.insightTitle}>
-                      Gợi ý thông minh (AI Insights)
+                      {meta.dayThemes[activeDay] ? meta.dayThemes[activeDay] : "Gợi ý thông minh (AI Insights)"}
                     </div>
                   </div>
                   <div className={styles.insightContent}>
+                    {meta.dayWhy[activeDay] && (
+                      <div className={styles.insightItem}>
+                        <MagicWand size={16} weight="bold" className={styles.infoIcon} />
+                        <p>
+                          <b>Vì sao xếp như vậy: </b>
+                          {meta.dayWhy[activeDay]}
+                        </p>
+                      </div>
+                    )}
                     {dailyInsights.map((tip, idx) => (
                       <div key={idx} className={styles.insightItem}>
-                        <Info
-                          size={16}
-                          weight="bold"
-                          className={styles.infoIcon}
-                        />
+                        <Info size={16} weight="bold" className={styles.infoIcon} />
                         <p>{tip}</p>
                       </div>
                     ))}
+                    {activeDay === 1 &&
+                      meta.warnings.slice(0, 3).map((warning, idx) => (
+                        <div key={`w-${idx}`} className={styles.insightItem}>
+                          <Info size={16} weight="bold" className={styles.infoIcon} />
+                          <p>{warning}</p>
+                        </div>
+                      ))}
                   </div>
-                  <div className={styles.insightFooter}>
-                    Dựa trên lịch trình ngày {activeDay} của bạn
-                  </div>
+                  <div className={styles.insightFooter}>Dựa trên lịch trình ngày {activeDay} của bạn</div>
                 </div>
               )}
               {!showStats ? (
                 <div className={styles.itineraryTimeline} key={activeDay}>
-                  {(() => {
-                    const dayInfo = fullItinerary?.itineraryDays?.find(
-                      (d) => Number(d.dayNumber) === Number(activeDay),
-                    );
-                    if (dayInfo?.theme) {
-                      const dayPoints = points.filter(
-                        (p) => Number(p.day) === Number(activeDay),
-                      );
-                      const themeImage = dayPoints.find(
-                        (p) => p.imageUrl,
-                      )?.imageUrl;
-
-                      return (
-                        <div
-                          className={styles.dayThemeCard}
-                          style={{
-                            backgroundImage: themeImage
-                              ? `url(${themeImage})`
-                              : `url('https://images.unsplash.com/photo-1528127269322-539801943592?q=80&w=1000&auto=format&fit=crop')`,
-                          }}
-                        >
-                          <div className={styles.themeGlass}>
-                            <div className={styles.themeLabel}>
-                              Chủ đề ngày {activeDay}
-                            </div>
-                            <div className={styles.themeValue}>
-                              {dayInfo.theme}
-                            </div>
-                            <div className={styles.dayCostBadge}>
-                              {(() => {
-                                const dayCost = points
-                                  .filter((p) => Number(p.day || 1) === Number(activeDay))
-                                  .reduce((sum, p) => sum + (Number(p.estimatedCost) || 0), 0);
-                                return `Chi phí ngày: ${dayCost.toLocaleString("vi-VN")}đ`;
-                              })()}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  })()}
-                  {renderTimelineGroup(
-                    `Lộ trình Ngày ${activeDay}`,
-                    dailyPoints,
-                    <CalendarBlank size={20} weight="fill" />,
-                    "#0ea5e9",
-                  )}
-
-
-
-
+                  {renderTimeline()}
                   {dailyPoints.length === 0 && (
                     <div className={styles.emptyDay}>
                       <div className={styles.emptyIcon}>
@@ -678,124 +538,138 @@ const ItinerarySidebar: React.FC<Props> = ({
                       <p>Hôm nay chưa có lịch trình nào.</p>
                       <div className={styles.emptyActions}>
                         <span onClick={onOpenAddModal}>Thêm địa điểm ngay</span>
-                        {onFetchSample && (
-                          <>
-                            <div className={styles.dot}></div>
-                            <span onClick={onFetchSample}>
-                              Lấy lộ trình mẫu
-                            </span>
-                          </>
-                        )}
                       </div>
                     </div>
                   )}
                 </div>
               ) : (
-                <div
-                  className={styles.statsBox}
-                  data-aos="zoom-in"
-                  ref={statsRef}
-                >
+                <div className={styles.statsBox} data-aos="zoom-in" ref={statsRef}>
                   <div className={styles.statsGlass}>
                     <h3 className={styles.statsTitle}>Kiểm tra ngân sách</h3>
 
-                    <div className={styles.budgetStatusInfo}>
-                      <div className={styles.progressContainer}>
-                        <div
-                          className={`${styles.progressBar} ${isOverBudget ? styles.barOver : ""}`}
-                          style={{ width: `${Math.min(budgetProgress, 100)}%` }}
-                        ></div>
-                      </div>
-                      <div className={styles.budgetMeta}>
-                        <span>
-                          Tiến độ ngân sách: <b>{budgetProgress.toFixed(1)}%</b>
-                        </span>
-                        {isOverBudget && (
-                          <span className={styles.overWarning}>
-                            Cảnh báo: Đã vượt{" "}
-                            {(totalCost - plannedBudget).toLocaleString()}đ
+                    {plannedBudget > 0 && (
+                      <div className={styles.budgetStatusInfo}>
+                        <div className={styles.progressContainer}>
+                          <div
+                            className={`${styles.progressBar} ${isOverBudget ? styles.barOver : ""}`}
+                            style={{ width: `${Math.min(budgetProgress, 100)}%` }}
+                          ></div>
+                        </div>
+                        <div className={styles.budgetMeta}>
+                          <span>
+                            Đã dùng: <b>{budgetProgress.toFixed(1)}%</b> ngân sách
                           </span>
-                        )}
+                          {isOverBudget && (
+                            <span className={styles.overWarning}>Vượt {formatVnd(totalCost - plannedBudget)}</span>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     <div className={styles.statsList}>
                       {plannedBudget > 0 && (
                         <div className={styles.row}>
                           <span>🎯 Ngân sách dự kiến</span>
-                          <b style={{ color: "#0ea5e9" }}>
-                            {plannedBudget.toLocaleString()}₫
-                          </b>
+                          <b style={{ color: "#0ea5e9" }}>{formatVnd(plannedBudget)}</b>
                         </div>
                       )}
 
-                      {(() => {
-                        const categories = {
-                          "Lưu trú": { amount: 0, icon: <Icons.House size={16} />, color: "#8b5cf6" },
-                          "Ăn uống": { amount: 0, icon: <Icons.ForkKnife size={16} />, color: "#f59e0b" },
-                          "Hoạt động": { amount: 0, icon: <Icons.Ticket size={16} />, color: "#ec4899" },
-                        };
-
-                        points.forEach(p => {
-                          const cost = p.estimatedCost || 0;
-                          if (p.type === 'hotel') categories["Lưu trú"].amount += cost;
-                          else if (p.type === 'restaurant') categories["Ăn uống"].amount += cost;
-                          else categories["Hoạt động"].amount += cost;
-                        });
-
-                        return Object.entries(categories).map(([label, data]) => {
-                          const percentage = totalCost > 0 ? (data.amount / totalCost) * 100 : 0;
-                          return (
-                            <div key={label} className={styles.categoryRow}>
-                              <div className={styles.catInfo}>
-                                <div className={styles.catLabel}>
-                                  <span
-                                    className={styles.catIcon}
-                                    style={{
-                                      background: `${data.color}15`,
-                                      color: data.color,
-                                    }}
-                                  >
-                                    {data.icon}
-                                  </span>
-                                  <span className={styles.catName}>{label}</span>
-                                </div>
-                                <b className={styles.catValue}>
-                                  {data.amount.toLocaleString()}₫
-                                </b>
+                      {[
+                        { label: lodging ? `Lưu trú (${lodging.nights} đêm × ${lodging.rooms} phòng)` : "Lưu trú", amount: buckets.lodging, icon: <House size={16} />, color: "#8b5cf6" },
+                        { label: "Ăn uống", amount: buckets.food, icon: <ForkKnife size={16} />, color: "#f59e0b" },
+                        { label: "Tham quan & hoạt động", amount: buckets.activities, icon: <Ticket size={16} />, color: "#ec4899" },
+                      ].map((cat) => {
+                        const percentage = totalCost > 0 ? (cat.amount / totalCost) * 100 : 0;
+                        return (
+                          <div key={cat.label} className={styles.categoryRow}>
+                            <div className={styles.catInfo}>
+                              <div className={styles.catLabel}>
+                                <span className={styles.catIcon} style={{ background: `${cat.color}15`, color: cat.color }}>
+                                  {cat.icon}
+                                </span>
+                                <span className={styles.catName}>{cat.label}</span>
                               </div>
-                              <div className={styles.catProgressTrack}>
-                                <div
-                                  className={styles.catProgressBar}
-                                  style={{
-                                    width: `${percentage}%`,
-                                    background: data.color,
-                                  }}
-                                ></div>
-                              </div>
+                              <b className={styles.catValue}>{cat.amount > 0 ? formatVnd(cat.amount) : "Chưa có giá"}</b>
                             </div>
-                          );
-                        });
-                      })()}
+                            <div className={styles.catProgressTrack}>
+                              <div className={styles.catProgressBar} style={{ width: `${percentage}%`, background: cat.color }}></div>
+                            </div>
+                          </div>
+                        );
+                      })}
 
                       <div className={styles.divider}></div>
                       <div className={styles.totalRow}>
                         <div className={styles.totalInfo}>
-                          <span className={styles.totalLabel}>
-                            Tổng cộng hiện tại
-                          </span>
-                          <span className={styles.totalPoints}>
-                            ({points.length} địa điểm)
-                          </span>
+                          <span className={styles.totalLabel}>Tổng cộng hiện tại</span>
+                          <span className={styles.totalPoints}>({points.length} địa điểm{lodging ? " + chỗ ở" : ""})</span>
                         </div>
-                        <b
+                        <b style={{ color: isOverBudget ? "#ef4444" : "#10b981" }}>{formatVnd(totalCost)}</b>
+                      </div>
+                      {meta.travelers > 1 && totalCost > 0 && (
+                        <div className={styles.row}>
+                          <span>👥 Mỗi người ({meta.travelers} khách)</span>
+                          <b>{formatVnd(Math.ceil(totalCost / meta.travelers))}</b>
+                        </div>
+                      )}
+                      <div className={styles.divider}></div>
+                      <button
+                        type="button"
+                        onClick={handleReview}
+                        disabled={isReviewing}
+                        title="Nhờ AI đánh giá ngân sách từ dữ liệu thật"
+                        style={{
+                          width: "100%",
+                          marginTop: 8,
+                          padding: "10px 12px",
+                          borderRadius: 12,
+                          border: "1px solid #0ea5e9",
+                          background: "#0ea5e9",
+                          color: "#fff",
+                          fontWeight: 800,
+                          cursor: isReviewing ? "not-allowed" : "pointer",
+                        }}
+                      >
+                        {isReviewing ? "AI đang đánh giá..." : "Nhờ AI đánh giá ngân sách"}
+                      </button>
+                      {budgetReview && (
+                        <div
                           style={{
-                            color: isOverBudget ? "#ef4444" : "#10b981",
+                            marginTop: 12,
+                            padding: 12,
+                            borderRadius: 12,
+                            background: "var(--bg-card, #f8fafc)",
+                            color: "var(--text-main, #0f172a)",
+                            border: "1px solid var(--border-color, #e2e8f0)",
+                            fontSize: 13,
+                            lineHeight: 1.6,
                           }}
                         >
-                          {totalCost.toLocaleString()}₫
-                        </b>
-                      </div>
+                          <div>
+                            <b>Độ chính xác giá:</b> {budgetReview.accuracyPct}% ({budgetReview.knownCount}/{budgetReview.knownCount + budgetReview.unknownCount} mục có giá)
+                          </div>
+                          <div>
+                            <b>Tỉ lệ:</b> Lưu trú {budgetReview.breakdown.accommodationPct}% • Ăn uống {budgetReview.breakdown.foodPct}% • Hoạt động {budgetReview.breakdown.activitiesPct}%
+                          </div>
+                          <div>
+                            <b>Dự phòng:</b> +{budgetReview.contingencyPct}% ({formatVnd(budgetReview.contingencyMinor)}) → Tổng kèm dự phòng {formatVnd(budgetReview.withBufferMinor)}
+                          </div>
+                          {budgetReview.overBudget && (
+                            <div style={{ color: "#ef4444", fontWeight: 700 }}>Vượt ngân sách — nên đổi chỗ ở/món đắt bằng gợi ý thay thế.</div>
+                          )}
+                          {budgetReview.advice.map((a, i) => (
+                            <div key={i}>• {a}</div>
+                          ))}
+                          {budgetReview.aiAdvice && budgetReview.aiAdvice.length > 0 && (
+                            <div style={{ marginTop: 6, padding: "8px 10px", borderRadius: 10, background: "rgba(124,58,237,0.06)", border: "1px solid rgba(124,58,237,0.18)" }}>
+                              <b style={{ color: "#6d28d9" }}>✨ Gợi ý từ AI</b>
+                              {budgetReview.aiAdvice.map((a, i) => (
+                                <div key={i}>• {a}</div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -805,18 +679,12 @@ const ItinerarySidebar: React.FC<Props> = ({
         </DndContext>
       </div>
 
-      <div
-        className={`${styles.footerActions} ${showFooter ? styles.footerVisible : styles.footerHidden}`}
-      >
+      <div className={`${styles.footerActions} ${showFooter ? styles.footerVisible : styles.footerHidden}`}>
         <button
           type="button"
           className={`${styles.btnPreview} ${isPreviewing ? styles.active : ""}`}
           onClick={onTogglePreview}
-          title={
-            isPreviewing
-              ? "Dừng xem trước lộ trình"
-              : "Xem trước lộ trình tự động"
-          }
+          title={isPreviewing ? "Dừng xem trước lộ trình" : "Xem trước lộ trình tự động"}
         >
           {isPreviewing ? (
             <>
@@ -833,76 +701,55 @@ const ItinerarySidebar: React.FC<Props> = ({
           type="button"
           className={`${styles.btnAdd} ${showNearby ? styles.active : ""}`}
           onClick={onOpenAddModal}
-          title={showNearby ? "Tắt chế độ khám phá" : "Thêm địa điểm hoặc ghi chú"}
+          title="Thêm địa điểm, quán ăn hoặc chỗ ở"
         >
-          {showNearby ? (
-            <>
-              <X size={22} weight="bold" /> Đóng
-            </>
-          ) : (
-            <>
-              <PlusCircle size={22} weight="bold" /> Thêm mới
-            </>
-          )}
+          <PlusCircle size={22} weight="bold" /> Thêm mới
         </button>
 
-        <button
-          type="button"
-          className={`${styles.btnMagic} ${isLoading ? styles.isOptimizing : ""}`}
-          onClick={onFetchSample}
-          disabled={isLoading}
-          title="Tối ưu hóa lộ trình bằng AI"
-        >
-          {isLoading ? (
-            <div className={styles.spinner}></div>
-          ) : (
-            <>
-              <MagicWand size={22} weight="fill" /> Tối ưu
-            </>
-          )}
+        <button type="button" className={styles.btnMagic} onClick={onOptimize} disabled={isLoading} title="Sắp xếp lại ngày đang xem theo đường đi gần nhất">
+          <MagicWand size={22} weight="fill" /> Tối ưu
         </button>
 
-        {status === "DRAFT" && (
-          <div className={styles.publishWrapper}>
-            {hasOptimized && !isPublishing && (
-              <div className={styles.optimizeHint}>
-                <span>✨ Đã tối ưu!</span>
-              </div>
+        <div className={styles.publishWrapper}>
+          {isDirty && !isSaving && (
+            <div className={styles.optimizeHint}>
+              <span>{hasOptimized ? "✨ Đã tối ưu — hãy lưu" : "Có thay đổi chưa lưu"}</span>
+            </div>
+          )}
+          <button
+            type="button"
+            className={`${styles.btnPublish} ${isDirty ? styles.btnPulse : ""}`}
+            onClick={handleSaveClick}
+            disabled={isSaving || (isSaved && !isDirty)}
+            title={isSaved && !isDirty ? "Lịch trình đã được lưu" : "Lưu lịch trình vào tài khoản"}
+          >
+            {isSaving ? (
+              <div className={styles.spinner}></div>
+            ) : isSaved && !isDirty ? (
+              <>
+                <CheckCircle size={22} weight="fill" /> ĐÃ LƯU
+              </>
+            ) : (
+              <>
+                <RocketLaunch size={22} weight="fill" /> LƯU
+              </>
             )}
-            <button
-              type="button"
-              className={`${styles.btnPublish} ${hasOptimized ? styles.btnPulse : ""}`}
-              onClick={handleSaveClick}
-              disabled={isPublishing}
-              title="Xuất bản lộ trình này cho mọi người"
-            >
-              {isPublishing ? (
-                <div className={styles.spinner}></div>
-              ) : (
-                <>
-                  <RocketLaunch size={22} weight="fill" /> LƯU
-                </>
-              )}
-            </button>
-          </div>
+          </button>
+        </div>
+
+        {isSaved && !isDirty && meta.status !== "PUBLISHED" && (
+          <button type="button" className={styles.btnPreview} onClick={onShare} title="Chia sẻ lịch trình lên cộng đồng (qua kiểm duyệt)">
+            <ShareNetwork size={22} weight="fill" /> Chia sẻ
+          </button>
         )}
 
-        <button
-          type="button"
-          className={styles.btnCloseFooter}
-          onClick={() => setShowFooter(false)}
-          title="Ẩn thanh công cụ"
-        >
+        <button type="button" className={styles.btnCloseFooter} onClick={() => setShowFooter(false)} title="Ẩn thanh công cụ">
           <X size={18} weight="bold" />
         </button>
       </div>
 
       {!showFooter && (
-        <button
-          className={styles.footerTrigger}
-          onClick={() => setShowFooter(true)}
-          title="Hiện thanh công cụ"
-        >
+        <button className={styles.footerTrigger} onClick={() => setShowFooter(true)} title="Hiện thanh công cụ">
           <DotsThreeOutlineVertical size={24} weight="fill" />
         </button>
       )}

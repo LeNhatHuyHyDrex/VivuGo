@@ -1,12 +1,15 @@
 import instance from "../utils/AxiosCustomize";
 
 /**
- * Stays search — maps the backend catalog contract (`GET /v1/catalog/items`)
- * into the Stays page view model. Backend already merges VivuGo partner
- * inventory (VERIFIED_PARTNER / VIVUGO_BOOKABLE) with SerpApi/Google discovery
- * results and stamps `bookability` on every item.
+ * Stays search maps the catalog contract (`GET /v1/catalog/items`) into the
+ * Stays page view model. Trust/source fields stay attached so the UI never
+ * infers booking or provenance from a name, partner flag, or rating alone.
  */
 export type Bookability = "DISCOVERY_ONLY" | "VIVUGO_BOOKABLE" | "UNAVAILABLE";
+type Freshness = "FRESH" | "STALE" | "UNKNOWN";
+type SourceKind = "GOOGLE_PLACES" | "VIVUGO" | "MANUAL_IMPORT" | "UNKNOWN";
+type Ownership = "EXTERNAL_DISCOVERY" | "VIVUGO_OWNED";
+type VerificationStatus = "UNVERIFIED" | "PENDING" | "VERIFIED";
 
 export interface StayItem {
   id: string;
@@ -17,13 +20,27 @@ export interface StayItem {
   city: string;
   addressLine?: string;
   image: string;
-  ratingAvg: number;
-  ratingCount: number;
+  /** Undefined means the backend did not provide a rating; never render it as 0. */
+  ratingAvg?: number;
+  ratingCount?: number;
+  ratingProvenance?: string;
   bookability: Bookability;
   amenities: string[];
   priceFrom?: number;
+  /** Original currency of priceFrom. Non-VND values are reference prices, never converted. */
+  priceCurrency?: string;
+  /** Deliberately sourced only from `cta.canBook === true`. */
   bookable: boolean;
-  detailHref: string;
+  sourceKind: SourceKind;
+  sourceLabel: string;
+  ownership: Ownership;
+  freshness: Freshness;
+  freshnessLabel: string;
+  verificationStatus: VerificationStatus;
+  detailHref?: string;
+  detailIsExternal: boolean;
+  website?: string;
+  phone?: string;
 }
 
 export interface StayQuery {
@@ -32,6 +49,7 @@ export interface StayQuery {
   accommodationType?: string;
   bookableOnly?: boolean;
   limit?: number;
+  signal?: AbortSignal;
 }
 
 const ACCOMMODATION_LABELS: Record<string, string> = {
@@ -48,6 +66,12 @@ export function accommodationLabel(type?: string): string {
   return type ? ACCOMMODATION_LABELS[type] ?? type : "Lưu trú";
 }
 
+interface CatalogPolicyRaw {
+  key?: string;
+  label?: string;
+  value?: string;
+}
+
 interface CatalogItemRaw {
   id: string;
   slug: string;
@@ -55,28 +79,110 @@ interface CatalogItemRaw {
   type: string;
   accommodationType?: string;
   description?: string;
-  location: { lat?: number; lng?: number; city?: string; addressLine?: string };
-  media: { url: string; isCover?: boolean }[];
-  rating?: { avg?: number; count?: number };
+  location?: { lat?: number; lng?: number; city?: string; addressLine?: string };
+  media?: { url: string; isCover?: boolean }[];
+  rating?: { avg?: number; count?: number; provenance?: string };
   amenities?: string[];
+  provenance?: {
+    source?: {
+      kind?: SourceKind;
+      providerRef?: string;
+      freshness?: Freshness;
+      fetchedAt?: string;
+    };
+    ownership?: Ownership;
+    attributionRequired?: boolean;
+  };
+  trust?: {
+    verificationStatus?: VerificationStatus;
+    isPartner?: boolean;
+    discoveryScore?: number;
+  };
   bookability: Bookability;
   cta?: {
-    href?: string;
     canViewDetails?: boolean;
     canBook?: boolean;
     primaryAction?: string;
   };
-  pricing?: { currency?: string; priceFrom?: number };
+  pricing?: { currency?: string; priceFrom?: number | null };
+  policies?: CatalogPolicyRaw[];
 }
 
-/** Backend returns the lowest room rate in major currency units. */
-function mapPriceFrom(item: CatalogItemRaw): number | undefined {
-  const price = item.pricing?.priceFrom;
-  return typeof price === "number" && Number.isFinite(price) && price > 0 ? price : undefined;
+function hasUsableRating(value: number | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function sourceLabel(
+  kind: SourceKind,
+  ownership: Ownership,
+  verificationStatus: VerificationStatus,
+): string {
+  if (kind === "GOOGLE_PLACES") return "Google Maps";
+  if (kind === "MANUAL_IMPORT") return "VivuGo biên tập";
+  return ownership === "VIVUGO_OWNED" ? "Đối tác VivuGo" : "VivuGo";
+}
+
+function freshnessLabel(freshness: Freshness): string {
+  if (freshness === "FRESH") return "";
+  if (freshness === "STALE") return "Thông tin có thể đã cũ";
+  return "";
+}
+
+function isSyntheticProviderSlug(slug: string): boolean {
+  return /^(?:serpapi|google)-/i.test(slug);
+}
+
+function policyValue(policies: CatalogPolicyRaw[] | undefined, key: string): string | undefined {
+  return policies?.find((policy) => policy.key?.toLowerCase() === key)?.value?.trim() || undefined;
+}
+
+function phoneOf(policies: CatalogPolicyRaw[] | undefined): string | undefined {
+  const phone = policyValue(policies, "phone");
+  return phone && /^\+?[0-9][0-9\s.()-]{5,}$/.test(phone) ? phone : undefined;
+}
+
+function verifiedWebsite(policies: CatalogPolicyRaw[] | undefined): string | undefined {
+  const website = policies?.find((policy) => policy.key?.toLowerCase() === "website")?.value;
+  if (!website) return undefined;
+  try {
+    const parsed = new URL(website);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function mapDetailHref(item: CatalogItemRaw): { href?: string; isExternal: boolean } {
+  // Provider-generated records are not persisted in the VivuGo catalog. Only
+  // use a backend-supplied, valid website for those records; never invent a
+  // `/catalog/:slug` route that cannot resolve.
+  if (isSyntheticProviderSlug(item.slug)) {
+    const website = verifiedWebsite(item.policies);
+    return website ? { href: website, isExternal: true } : { isExternal: false };
+  }
+  return { href: `/catalog/${encodeURIComponent(item.slug)}`, isExternal: false };
 }
 
 function mapItem(item: CatalogItemRaw): StayItem {
-  const cover = item.media.find((m) => m.isCover) ?? item.media[0];
+  const cover = item.media?.find((media) => media.isCover) ?? item.media?.[0];
+  const sourceKind = item.provenance?.source?.kind ?? "VIVUGO";
+  const ownership = item.provenance?.ownership ?? "EXTERNAL_DISCOVERY";
+  const freshness = item.provenance?.source?.freshness ?? "UNKNOWN";
+  const verificationStatus = item.trust?.verificationStatus ?? "UNVERIFIED";
+  const detail = mapDetailHref(item);
+  const ratingCount =
+    typeof item.rating?.count === "number" && item.rating.count > 0
+      ? item.rating.count
+      : undefined;
+  const ratingAvg =
+    ratingCount && hasUsableRating(item.rating?.avg) && item.rating.avg > 0
+      ? item.rating.avg
+      : undefined;
+  const priceCurrency =
+    typeof item.pricing?.currency === "string" && item.pricing.currency.trim()
+      ? item.pricing.currency.trim().toUpperCase()
+      : undefined;
+
   return {
     id: item.id,
     slug: item.slug,
@@ -86,24 +192,43 @@ function mapItem(item: CatalogItemRaw): StayItem {
     city: item.location?.city ?? "",
     addressLine: item.location?.addressLine,
     image: cover?.url ?? "",
-    ratingAvg: item.rating?.avg ?? 0,
-    ratingCount: item.rating?.count ?? 0,
+    ratingAvg,
+    ratingCount,
+    ratingProvenance: item.rating?.provenance,
     bookability: item.bookability,
     amenities: item.amenities ?? [],
-    bookable: item.bookability === "VIVUGO_BOOKABLE",
-    priceFrom: mapPriceFrom(item),
-    detailHref: item.cta?.href ?? `/hotel/${item.slug}`,
+    bookable: item.cta?.canBook === true,
+    priceCurrency,
+    priceFrom:
+      typeof item.pricing?.priceFrom === "number" &&
+      Number.isFinite(item.pricing.priceFrom) &&
+      item.pricing.priceFrom > 0
+        ? item.pricing.priceFrom
+        : undefined,
+    sourceKind,
+    sourceLabel: sourceLabel(sourceKind, ownership, verificationStatus),
+    ownership,
+    freshness,
+    freshnessLabel: freshnessLabel(freshness),
+    verificationStatus,
+    detailHref: detail.href,
+    detailIsExternal: detail.isExternal,
+    website: verifiedWebsite(item.policies),
+    phone: phoneOf(item.policies),
   };
 }
 
 export async function searchStays(query: StayQuery): Promise<StayItem[]> {
   const params = new URLSearchParams();
   params.set("type", "ACCOMMODATION");
-  if (query.q) params.set("q", query.q);
-  if (query.city) params.set("city", query.city);
+  if (query.q?.trim()) params.set("q", query.q.trim());
+  if (query.city?.trim()) params.set("city", query.city.trim());
   if (query.accommodationType) params.set("accommodation_type", query.accommodationType);
   if (query.bookableOnly) params.set("bookable_only", "true");
   params.set("limit", String(query.limit ?? 40));
-  const response = await instance.get<{ data: CatalogItemRaw[] }>(`/catalog/items?${params.toString()}`);
+  const response = await instance.get<{ data: CatalogItemRaw[] }>(
+    `/catalog/items?${params.toString()}`,
+    { signal: query.signal },
+  );
   return (response.data?.data ?? []).map(mapItem);
 }

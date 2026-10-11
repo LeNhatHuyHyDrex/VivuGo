@@ -1,5 +1,15 @@
-import * as anime from 'animejs';
+import { animate, engine, stagger, type JSAnimation, type TargetsParam } from 'animejs';
 import { gsap } from 'gsap';
+
+type AnimePresetOptions = Record<string, unknown>;
+
+function anime(parameters: AnimePresetOptions): JSAnimation {
+  const { targets, easing, ...options } = parameters;
+  return animate(targets as TargetsParam, {
+    ...options,
+    ...(easing ? { ease: easing } : {}),
+  } as Parameters<typeof animate>[1]);
+}
 
 // ============================================
 // ANIME.JS PRESETS
@@ -154,7 +164,7 @@ export const animePresets = {
       opacity: [0, 1],
       translateY: [20, 0],
       duration,
-      delay: anime.stagger(delay),
+      delay: stagger(delay),
       easing: 'easeOutCubic',
     });
   },
@@ -400,19 +410,19 @@ export const animationUtils = {
 
   // Tắt tất cả animations
   disableAnimations: () => {
-    anime.running.forEach((anim) => anim.pause());
+    engine.pause();
     gsap.globalTimeline.pause();
   },
 
   // Bật tất cả animations
   enableAnimations: () => {
-    anime.running.forEach((anim) => anim.play());
+    engine.resume();
     gsap.globalTimeline.play();
   },
 
   // Xóa tất cả animations
   clearAllAnimations: () => {
-    anime.running.forEach((anim) => anim.pause());
+    engine.pause();
     gsap.killAll();
   },
 

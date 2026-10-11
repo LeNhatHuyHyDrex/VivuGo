@@ -3,49 +3,22 @@
 @tailwind utilities;
 
 /*
- * VivuGo Design Tokens — Partner Portal
- * Source: docs/design/DESIGN_TOKENS.md
+ * VivuGo Partner — design tokens.
+ * Same building blocks as the admin portal; lagoon sidebar + VivuGo teal actions.
  */
-
 :root {
-  --vivugo-teal-50: #EAF4F1;   --vivugo-teal-100: #D3E8E1;  --vivugo-teal-200: #A8D1C4;
-  --vivugo-teal-300: #7DB8A6;   --vivugo-teal-400: #529E88;  --vivugo-teal-500: #2E8569;
-  --vivugo-teal-600: #17705A;   --vivugo-teal-700: #0B5C46;  --vivugo-teal-800: #084534;
-  --vivugo-teal-900: #063025;
-  --vivugo-purple-50: #F5F0FB;  --vivugo-purple-100: #E9DFF6; --vivugo-purple-200: #D3BFEA;
-  --vivugo-purple-300: #B79FDB; --vivugo-purple-400: #9A7FC9; --vivugo-purple-500: #7C5CB4;
-  --vivugo-purple-600: #64479B;  --vivugo-purple-700: #4E3579; --vivugo-purple-800: #38265A;
-  --vivugo-purple-900: #26183C;
-  --vivugo-sky-50: #EFF7FD;     --vivugo-sky-100: #DFEFFA;  --vivugo-sky-200: #BFE0F3;
-  --vivugo-sky-300: #8FC7E8;    --vivugo-sky-400: #5FA9D8;   --vivugo-sky-500: #3B8CC2;
-  --vivugo-sky-600: #2A6F9E;    --vivugo-sky-700: #1F5678;   --vivugo-sky-800: #163E55;
-  --vivugo-sky-900: #0F2C3C;
-  --vivugo-mint-50: #E7F5EF;    --vivugo-mint-100: #CFEBDE;  --vivugo-mint-500: #1E8A5E;
-  --vivugo-mint-700: #126B45;
-  --vivugo-gold-50: #FBF5E6;    --vivugo-gold-100: #F5E9C9;  --vivugo-gold-500: #C9A227;
-  --vivugo-gold-700: #8F7118;
-  --vivugo-amber-50: #FFF6E5;   --vivugo-amber-100: #FFE9C2; --vivugo-amber-500: #E8A317;
-  --vivugo-amber-700: #9C6B08;
-  --vivugo-red-50: #FDECEC;     --vivugo-red-100: #F9D4D4;   --vivugo-red-500: #D64545;
-  --vivugo-red-700: #A32E2E;
-  --vivugo-neutral-0: #FFFFFF;   --vivugo-neutral-50: #F7F7F5;
-  --vivugo-neutral-100: #EFEFEC; --vivugo-neutral-200: #E0E0DB;
-  --vivugo-neutral-300: #C8C8C1; --vivugo-neutral-400: #9A9A91;
-  --vivugo-neutral-500: #6E6E66; --vivugo-neutral-700: #3A3A35;
-  --vivugo-neutral-900: #1C1E1C;
-  --vivugo-gradient-hero: linear-gradient(135deg, var(--vivugo-purple-600), var(--vivugo-sky-500));
-  --vivugo-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --vivugo-duration-instant: 80ms;  --vivugo-duration-fast: 160ms;
-  --vivugo-duration-standard: 240ms; --vivugo-duration-emphasis: 380ms;
-  --vivugo-easing-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --vivugo-easing-exit: cubic-bezier(0.4, 0, 1, 1);
-  --vivugo-radius-md: 0.5rem;    --vivugo-radius-lg: 0.75rem;   --vivugo-radius-xl: 1rem;
+  --partner-bg: #f6f9fa;
+  --partner-teal: #00a8a2;
+  --partner-text: #1e293b;
+  --vivugo-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
-  html { font-family: var(--vivugo-font-sans); -webkit-font-smoothing: antialiased; }
-  body { background-color: var(--vivugo-neutral-50); color: var(--vivugo-neutral-900); }
-  :focus-visible { outline: 2px solid var(--vivugo-teal-500); outline-offset: 2px; border-radius: 2px; }
+  html { font-family: var(--vivugo-font-sans); -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
+  body { background-color: var(--partner-bg); color: var(--partner-text); }
+  :focus-visible { outline: 2px solid var(--partner-teal); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: rgba(0, 168, 162, 0.18); }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
@@ -53,41 +26,94 @@
 
 @layer components {
   .btn-primary {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.625rem 1.25rem; border-radius: 0.5rem; font-weight: 600;
-    color: #fff; background-color: var(--vivugo-teal-700);
-    transition: background-color var(--vivugo-duration-fast) ease-out, opacity 160ms ease-out;
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white transition;
+    background-image: linear-gradient(135deg, #33d7d1 0%, #00a8a2 100%);
+    box-shadow: 0 8px 18px rgba(0, 168, 162, 0.25);
   }
-  .btn-primary:hover { background-color: var(--vivugo-teal-800); }
-  .btn-primary:focus-visible { outline: 2px solid var(--vivugo-teal-500); outline-offset: 2px; }
-  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 24px rgba(0, 168, 162, 0.32); }
+  .btn-primary:disabled { @apply cursor-not-allowed opacity-50; transform: none; box-shadow: none; }
+
+  .btn-dark {
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl bg-vivugo-lagoon-900 px-5 py-2.5 text-sm font-bold text-white transition;
+  }
+  .btn-dark:hover { @apply bg-vivugo-teal-700; }
+  .btn-dark:disabled { @apply cursor-not-allowed opacity-50; }
 
   .btn-secondary {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.625rem 1.25rem; border-radius: 0.5rem; font-weight: 600;
-    color: var(--vivugo-teal-700); border: 2px solid var(--vivugo-teal-700);
-    background: transparent;
-    transition: background-color var(--vivugo-duration-fast) ease-out, opacity 160ms ease-out;
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl border border-vivugo-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-vivugo-neutral-700 transition;
   }
-  .btn-secondary:hover { background-color: var(--vivugo-teal-50); }
-  .btn-secondary:focus-visible { outline: 2px solid var(--vivugo-teal-500); outline-offset: 2px; }
+  .btn-secondary:hover { @apply border-vivugo-neutral-300 bg-vivugo-neutral-50 text-vivugo-neutral-900; }
+  .btn-secondary:disabled { @apply cursor-not-allowed opacity-50; }
+
+  .btn-sm { @apply min-h-[2.25rem] px-3 py-1.5 text-xs; }
+
+  .btn-danger {
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl bg-vivugo-red-500 px-5 py-2.5 text-sm font-bold text-white transition;
+  }
+  .btn-danger:hover { @apply bg-vivugo-red-600; }
+  .btn-danger:disabled { @apply cursor-not-allowed opacity-50; }
+
+  .btn-icon {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-full border border-vivugo-neutral-200 bg-white text-vivugo-neutral-500 transition;
+  }
+  .btn-icon:hover { @apply border-vivugo-teal-300 text-vivugo-teal-600; }
+  .btn-icon:disabled { @apply cursor-not-allowed opacity-40; }
 
   .card {
-    background-color: #fff; border-radius: 0.75rem;
-    border: 1px solid var(--vivugo-neutral-200); box-shadow: var(--vivugo-shadow-sm);
-    overflow: hidden;
+    @apply overflow-hidden rounded-3xl border border-vivugo-neutral-200 bg-white;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px rgba(15, 23, 42, 0.035);
+    transition: box-shadow 200ms ease, border-color 200ms ease, transform 250ms ease;
   }
+  .card-hover:hover { @apply border-vivugo-neutral-300; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07); }
 
   .input-field {
-    width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.5rem;
-    border: 1px solid var(--vivugo-neutral-300); background-color: #fff; font-size: 0.875rem;
-    transition: border-color var(--vivugo-duration-fast) ease-out, box-shadow 160ms ease-out;
+    @apply w-full rounded-xl border border-vivugo-neutral-200 bg-vivugo-neutral-50 px-3.5 py-2.5 text-sm text-vivugo-neutral-800 transition placeholder:text-vivugo-neutral-400;
   }
-  .input-field:focus { border-color: var(--vivugo-teal-500); box-shadow: 0 0 0 3px rgba(11,92,70,0.15); outline: none; }
+  .input-field:focus { @apply border-vivugo-teal-400 bg-white outline-none; box-shadow: 0 0 0 4px rgba(0, 168, 162, 0.12); }
+  .input-field:disabled { @apply cursor-not-allowed opacity-60; }
 
-  .section-partner { margin-left: auto; margin-right: auto; max-width: 72rem; padding: 1.5rem 1rem; }
-  @media (min-width: 640px) { .section-partner { padding-left: 1.5rem; padding-right: 1.5rem; } }
-  @media (min-width: 1024px) { .section-partner { padding-left: 2rem; padding-right: 2rem; } }
+  .label { @apply text-[0.625rem] font-extrabold uppercase tracking-[0.15em] text-vivugo-neutral-500; }
+  .field-label { @apply mb-1.5 block text-sm font-bold text-vivugo-neutral-800; }
+  .field-hint { @apply mt-1 text-xs text-vivugo-neutral-500; }
+
+  .page-title { @apply text-[1.75rem] font-extrabold leading-tight tracking-tight text-vivugo-neutral-900; }
+  .page-subtitle { @apply mt-1 text-sm text-vivugo-neutral-500; }
+
+  .tab-bar { @apply flex gap-1 overflow-x-auto border-b border-vivugo-neutral-200; scrollbar-width: none; }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab { @apply -mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-vivugo-neutral-500 transition; }
+  .tab:hover { @apply text-vivugo-neutral-800; }
+  .tab[aria-selected='true'] { @apply border-vivugo-teal-600 text-vivugo-teal-700; }
+
+  .seg { @apply inline-flex flex-wrap gap-1 rounded-2xl bg-vivugo-neutral-100 p-1; }
+  .seg-item { @apply rounded-xl px-3.5 py-1.5 text-xs font-bold text-vivugo-neutral-500 transition; }
+  .seg-item[aria-pressed='true'] { @apply bg-white text-vivugo-teal-700 shadow-sm ring-1 ring-vivugo-teal-200; }
+
+  .chip { @apply inline-flex items-center gap-2 rounded-xl border border-vivugo-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-vivugo-neutral-600 transition; }
+  .chip:hover { @apply border-vivugo-teal-300; }
+  .chip[aria-pressed='true'] { @apply border-transparent text-white; background-image: linear-gradient(135deg, #33d7d1, #00a8a2); }
+
+  .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.6875rem] font-extrabold uppercase tracking-wide; }
+  .badge-dot::before { content: ''; @apply h-1.5 w-1.5 rounded-full bg-current; }
+  .badge-green { @apply bg-vivugo-mint-50 text-vivugo-mint-700; }
+  .badge-amber { @apply bg-vivugo-amber-50 text-vivugo-amber-700; }
+  .badge-red { @apply bg-vivugo-red-50 text-vivugo-red-700; }
+  .badge-sky { @apply bg-vivugo-sky-50 text-vivugo-sky-700; }
+  .badge-teal { @apply bg-vivugo-teal-50 text-vivugo-teal-700; }
+  .badge-slate { @apply bg-vivugo-neutral-100 text-vivugo-neutral-600; }
+
+  .table-partner { @apply w-full text-left text-sm; }
+  .table-partner thead th { @apply border-b border-vivugo-neutral-200 px-5 py-3.5 text-[0.625rem] font-extrabold uppercase tracking-[0.15em] text-vivugo-neutral-500; }
+  .table-partner tbody td { @apply border-b border-vivugo-neutral-100 px-5 py-4 align-middle text-vivugo-neutral-700; }
+  .table-partner tbody tr:hover { @apply bg-vivugo-neutral-50; }
+
+  .alert { @apply flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm; }
+  .alert-error { @apply border-vivugo-red-100 bg-vivugo-red-50 text-vivugo-red-700; }
+  .alert-ok { @apply border-vivugo-mint-100 bg-vivugo-mint-50 text-vivugo-mint-700; }
+  .alert-info { @apply border-vivugo-sky-100 bg-vivugo-sky-50 text-vivugo-sky-800; }
+  .alert-warn { @apply border-vivugo-amber-100 bg-vivugo-amber-50 text-vivugo-amber-700; }
+
+  .section-partner { @apply mx-auto w-full max-w-[1320px] px-4 py-8 sm:px-8 lg:px-12 lg:py-10; }
 
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

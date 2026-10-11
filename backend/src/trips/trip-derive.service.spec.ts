@@ -65,6 +65,21 @@ describe('TripService — derive/customize/lineage (Prisma-backed)', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
+      place: {
+        findMany: jest.fn().mockImplementation(({ where }) =>
+          Promise.resolve((where?.id?.in ?? []).map((id: string) => ({ id }))),
+        ),
+      },
+      restaurant: {
+        findMany: jest.fn().mockImplementation(({ where }) =>
+          Promise.resolve((where?.id?.in ?? []).map((id: string) => ({ id }))),
+        ),
+      },
+      accommodation: {
+        findMany: jest.fn().mockImplementation(({ where }) =>
+          Promise.resolve((where?.id?.in ?? []).map((id: string) => ({ id }))),
+        ),
+      },
     };
     service = new TripService(prisma as unknown as PrismaService);
   });

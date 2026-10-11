@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import type { RootState } from "../../redux/store";
 import flatpickr from "flatpickr";
 import "flatpickr/dist/flatpickr.min.css";
 // import { Vietnamese } from "flatpickr/dist/l10n/vn.js";
@@ -12,9 +14,8 @@ import HighlightLocations from "./components/HighlightLocations/HighlightLocatio
 import CTASection from "./components/CTASection/CTASection";
 import Hero from "./components/Hero/Hero";
 import Partners from "./components/Partners/Partners";
-import { getProfile } from "../../services/profileService";
-
 const Home: React.FC = () => {
+  const { userInfo } = useSelector((state: RootState) => state.user);
   const [userName, setUserName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -25,32 +26,9 @@ const Home: React.FC = () => {
       dateFormat: "d/m/Y",
     });
 
-    const fetchUser = async () => {
-      // 1. Kiểm tra trạng thái đăng nhập trước (ví dụ lấy token)
-      const token = localStorage.getItem("accessToken");
-      if (!token) {
-        setUserName(null); // Đảm bảo gỡ tên nếu chưa đăng nhập
-        return;
-      }
-
-      // 2. Nếu đã đăng nhập thì mới gọi dữ liệu
-      try {
-        const res = await getProfile();
-        if (res?.data?.data?.fullName) {
-          setUserName(res.data.data.fullName);
-        } else {
-          const localName = localStorage.getItem("username");
-          if (localName) setUserName(localName);
-        }
-      } catch (error) {
-        console.error("Lỗi khi lấy thông tin người dùng:", error);
-        const localName = localStorage.getItem("username");
-        if (localName) setUserName(localName);
-      }
-    };
-
-    fetchUser();
-  }, []);
+    // Tên hiển thị lấy từ store phiên Firebase (không còn token localStorage).
+    setUserName(userInfo?.fullName ?? null);
+  }, [userInfo]);
 
   return (
     <div className={styles.home}>

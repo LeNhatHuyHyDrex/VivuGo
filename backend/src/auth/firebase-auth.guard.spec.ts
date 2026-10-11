@@ -28,7 +28,7 @@ describe('FirebaseAuthGuard', () => {
 
   it('attaches a verified user to the request', async () => {
     const user = { id: 'user-1', roles: ['GUEST'] };
-    const authService = { verifyAndProvision: jest.fn().mockResolvedValue(user) };
+    const authService = { verifyAndProvision: jest.fn().mockResolvedValue(user), isAuthConfigured: () => true };
     const guard = new FirebaseAuthGuard(authService as never, {} as never);
     const execution = executionContext('Bearer firebase-token');
 
@@ -38,12 +38,22 @@ describe('FirebaseAuthGuard', () => {
   });
 
   it('rejects invalid or suspended users', async () => {
-    const authService = { verifyAndProvision: jest.fn().mockResolvedValue(null) };
+    const authService = { verifyAndProvision: jest.fn().mockResolvedValue(null), isAuthConfigured: () => true };
     const guard = new FirebaseAuthGuard(authService as never, {} as never);
 
     await expect(
       guard.canActivate(executionContext('Bearer expired').context as never),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('rejects with a configuration message when Firebase Admin is not initialized', async () => {
+    const authService = { verifyAndProvision: jest.fn(), isAuthConfigured: () => false };
+    const guard = new FirebaseAuthGuard(authService as never, {} as never);
+
+    await expect(
+      guard.canActivate(executionContext('Bearer firebase-token').context as never),
+    ).rejects.toThrow('Authentication is not configured on the server');
+    expect(authService.verifyAndProvision).not.toHaveBeenCalled();
   });
 });
 

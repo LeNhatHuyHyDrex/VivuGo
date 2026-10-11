@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser, RequirePermissions } from '../auth/decorators';
@@ -45,6 +45,33 @@ export class ProfileController {
   @RequirePermissions('me.read.own')
   async getPreferences(@CurrentUser() user: AuthenticatedUser) {
     return { data: await this.profile.getPreferences(user.id) };
+  }
+
+  @Get('favorites')
+  @RequirePermissions('me.read.own')
+  async listFavorites(@CurrentUser() user: AuthenticatedUser) {
+    return { data: await this.profile.listFavorites(user.id) };
+  }
+
+  @Post('favorites')
+  @RequirePermissions('me.update.own')
+  async addFavorite(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { entity_type?: string; entity_id?: string; entityType?: string; entityId?: string }
+  ) {
+    const entityType = body.entity_type ?? body.entityType ?? '';
+    const entityId = body.entity_id ?? body.entityId ?? '';
+    return { data: await this.profile.addFavorite(user.id, entityType, entityId) };
+  }
+
+  @Delete('favorites/:entityType/:entityId')
+  @RequirePermissions('me.update.own')
+  async removeFavorite(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('entityType') entityType: string,
+    @Param('entityId') entityId: string
+  ) {
+    return { data: await this.profile.removeFavorite(user.id, entityType, entityId) };
   }
 
   @Patch('preferences')

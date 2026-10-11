@@ -20,7 +20,10 @@ type ListingInput = {
   address: string;
   mediaCount?: number;
   amenities?: string[];
-  verificationStatus?: ListingProfile['verificationStatus'];
+  /** Hotel, homestay, villa… (defaults to HOTEL). */
+  type?: string;
+  lat?: number;
+  lng?: number;
 };
 type RoomInput = Omit<RoomType, 'id' | 'archived'>;
 type RateInput = Omit<RoomRate, 'id'>;
@@ -34,6 +37,7 @@ type PolicyInput = Omit<ListingPolicy, 'id'>;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** `accommodations.type` is required but has no domain counterpart yet. */
 const DEFAULT_ACCOMMODATION_TYPE = 'HOTEL';
+const ACCOMMODATION_TYPES = ['HOTEL', 'HOMESTAY', 'VILLA', 'RESORT', 'HOSTEL', 'APARTMENT', 'GUESTHOUSE'] as const;
 
 /** Relations always loaded so an accommodation row can be mapped to `ListingProfile`. */
 const LISTING_INCLUDE = {
@@ -51,7 +55,8 @@ const DB_TO_DOMAIN_LISTING_STATUS: Record<DbListingStatus, ListingStatus> = {
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
   // No domain equivalent for these terminal states; surface them as suspended.
-  REJECTED: 'SUSPENDED',
+  // The partner must see a rejection as such, with the admin's reason from the review trail.
+  REJECTED: 'REJECTED',
   ARCHIVED: 'SUSPENDED',
 };
 const DB_TO_DOMAIN_VERIFICATION: Record<
@@ -95,9 +100,15 @@ export class ListingService {
           description: input.description.trim(),
           city: input.city.trim(),
           addressLine: input.address.trim(),
-          type: DEFAULT_ACCOMMODATION_TYPE,
+          type: (ACCOMMODATION_TYPES as readonly string[]).includes(String(input.type ?? '').toUpperCase())
+            ? (String(input.type).toUpperCase() as (typeof ACCOMMODATION_TYPES)[number])
+            : DEFAULT_ACCOMMODATION_TYPE,
+          ...(Number.isFinite(input.lat) && Number.isFinite(input.lng) && Math.abs(input.lat!) <= 90 && Math.abs(input.lng!) <= 180
+            ? { lat: input.lat, lng: input.lng }
+            : {}),
           partnerId: partner.id,
-          verificationStatus: DOMAIN_TO_DB_VERIFICATION[input.verificationStatus ?? 'PENDING'],
+          // Verification is an admin decision only — a partner can never self-verify a listing.
+          verificationStatus: DOMAIN_TO_DB_VERIFICATION.PENDING,
           status: 'DRAFT',
           amenities: input.amenities ?? [],
         },
@@ -126,7 +137,20 @@ export class ListingService {
       include: LISTING_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
-    return Promise.all(rows.map(async (row) => this.toListing(row, await this.mediaCount(row.id))));
+    const media = rows.length
+      ? await this.prisma.mediaAsset.findMany({
+          where: { ownerType: 'ACCOMMODATION', ownerId: { in: rows.map((r) => r.id) }, deletedAt: null },
+          select: { ownerId: true, secureUrl: true, isCover: true, sortOrder: true },
+          orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }],
+        })
+      : [];
+    const cover = new Map<string, string>();
+    const counts = new Map<string, number>();
+    for (const m of media) {
+      if (!cover.has(m.ownerId)) cover.set(m.ownerId, m.secureUrl);
+      counts.set(m.ownerId, (counts.get(m.ownerId) ?? 0) + 1);
+    }
+    return rows.map((row) => ({ ...this.toListing(row, counts.get(row.id) ?? 0), coverUrl: cover.get(row.id) }));
   }
 
   async listRoomTypes(listingId: string, partnerUserId: string): Promise<RoomType[]> {
@@ -151,7 +175,7 @@ export class ListingService {
         maxAdults: input.maxAdults,
         maxChildren: input.maxChildren,
         totalUnits: input.totalUnits,
-        basePriceMinor: 0n,
+        basePriceMinor: BigInt(Math.max(0, Math.trunc(Number(input.basePriceMinor) || 0))),
         currency: 'VND',
         status: 'ACTIVE',
       },
@@ -381,6 +405,163 @@ export class ListingService {
     return this.toListing(updated, await this.mediaCount(listingId));
   }
 
+  /**
+   * Partner edits the listing profile. Identity fields (name, type, location) on a live listing
+   * send it back to the admin queue, so a verified listing can never silently become another place.
+   */
+  async updateProfile(listingId: string, partnerUserId: string, patch: Record<string, unknown>): Promise<ListingProfile> {
+    const listing = await this.loadListing(listingId, partnerUserId);
+    if (listing.status === 'PENDING_REVIEW') throw new ConflictException('Cơ sở đang chờ duyệt, chưa thể chỉnh sửa.');
+    const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : undefined);
+    const data: Prisma.AccommodationUpdateInput = {};
+    const name = str(patch.name, 160);
+    if (name !== undefined && name.length >= 3) data.name = name;
+    const description = str(patch.description, 4000);
+    if (description !== undefined) data.description = description;
+    const city = str(patch.city, 80);
+    if (city) data.city = city;
+    const address = str(patch.address, 240);
+    if (address) data.addressLine = address;
+    const type = str(patch.type, 20)?.toUpperCase();
+    if (type && (ACCOMMODATION_TYPES as readonly string[]).includes(type)) data.type = type as (typeof ACCOMMODATION_TYPES)[number];
+    const lat = Number(patch.lat);
+    const lng = Number(patch.lng);
+    if (patch.lat !== undefined && patch.lng !== undefined && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      data.lat = lat;
+      data.lng = lng;
+    }
+    for (const key of ['checkInTime', 'checkOutTime'] as const) {
+      const value = str(patch[key], 5);
+      if (value !== undefined && (value === '' || /^\d{2}:\d{2}$/.test(value))) data[key] = value || null;
+    }
+    if (Array.isArray(patch.amenities)) data.amenities = patch.amenities.map((a) => String(a).trim().slice(0, 60)).filter(Boolean).slice(0, 40);
+    const identityChanged =
+      (data.name !== undefined && data.name !== listing.name) ||
+      (data.city !== undefined && data.city !== listing.city) ||
+      (data.addressLine !== undefined && data.addressLine !== listing.addressLine) ||
+      (data.type !== undefined && data.type !== listing.type);
+    if (listing.status === 'ACTIVE' && identityChanged) {
+      Object.assign(data, { status: 'PENDING_REVIEW', verificationStatus: 'PENDING', bookability: 'DISCOVERY_ONLY' });
+    }
+    const updated = await this.prisma.accommodation.update({ where: { id: listingId }, data, include: LISTING_INCLUDE });
+    if (data.lat !== undefined) {
+      await this.prisma.$executeRaw`UPDATE accommodations SET location = ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography WHERE id = ${listingId}::uuid`;
+    }
+    if (listing.status === 'ACTIVE' && identityChanged) {
+      await this.prisma.listingReviewEvent.create({ data: { accommodationId: listingId, action: 'SUBMITTED', reason: 'Đối tác đổi tên/loại hình/địa chỉ — cần duyệt lại.' } });
+    }
+    return this.toListing(updated, await this.mediaCount(listingId));
+  }
+
+  /**
+   * Set price and/or open rooms for every night in [from, to] in one call (max 400 nights).
+   * Nights that already have bookings/holds never get fewer units than are taken.
+   */
+  async setCalendar(
+    roomTypeId: string,
+    partnerUserId: string,
+    input: { from: string; to: string; priceMinor?: number; totalUnits?: number; status?: 'OPEN' | 'CLOSED' | 'STOP_SELL' },
+  ): Promise<{ nights: number; skippedNights: number }> {
+    const room = await this.requireRoom(roomTypeId, partnerUserId);
+    const from = new Date(`${input.from}T00:00:00.000Z`);
+    const to = new Date(`${input.to}T00:00:00.000Z`);
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to < from) throw new ConflictException('Khoảng ngày không hợp lệ.');
+    if (from < this.today()) throw new ConflictException('Không thể đặt lịch cho ngày đã qua.');
+    const nights = Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1;
+    if (nights > 400) throw new ConflictException('Tối đa 400 đêm mỗi lần.');
+    const dates = Array.from({ length: nights }, (_, i) => new Date(from.getTime() + i * 86_400_000));
+    const price = input.priceMinor === undefined ? undefined : Math.trunc(Number(input.priceMinor));
+    if (price !== undefined && (!Number.isFinite(price) || price <= 0)) throw new ConflictException('Giá phải lớn hơn 0.');
+    const units = input.totalUnits === undefined ? undefined : Math.trunc(Number(input.totalUnits));
+    if (units !== undefined && (!Number.isFinite(units) || units < 0 || units > 10_000)) throw new ConflictException('Số phòng không hợp lệ.');
+    if (price === undefined && units === undefined && input.status === undefined) throw new ConflictException('Không có gì để cập nhật.');
+    let skippedNights = 0;
+    if (price !== undefined) {
+      await this.prisma.roomRate.updateMany({ where: { roomTypeId, stayDate: { gte: from, lte: to } }, data: { priceMinor: BigInt(price) } });
+      await this.prisma.roomRate.createMany({ data: dates.map((stayDate) => ({ roomTypeId, stayDate, priceMinor: BigInt(price), currency: 'VND' })), skipDuplicates: true });
+      if (Number(room.basePriceMinor) <= 0) await this.prisma.roomType.update({ where: { id: roomTypeId }, data: { basePriceMinor: BigInt(price) } });
+    }
+    if (units !== undefined || input.status !== undefined) {
+      const totalUnits = units ?? room.totalUnits;
+      const status = input.status ?? 'OPEN';
+      await this.prisma.roomInventory.createMany({ data: dates.map((stayDate) => ({ roomTypeId, stayDate, totalUnits, status })), skipDuplicates: true });
+      const updated = await this.prisma.$executeRaw`
+        UPDATE room_inventory SET total_units = ${totalUnits}, status = ${status}::"InventoryStatus", version = version + 1, updated_at = now()
+        WHERE room_type_id = ${roomTypeId}::uuid AND stay_date BETWEEN ${from}::date AND ${to}::date AND booked_units + held_units <= ${totalUnits}`;
+      skippedNights = Math.max(0, nights - Number(updated));
+    }
+    return { nights, skippedNights };
+  }
+
+  /**
+   * Partner hands a finished listing to the admin queue. Every readiness rule except the
+   * admin-owned verification must pass, and the partner account itself must be approved.
+   */
+  async submitForReview(listingId: string, partnerUserId: string): Promise<{ listing: ListingProfile; readiness: ReadinessResult }> {
+    const listing = await this.loadListing(listingId, partnerUserId);
+    const partner = await this.prisma.partnerProfile.findUnique({ where: { userId: partnerUserId }, select: { status: true } });
+    if (partner?.status !== 'ACTIVE') throw new ConflictException('Tài khoản đối tác chưa được duyệt.');
+    if (listing.status === 'ACTIVE' || listing.status === 'PENDING_REVIEW')
+      throw new ConflictException('Cơ sở này đang được duyệt hoặc đã hoạt động.');
+    const readiness = await this.readiness(listingId, partnerUserId);
+    const blocking = readiness.failedRules.filter((rule) => rule.key !== 'VERIFIED_PARTNER');
+    if (blocking.length > 0)
+      throw new ConflictException(`Chưa đủ điều kiện gửi duyệt: ${blocking.map((rule) => rule.label).join(', ')}.`);
+    const updated = await this.prisma.accommodation.update({
+      where: { id: listingId },
+      data: { status: 'PENDING_REVIEW', verificationStatus: 'PENDING' },
+      include: LISTING_INCLUDE,
+    });
+    await this.prisma.listingReviewEvent.create({ data: { accommodationId: listingId, action: 'SUBMITTED', actorId: null } });
+    return { listing: this.toListing(updated, await this.mediaCount(listingId)), readiness };
+  }
+
+  /** Review trail the partner can read (admin reasons for reject/suspend). */
+  async reviewEvents(listingId: string, partnerUserId: string) {
+    await this.loadListing(listingId, partnerUserId);
+    const rows = await this.prisma.listingReviewEvent.findMany({ where: { accommodationId: listingId }, orderBy: { createdAt: 'desc' }, take: 20 });
+    return rows.map((row) => ({ action: row.action, reason: row.reason, createdAt: row.createdAt.toISOString() }));
+  }
+
+  async listPolicies(listingId: string, partnerUserId: string): Promise<ListingPolicy[]> {
+    await this.loadListing(listingId, partnerUserId);
+    const rows = await this.prisma.accommodationPolicy.findMany({ where: { accommodationId: listingId }, orderBy: { createdAt: 'asc' } });
+    return rows.map((row) => this.toPolicy(row));
+  }
+
+  /** Day-by-day price and availability for one room type (max 120 nights per read). */
+  async getCalendar(roomTypeId: string, partnerUserId: string, fromIso?: string, days = 60) {
+    const room = await this.requireRoom(roomTypeId, partnerUserId);
+    const parsed = fromIso ? new Date(`${fromIso}T00:00:00.000Z`) : this.today();
+    const from = Number.isNaN(parsed.getTime()) ? this.today() : parsed;
+    const span = Math.min(120, Math.max(1, Math.trunc(days) || 60));
+    const to = new Date(from.getTime() + (span - 1) * 86_400_000);
+    const [rates, inventory] = await Promise.all([
+      this.prisma.roomRate.findMany({ where: { roomTypeId, stayDate: { gte: from, lte: to } } }),
+      this.prisma.roomInventory.findMany({ where: { roomTypeId, stayDate: { gte: from, lte: to } } }),
+    ]);
+    const key = (d: Date) => d.toISOString().slice(0, 10);
+    const rateBy = new Map(rates.map((r) => [key(r.stayDate), Number(r.priceMinor)]));
+    const invBy = new Map(inventory.map((i) => [key(i.stayDate), i]));
+    return {
+      roomTypeId,
+      basePriceMinor: Number(room.basePriceMinor),
+      totalUnits: room.totalUnits,
+      days: Array.from({ length: span }, (_, i) => {
+        const date = key(new Date(from.getTime() + i * 86_400_000));
+        const inv = invBy.get(date);
+        return {
+          date,
+          priceMinor: rateBy.get(date) ?? null,
+          totalUnits: inv?.totalUnits ?? null,
+          bookedUnits: inv?.bookedUnits ?? 0,
+          heldUnits: inv?.heldUnits ?? 0,
+          status: inv?.status ?? null,
+        };
+      }),
+    };
+  }
+
   async suspend(listingId: string, partnerUserId: string): Promise<ListingProfile> {
     await this.loadListing(listingId, partnerUserId);
     const updated = await this.prisma.accommodation.update({
@@ -457,6 +638,13 @@ export class ListingService {
       status: DB_TO_DOMAIN_LISTING_STATUS[row.status],
       readinessPassedAt: row.readinessPassedAt?.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
+      slug: row.slug,
+      type: row.type,
+      lat: row.lat == null ? undefined : Number(row.lat),
+      lng: row.lng == null ? undefined : Number(row.lng),
+      checkInTime: row.checkInTime ?? undefined,
+      checkOutTime: row.checkOutTime ?? undefined,
+      bookability: row.bookability,
     };
   }
 
@@ -470,6 +658,7 @@ export class ListingService {
       maxAdults: row.maxAdults ?? 0,
       maxChildren: row.maxChildren ?? 0,
       totalUnits: row.totalUnits,
+      basePriceMinor: Number(row.basePriceMinor),
       archived: row.status !== 'ACTIVE',
     };
   }

@@ -10,7 +10,14 @@ import {
   CatalogVerification,
   CatalogEntityType,
   CatalogPricing,
+  Weekday,
 } from './catalog.types';
+
+/** Display labels mapped to stored city keys so UI names always match. */
+const CITY_ALIASES: Record<string, string> = {
+  'thua thien hue': 'hue',
+  'quang nam': 'hoi an',
+};
 
 const DEMO_ITEMS: CatalogItem[] = [
   {
@@ -20,14 +27,7 @@ const DEMO_ITEMS: CatalogItem[] = [
     type: 'PLACE',
     description: 'Điểm khám phá thiên nhiên với tầm nhìn ra vịnh Đà Nẵng.',
     location: { lat: 16.1216, lng: 108.2822, addressLine: 'Sơn Trà', city: 'Đà Nẵng' },
-    media: [
-      {
-        url: 'https://images.example.invalid/son-tra.jpg',
-        width: 1600,
-        height: 900,
-        alt: 'Bán đảo Sơn Trà nhìn từ biển',
-      },
-    ],
+    media: [],
     rating: { avg: 4.8, count: 240, provenance: 'GOOGLE_PLACES' },
     amenities: ['viewpoint', 'nature'],
     provenance: {
@@ -68,18 +68,12 @@ const DEMO_ITEMS: CatalogItem[] = [
     slug: 'son-tra-retreat',
     name: 'Son Tra Retreat Eco-Lodge',
     type: 'ACCOMMODATION',
-    description: 'Lưu trú sinh thái demo có inventory được quản lý bởi VivuGo.',
+    description:
+      'Lưu trú demo, chỉ để khám phá, chưa đặt được trên VivuGo. Không có đối tác, inventory hay chính sách đặt phòng được xác minh.',
     location: { lat: 16.1102, lng: 108.2631, addressLine: 'Hoàng Sa, Sơn Trà', city: 'Đà Nẵng' },
-    media: [
-      {
-        url: 'https://images.example.invalid/retreat.jpg',
-        width: 1600,
-        height: 900,
-        alt: 'Khu lưu trú Son Tra Retreat',
-      },
-    ],
-    rating: { avg: 4.5, count: 128, provenance: 'VIVUGO_REVIEWS' },
-    amenities: ['wifi', 'pool', 'breakfast'],
+    media: [],
+    rating: { avg: null, count: null, provenance: 'VIVUGO_REVIEWS' },
+    amenities: [],
     provenance: {
       source: {
         kind: 'VIVUGO',
@@ -87,24 +81,20 @@ const DEMO_ITEMS: CatalogItem[] = [
         fetchedAt: '2026-09-18T00:00:00.000Z',
         freshness: 'FRESH',
       },
-      ownership: 'VIVUGO_OWNED',
+      ownership: 'EXTERNAL_DISCOVERY',
       attributionRequired: false,
     },
-    trust: { verificationStatus: 'VERIFIED', isPartner: true, discoveryScore: 87 },
-    bookability: 'VIVUGO_BOOKABLE',
-    cta: { canViewDetails: true, canBook: true, primaryAction: 'BOOK' },
-    ranking: { score: 87, reasons: ['verified_partner', 'bookable_inventory', 'fresh_source'] },
+    trust: { verificationStatus: 'UNVERIFIED', isPartner: false, discoveryScore: 40 },
+    bookability: 'DISCOVERY_ONLY',
+    cta: { canViewDetails: true, canBook: false, primaryAction: 'VIEW_DETAILS', reason: 'DISCOVERY_ONLY' },
+    ranking: { score: 40, reasons: ['discovery_only_demo'] },
     reviewSummary: {
-      avg: 4.5,
-      count: 128,
+      avg: null,
+      count: null,
       provenance: 'VIVUGO_REVIEWS',
-      highlights: ['Phòng sạch', 'Gần biển', 'Nhân viên thân thiện'],
+      highlights: [],
     },
-    policies: [
-      { key: 'check_in', label: 'Nhận phòng', value: '14:00' },
-      { key: 'check_out', label: 'Trả phòng', value: '12:00' },
-      { key: 'cancellation', label: 'Hủy phòng', value: 'Miễn phí trước 24 giờ' },
-    ],
+    policies: [],
   },
   {
     id: 'restaurant-demo-001',
@@ -113,14 +103,7 @@ const DEMO_ITEMS: CatalogItem[] = [
     type: 'RESTAURANT',
     description: 'Nhà hàng hải sản được hiển thị cho mục đích khám phá.',
     location: { lat: 16.0678, lng: 108.2444, addressLine: 'Võ Nguyên Giáp', city: 'Đà Nẵng' },
-    media: [
-      {
-        url: 'https://images.example.invalid/bien-xanh.jpg',
-        width: 1200,
-        height: 800,
-        alt: 'Không gian nhà hàng Biển Xanh',
-      },
-    ],
+    media: [],
     rating: { avg: 4.1, count: 76, provenance: 'GOOGLE_PLACES' },
     amenities: ['seafood', 'open_late'],
     provenance: {
@@ -151,10 +134,9 @@ const DEMO_ITEMS: CatalogItem[] = [
 
 @Injectable()
 export class CatalogService {
-  private readonly serpApiCache = new Map<
-    string,
-    { expiresAt: number; response: CatalogListResponse }
-  >();
+  private readonly serpApiCache = new Map<string, { expiresAt: number; response: CatalogListResponse }>();
+  private readonly googlePlacesCache = new Map<string, { expiresAt: number; response: CatalogListResponse }>();
+  private readonly providerTimeoutMs = 8_000;
 
   constructor(@Optional() private readonly prisma?: PrismaService) {}
 
@@ -177,59 +159,65 @@ export class CatalogService {
   }
 
   async listPersisted(query: CatalogListQuery = {}): Promise<CatalogListResponse> {
-    const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
-    // Search is allowed to discover fresh Google Places without pretending they
-    // are VivuGo inventory. Booking remains disabled until a partner listing is
-    // verified and has inventory in our database.
-    if (query.q && this.serpApiKey && !query.bookableOnly) {
-      try {
-        const live = await this.searchSerpApi(query);
-        if (live.data.length > 0) return live;
-      } catch {
-        // Provider outage must not take down catalog discovery; use persisted data.
-      }
-    }
-    if (query.q && this.googlePlacesApiKey) {
-      try {
-        const live = await this.searchGooglePlaces(query);
-        if (live.data.length > 0) return live;
-      } catch {
-        // Provider outage must not take down catalog discovery; use persisted data.
-      }
-    }
-    if (!this.prisma) {
-      if (this.demoDataAllowed) return this.list(query);
+    let persisted: CatalogItem[] = [];
+    if (this.prisma) {
+      const [places, restaurants, accommodations] = await Promise.all([
+        this.prisma.place.findMany({ where: { status: 'ACTIVE', deletedAt: null } }),
+        this.prisma.restaurant.findMany({ where: { status: 'ACTIVE', deletedAt: null } }),
+        this.prisma.accommodation.findMany({ where: { status: 'ACTIVE', deletedAt: null } }),
+      ]);
+      const media = await this.loadPublicMedia([
+        ...places.map((item) => ({ ownerType: 'PLACE', ownerId: item.id })),
+        ...restaurants.map((item) => ({ ownerType: 'RESTAURANT', ownerId: item.id })),
+        ...accommodations.map((item) => ({ ownerType: 'ACCOMMODATION', ownerId: item.id })),
+      ]);
+      const accommodationEvidence = await this.loadAccommodationEvidence(
+        accommodations,
+        media,
+      );
+      persisted = [
+        ...places.map((item) => this.fromPlace(item, media.get(`PLACE:${item.id}`) ?? [])),
+        ...restaurants.map((item) => this.fromRestaurant(item, media.get(`RESTAURANT:${item.id}`) ?? [])),
+        ...accommodations.map((item) =>
+          this.fromAccommodation(
+            item,
+            media.get(`ACCOMMODATION:${item.id}`) ?? [],
+            accommodationEvidence.get(item.id),
+          )
+        ),
+      ];
+    } else if (!this.demoDataAllowed) {
       throw new Error('Catalog database is not configured.');
     }
-    const [places, restaurants, accommodations] = await Promise.all([
-      this.prisma.place.findMany({ where: { status: 'ACTIVE', deletedAt: null } }),
-      this.prisma.restaurant.findMany({ where: { status: 'ACTIVE', deletedAt: null } }),
-      this.prisma.accommodation.findMany({ where: { status: 'ACTIVE', deletedAt: null } }),
-    ]);
-    const media = await this.loadPublicMedia([
-      ...places.map((item) => ({ ownerType: 'PLACE', ownerId: item.id })),
-      ...restaurants.map((item) => ({ ownerType: 'RESTAURANT', ownerId: item.id })),
-      ...accommodations.map((item) => ({ ownerType: 'ACCOMMODATION', ownerId: item.id })),
-    ]);
-    const prices = await this.loadAccommodationPrices(accommodations.map((item) => item.id));
-    const persisted = [
-      ...places.map((item) => this.fromPlace(item, media.get(`PLACE:${item.id}`) ?? [])),
-      ...restaurants.map((item) =>
-        this.fromRestaurant(item, media.get(`RESTAURANT:${item.id}`) ?? [])
-      ),
-      ...accommodations.map((item) =>
-        this.fromAccommodation(
-          item,
-          media.get(`ACCOMMODATION:${item.id}`) ?? [],
-          prices.get(item.id)
-        )
-      ),
-    ];
-    if (persisted.length === 0) {
-      if (this.demoDataAllowed) return this.list(query);
-      return { data: [], meta: { count: 0, limit, generatedAt: new Date().toISOString() } };
+    if (persisted.length === 0 && this.demoDataAllowed) persisted = DEMO_ITEMS;
+
+    const external: CatalogItem[] = [];
+    if (this.discoveryText(query) && !query.bookableOnly) {
+      for (const search of [
+        this.serpApiKey ? () => this.searchSerpApi(query) : undefined,
+        this.googlePlacesApiKey ? () => this.searchGooglePlaces(query) : undefined,
+      ]) {
+        if (!search) continue;
+        try {
+          external.push(...(await search()).data);
+        } catch {
+          // A provider outage must not hide persisted catalog results.
+        }
+      }
     }
-    return this.filterAndRank(persisted, query);
+    const identity = (item: CatalogItem) =>
+      `${item.type}:${this.normalizeCity(item.name)}:${this.normalizeCity(item.location.addressLine)}`;
+    const persistedIds = new Set(persisted.map(identity));
+    const persistedRefs = new Set(persisted.map((item) => item.provenance.source.providerRef).filter(Boolean));
+    const seenExternal = new Set<string>();
+    const discovered = external.filter((item) => {
+      const key = identity(item);
+      const ref = item.provenance.source.providerRef;
+      if (persistedIds.has(key) || (ref && persistedRefs.has(ref)) || seenExternal.has(key)) return false;
+      seenExternal.add(key);
+      return true;
+    });
+    return this.filterAndRank([...persisted, ...discovered], query);
   }
 
   getBySlug(slug: string): CatalogItem | undefined {
@@ -253,11 +241,14 @@ export class CatalogService {
       );
     }
     if (accommodation && accommodation.status === 'ACTIVE' && !accommodation.deletedAt) {
-      const prices = await this.loadAccommodationPrices([accommodation.id]);
+      const accommodationMedia = await this.loadPublicMediaFor('ACCOMMODATION', accommodation.id);
+      const evidence = await this.loadAccommodationEvidence([accommodation], new Map([
+        [`ACCOMMODATION:${accommodation.id}`, accommodationMedia],
+      ]));
       return this.fromAccommodation(
         accommodation,
-        await this.loadPublicMediaFor('ACCOMMODATION', accommodation.id),
-        prices.get(accommodation.id)
+        accommodationMedia,
+        evidence.get(accommodation.id)
       );
     }
     return this.demoDataAllowed ? this.getBySlug(slug) : undefined;
@@ -287,10 +278,46 @@ export class CatalogService {
     };
   }
 
+  /** Combined free-text for provider discovery: keyword plus city so a city-only search still discovers. */
+  private discoveryText(query: CatalogListQuery): string {
+    return [query.q, query.city]
+      .map((part) => part?.trim())
+      .filter((part): part is string => Boolean(part))
+      .join(' ');
+  }
+
+  /**
+   * Provider query text. Bare city names make map providers return the city
+   * itself instead of venues, so each entity type gets a hint appended unless
+   * the text already names one ("hotel", "restaurant", "tourist attraction"...).
+   */
+  private providerQueryText(query: CatalogListQuery): string {
+    const text = this.discoveryText(query);
+    if (
+      query.type === 'ACCOMMODATION' &&
+      !/(hotel|hostel|resort|homestay|guest.?house|villa|motel|lodging|nha nghi|khach san|ks\b)/i.test(text)
+    ) {
+      return `${text} hotel`;
+    }
+    if (
+      query.type === 'RESTAURANT' &&
+      !/(restaurant|cafe|food|coffee|nha hang|quan an|am thuc)/i.test(text)
+    ) {
+      return `${text} restaurant`;
+    }
+    if (
+      query.type === 'PLACE' &&
+      !/(museum|temple|park|beach|bridge|market|church|tourist|attraction|diem du lich|cong vien|chua|bien)/i.test(text)
+    ) {
+      return `${text} tourist attraction`;
+    }
+    return text;
+  }
+
   private async searchSerpApi(query: CatalogListQuery): Promise<CatalogListResponse> {
     const limit = Math.min(Math.max(query.limit ?? 20, 1), 20);
     const cacheKey = JSON.stringify({
-      q: query.q?.trim().toLocaleLowerCase('vi-VN'),
+      q: this.providerQueryText(query).toLocaleLowerCase('vi-VN'),
       type: query.type,
       accommodationType: query.accommodationType,
       limit,
@@ -299,13 +326,13 @@ export class CatalogService {
     if (cached && cached.expiresAt > Date.now()) return cached.response;
     const params = new URLSearchParams({
       engine: process.env.SERPAPI_ENGINE?.trim() || 'google_maps',
-      q: query.q!.trim(),
+      q: this.providerQueryText(query),
       type: 'search',
       api_key: this.serpApiKey!,
       hl: 'vi',
       google_domain: 'google.com',
     });
-    const providerResponse = await fetch(`https://serpapi.com/search.json?${params.toString()}`);
+    const providerResponse = await this.fetchWithTimeout(`https://serpapi.com/search.json?${params.toString()}`);
     if (!providerResponse.ok)
       return { data: [], meta: { count: 0, limit, generatedAt: new Date().toISOString() } };
     const payload = (await providerResponse.json()) as {
@@ -324,6 +351,23 @@ export class CatalogService {
       if (oldestKey) this.serpApiCache.delete(oldestKey);
     }
     return response;
+  }
+
+  private openingHoursFrom(place: Record<string, unknown>): { openingHours?: CatalogItem['openingHours'] } {
+    const summary = typeof place.hours === 'string' && place.hours.trim() ? place.hours.trim() : undefined;
+    const raw = place.operating_hours;
+    const weekly: Partial<Record<Weekday, string>> = {};
+    if (raw && typeof raw === 'object') {
+      const names: Record<string, Weekday> = {
+        monday: 'mon', tuesday: 'tue', wednesday: 'wed', thursday: 'thu', friday: 'fri', saturday: 'sat', sunday: 'sun',
+      };
+      for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+        const day = names[key.toLowerCase()];
+        if (day && typeof value === 'string' && value.trim()) weekly[day] = value.trim();
+      }
+    }
+    if (!summary && Object.keys(weekly).length === 0) return {};
+    return { openingHours: { ...(summary ? { summary } : {}), ...(Object.keys(weekly).length ? { weekly } : {}) } };
   }
 
   private fromSerpApiPlace(place: Record<string, unknown>, query: CatalogListQuery): CatalogItem {
@@ -355,8 +399,32 @@ export class CatalogService {
                 ? 'HOTEL'
                 : undefined
       : undefined;
-    const rating = Number(place.rating ?? 0);
-    const reviewCount = Number(place.reviews ?? 0);
+    const rating = this.optionalFiniteNumber(place.rating);
+    const reviewCount = this.optionalNonNegativeInteger(place.reviews);
+    const referencePrice = this.referencePrice(place);
+    const phone =
+      typeof place.phone === 'string' && place.phone.trim() ? place.phone.trim() : undefined;
+    const address = `${place.address ?? ''}`.trim();
+    const lodgingNoun =
+      accommodationType === 'HOTEL' ? 'Khách sạn'
+      : accommodationType === 'HOMESTAY' ? 'Homestay'
+      : accommodationType === 'VILLA' ? 'Biệt thự'
+      : accommodationType === 'RESORT' ? 'Khu nghỉ dưỡng'
+      : accommodationType === 'HOSTEL' ? 'Nhà nghỉ'
+      : 'Chỗ ở';
+    // Human description built only from Google-provided facts; never invented.
+    const factualDescription =
+      typeof place.description === 'string' && place.description.trim()
+        ? place.description.trim()
+        : [
+            address ? `${lodgingNoun} tại ${address}` : lodgingNoun,
+            rating !== null && rating !== undefined && reviewCount
+              ? `${rating}/5 từ ${reviewCount} lượt đánh giá trên Google`
+              : undefined,
+            phone ? `SĐT ${phone}` : undefined,
+          ]
+            .filter((part): part is string => Boolean(part))
+            .join(' · ');
     const mediaUrl = typeof place.thumbnail === 'string' ? place.thumbnail : undefined;
     const id = `serpapi-${providerId}`;
     const slug = `serpapi-${providerId
@@ -371,12 +439,12 @@ export class CatalogService {
       name: title,
       type,
       ...(accommodationType ? { accommodationType } : {}),
-      description: `${place.description ?? 'Địa điểm được khám phá từ Google Maps qua SerpApi.'}`,
+      description: factualDescription,
       location: {
-        lat: Number(coordinates.latitude ?? 0),
-        lng: Number(coordinates.longitude ?? 0),
+        lat: this.optionalCoordinate(coordinates.latitude),
+        lng: this.optionalCoordinate(coordinates.longitude),
         addressLine: `${place.address ?? ''}`,
-        city: '',
+        city: this.cityFromAddress(`${place.address ?? ''}`),
       },
       media: mediaUrl ? [{ url: mediaUrl, width: 1000, height: 1000, alt: title }] : [],
       rating: { avg: rating, count: reviewCount, provenance: 'GOOGLE_PLACES' },
@@ -384,6 +452,7 @@ export class CatalogService {
       provenance: {
         source: {
           kind: 'GOOGLE_PLACES',
+          provider: 'SERPAPI',
           providerRef: providerId,
           fetchedAt: new Date().toISOString(),
           freshness,
@@ -394,12 +463,19 @@ export class CatalogService {
       trust: {
         verificationStatus: 'UNVERIFIED',
         isPartner: false,
-        discoveryScore: Math.round(rating * 10),
+        discoveryScore: Math.round((rating ?? 0) * 10),
       },
       bookability,
       cta: CatalogService.ctaFor(bookability, freshness, 'UNVERIFIED'),
+      // Reference nightly price for stays only — original currency travels
+      // along so the UI can label it honestly instead of converting.
+      ...(type === 'ACCOMMODATION' && referencePrice
+        ? { pricing: { currency: referencePrice.currency, priceFrom: referencePrice.priceFrom } }
+        : {}),
+      ...this.openingHoursFrom(place),
+      categories: [rawType, ...types].map((c) => c.toLowerCase()).filter(Boolean),
       ranking: {
-        score: Math.round(rating * 10 + Math.min(reviewCount, 100) / 10),
+        score: Math.round((rating ?? 0) * 10 + Math.min(reviewCount ?? 0, 100) / 10),
         reasons: ['serpapi_google_maps', 'discovery_only'],
       },
       reviewSummary: {
@@ -411,14 +487,21 @@ export class CatalogService {
       policies: [
         { key: 'source', label: 'Nguồn', value: 'Google Maps qua SerpApi' },
         ...(place.website ? [{ key: 'website', label: 'Website', value: `${place.website}` }] : []),
+        ...(phone ? [{ key: 'phone', label: 'Điện thoại', value: phone }] : []),
+        ...(referencePrice
+          ? [{ key: 'price_reference', label: 'Giá tham khảo', value: referencePrice.label }]
+          : []),
       ],
     };
   }
 
   private async searchGooglePlaces(query: CatalogListQuery): Promise<CatalogListResponse> {
     const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
-    const text = query.q!.trim();
-    const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    const text = this.providerQueryText(query);
+    const cacheKey = JSON.stringify({ q: text.toLocaleLowerCase('vi-VN'), type: query.type, limit });
+    const cached = this.googlePlacesCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.response;
+    const response = await this.fetchWithTimeout('https://places.googleapis.com/v1/places:searchText', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -432,7 +515,18 @@ export class CatalogService {
       return { data: [], meta: { count: 0, limit, generatedAt: new Date().toISOString() } };
     const payload = (await response.json()) as { places?: Array<Record<string, unknown>> };
     const data = (payload.places ?? []).map((place) => this.fromGooglePlace(place, query));
-    return { data, meta: { count: data.length, limit, generatedAt: new Date().toISOString() } };
+    const result = { data, meta: { count: data.length, limit, generatedAt: new Date().toISOString() } };
+    this.googlePlacesCache.set(cacheKey, { expiresAt: Date.now() + 5 * 60 * 1000, response: result });
+    if (this.googlePlacesCache.size > 100) {
+      const oldestKey = this.googlePlacesCache.keys().next().value;
+      if (oldestKey) this.googlePlacesCache.delete(oldestKey);
+    }
+    return result;
+  }
+
+  private async fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {
+    const signal = AbortSignal.timeout(this.providerTimeoutMs);
+    return fetch(url, { ...init, signal });
   }
 
   private fromGooglePlace(place: Record<string, unknown>, query: CatalogListQuery): CatalogItem {
@@ -456,8 +550,8 @@ export class CatalogService {
             ? 'HOSTEL'
             : undefined
       : undefined;
-    const rating = Number(place.rating ?? 0);
-    const count = Number(place.userRatingCount ?? 0);
+    const rating = this.optionalFiniteNumber(place.rating);
+    const count = this.optionalNonNegativeInteger(place.userRatingCount);
     const id = `${place.id ?? displayName}`;
     const slug = `google-${id
       .toLowerCase()
@@ -473,10 +567,10 @@ export class CatalogService {
       ...(accommodationType ? { accommodationType } : {}),
       description: 'Địa điểm được khám phá từ Google Places. Hãy kiểm tra thông tin trước khi ghé.',
       location: {
-        lat: Number(location.latitude ?? 0),
-        lng: Number(location.longitude ?? 0),
+        lat: this.optionalCoordinate(location.latitude),
+        lng: this.optionalCoordinate(location.longitude),
         addressLine: `${place.formattedAddress ?? ''}`,
-        city: '',
+        city: this.cityFromAddress(`${place.formattedAddress ?? ''}`),
       },
       media: [],
       rating: { avg: rating, count, provenance: 'GOOGLE_PLACES' },
@@ -484,6 +578,7 @@ export class CatalogService {
       provenance: {
         source: {
           kind: 'GOOGLE_PLACES',
+          provider: 'GOOGLE_PLACES',
           providerRef: id,
           fetchedAt: new Date().toISOString(),
           freshness,
@@ -494,12 +589,12 @@ export class CatalogService {
       trust: {
         verificationStatus: 'UNVERIFIED',
         isPartner: false,
-        discoveryScore: Math.round(rating * 10),
+        discoveryScore: Math.round((rating ?? 0) * 10),
       },
       bookability,
       cta: CatalogService.ctaFor(bookability, freshness, 'UNVERIFIED'),
       ranking: {
-        score: Math.round(rating * 10),
+        score: Math.round((rating ?? 0) * 10),
         reasons: ['google_places_live', 'discovery_only'],
       },
       reviewSummary: { avg: rating, count, provenance: 'GOOGLE_PLACES', highlights: [] },
@@ -507,14 +602,66 @@ export class CatalogService {
     };
   }
 
+  private optionalCoordinate(value: unknown): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    const coordinate = Number(value);
+    return Number.isFinite(coordinate) ? coordinate : null;
+  }
+
+  private optionalFiniteNumber(value: unknown): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+
+  private optionalNonNegativeInteger(value: unknown): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) && number >= 0 ? Math.trunc(number) : null;
+  }
+
+  /**
+   * Reference nightly price from a SerpApi place row. Only explicit,
+   * single-value prices with a currency symbol are accepted (`$184`,
+   * `1.200.000₫`) — ranges and symbol-less numbers are skipped rather than
+   * guessed. Never converted: the original currency travels with the value.
+   */
+  private referencePrice(
+    place: Record<string, unknown>
+  ): { currency: string; priceFrom: number; label: string } | undefined {
+    const raw = typeof place.price === 'string' ? place.price.trim() : '';
+    if (!raw || /[-–—]/.test(raw)) return undefined;
+    const currency = raw.includes('₫') || /vnd/i.test(raw)
+      ? 'VND'
+      : raw.includes('$')
+        ? 'USD'
+        : raw.includes('€')
+          ? 'EUR'
+          : undefined;
+    if (!currency) return undefined;
+    // Strip thousand separators (VND dots, US commas/spaces); keep decimals.
+    const normalized = currency === 'VND' ? raw.replace(/[^\d]/g, '') : raw.replace(/[,  ]/g, '').replace(/[^\d.]/g, '');
+    if (!normalized) return undefined;
+    const priceFrom = currency === 'VND' ? Number.parseInt(normalized, 10) : Number.parseFloat(normalized);
+    if (!Number.isFinite(priceFrom) || priceFrom <= 0) return undefined;
+    return { currency, priceFrom, label: raw };
+  }
+
+  private cityFromAddress(address: string): string {
+    const parts = address.split(',').map((part) => part.trim()).filter(Boolean);
+    return parts.length > 0 ? parts[parts.length - 2] ?? parts[parts.length - 1] : '';
+  }
+
   private normalizeCity(city?: string): string | undefined {
     const value = city?.trim();
     if (!value) return undefined;
-    return value
+    const normalized = value
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/gi, 'd')
       .toLocaleLowerCase('vi-VN');
+    // Display labels differ from stored city keys ("Thừa Thiên Huế" vs "Hue").
+    return CITY_ALIASES[normalized] ?? normalized;
   }
 
   private filterAndRank(items: CatalogItem[], query: CatalogListQuery): CatalogListResponse {
@@ -524,8 +671,12 @@ export class CatalogService {
     const data = items
       .filter((item) => {
         if (query.type && item.type !== query.type) return false;
-        if (normalizedCity && this.normalizeCity(item.location.city) !== normalizedCity)
-          return false;
+        if (normalizedCity) {
+          const cityHaystack = this.normalizeCity(
+            [item.location.city, item.location.addressLine].filter(Boolean).join(' ')
+          );
+          if (!cityHaystack || !cityHaystack.includes(normalizedCity)) return false;
+        }
         if (query.accommodationType && item.accommodationType !== query.accommodationType)
           return false;
         if (query.bookableOnly && item.bookability !== 'VIVUGO_BOOKABLE') return false;
@@ -660,16 +811,16 @@ export class CatalogService {
       name: item.name,
       type: 'PLACE',
       description: item.description ?? '',
-      lat: Number(item.lat ?? 0),
-      lng: Number(item.lng ?? 0),
+      lat: item.lat === null || item.lat === undefined ? null : Number(item.lat),
+      lng: item.lng === null || item.lng === undefined ? null : Number(item.lng),
       addressLine: item.addressLine ?? '',
       city: item.city ?? '',
       source: item.source,
       externalId: item.externalId,
       fetchedAt: item.sourceFetchedAt,
       freshness: item.freshness,
-      ratingAvg: Number(item.ratingAvg ?? 0),
-      ratingCount: item.ratingCount ?? 0,
+      ratingAvg: item.ratingAvg === null || item.ratingAvg === undefined ? null : Number(item.ratingAvg),
+      ratingCount: item.ratingCount ?? null,
       bookability: 'DISCOVERY_ONLY',
       verification: 'UNVERIFIED',
       isPartner: false,
@@ -689,16 +840,16 @@ export class CatalogService {
       name: item.name,
       type: 'RESTAURANT',
       description: item.description ?? '',
-      lat: Number(item.lat ?? 0),
-      lng: Number(item.lng ?? 0),
+      lat: item.lat === null || item.lat === undefined ? null : Number(item.lat),
+      lng: item.lng === null || item.lng === undefined ? null : Number(item.lng),
       addressLine: item.addressLine ?? '',
       city: item.city ?? '',
       source: item.source,
       externalId: item.externalId,
       fetchedAt: item.sourceFetchedAt,
       freshness: item.freshness,
-      ratingAvg: Number(item.ratingAvg ?? 0),
-      ratingCount: item.ratingCount ?? 0,
+      ratingAvg: item.ratingAvg === null || item.ratingAvg === undefined ? null : Number(item.ratingAvg),
+      ratingCount: item.ratingCount ?? null,
       bookability: 'DISCOVERY_ONLY',
       verification: 'UNVERIFIED',
       isPartner: false,
@@ -706,32 +857,100 @@ export class CatalogService {
     });
   }
 
-  /** Lowest active room rate per accommodation (major units), keyed by id. */
-  private async loadAccommodationPrices(
-    accommodationIds: string[],
-  ): Promise<Map<string, CatalogPricing>> {
-    const prices = new Map<string, CatalogPricing>();
-    if (accommodationIds.length === 0 || !this.prisma) return prices;
-    const rows = await this.prisma.roomType.groupBy({
-      by: ['accommodationId'],
+  private async loadAccommodationEvidence(
+    accommodations: Array<Awaited<ReturnType<PrismaService['accommodation']['findMany']>>[number]>,
+    media: Map<string, CatalogItem['media']>,
+  ): Promise<Map<string, { pricing?: CatalogPricing; bookability: CatalogBookability }>> {
+    const evidence = new Map<string, { pricing?: CatalogPricing; bookability: CatalogBookability }>();
+    if (accommodations.length === 0 || !this.prisma) return evidence;
+
+    const accommodationIds = accommodations.map((item) => item.id);
+    const roomTypes = await this.prisma.roomType.findMany({
       where: {
         accommodationId: { in: accommodationIds },
         status: 'ACTIVE',
         deletedAt: null,
       },
-      _min: { basePriceMinor: true },
+      select: { id: true, accommodationId: true },
     });
-    for (const row of rows) {
-      const minor = row._min.basePriceMinor;
-      if (minor === null || minor === undefined) continue;
-      // Room rates are stored VND-major (minor suffix is historical); the
-      // booking client formats this value directly as VND.
-      prices.set(row.accommodationId, {
-        currency: 'VND',
-        priceFrom: Number(minor),
+    const roomTypeIds = roomTypes.map((room) => room.id);
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const [rates, inventory, policies, readiness] = await Promise.all([
+      roomTypeIds.length
+        ? this.prisma.roomRate.findMany({
+            where: { roomTypeId: { in: roomTypeIds }, stayDate: { gte: today }, priceMinor: { gt: 0n } },
+            orderBy: { priceMinor: 'asc' },
+            select: { roomTypeId: true, stayDate: true, priceMinor: true, currency: true, closedToArrival: true },
+          })
+        : Promise.resolve([] as Array<{ roomTypeId: string; stayDate: Date; priceMinor: bigint; currency: string; closedToArrival: boolean }>),
+      roomTypeIds.length
+        ? this.prisma.roomInventory.findMany({
+            where: {
+              roomTypeId: { in: roomTypeIds },
+              stayDate: { gte: today },
+              status: 'OPEN',
+            },
+            select: { roomTypeId: true, stayDate: true, totalUnits: true, bookedUnits: true, heldUnits: true },
+          })
+        : Promise.resolve([] as Array<{ roomTypeId: string; stayDate: Date; totalUnits: number; bookedUnits: number; heldUnits: number }>),
+      this.prisma.accommodationPolicy.findMany({
+        where: { accommodationId: { in: accommodationIds } },
+        select: { accommodationId: true },
+      }),
+      this.prisma.listingReadinessCheck.findMany({
+        where: { accommodationId: { in: accommodationIds } },
+        orderBy: { checkedAt: 'desc' },
+        select: { accommodationId: true, passed: true, checkedAt: true },
+      }),
+    ]);
+    const roomToAccommodation = new Map(roomTypes.map((room) => [room.id, room.accommodationId]));
+    const availableNights = new Set(
+      inventory
+        .filter((row) => row.totalUnits - row.bookedUnits - row.heldUnits > 0)
+        .map((row) => `${row.roomTypeId}:${row.stayDate.toISOString().slice(0, 10)}`),
+    );
+    const rateByAccommodation = new Map<string, CatalogPricing>();
+    for (const rate of rates) {
+      if (rate.closedToArrival || !availableNights.has(`${rate.roomTypeId}:${rate.stayDate.toISOString().slice(0, 10)}`)) continue;
+      const accommodationId = roomToAccommodation.get(rate.roomTypeId);
+      if (!accommodationId) continue;
+      const priceFrom = Number(rate.priceMinor);
+      if (!Number.isSafeInteger(priceFrom) || priceFrom <= 0) continue;
+      const current = rateByAccommodation.get(accommodationId);
+      if (!current || priceFrom < current.priceFrom) {
+        rateByAccommodation.set(accommodationId, { currency: rate.currency, priceFrom });
+      }
+    }
+    const policyIds = new Set(policies.map((policy) => policy.accommodationId));
+    const latestReadiness = new Map<string, { passed: boolean; checkedAt: Date }>();
+    for (const check of readiness) {
+      if (!latestReadiness.has(check.accommodationId)) {
+        latestReadiness.set(check.accommodationId, check);
+      }
+    }
+    for (const item of accommodations) {
+      const latest = latestReadiness.get(item.id);
+      const hasMedia = (media.get(`ACCOMMODATION:${item.id}`) ?? []).length > 0;
+      const isBookable =
+        item.status === 'ACTIVE' &&
+        item.source === 'VIVUGO' &&
+        Boolean(item.partnerId) &&
+        item.bookability === 'VIVUGO_BOOKABLE' &&
+        item.verificationStatus === 'VERIFIED' &&
+        item.freshness === 'FRESH' &&
+        Boolean(item.readinessPassedAt) &&
+        Boolean(latest?.passed) &&
+        latest!.checkedAt.getTime() >= (item.readinessPassedAt?.getTime() ?? 0) &&
+        rateByAccommodation.has(item.id) &&
+        policyIds.has(item.id) &&
+        hasMedia;
+      evidence.set(item.id, {
+        pricing: rateByAccommodation.get(item.id),
+        bookability: isBookable ? 'VIVUGO_BOOKABLE' : item.status === 'ACTIVE' ? 'DISCOVERY_ONLY' : 'UNAVAILABLE',
       });
     }
-    return prices;
+    return evidence;
   }
 
   private fromAccommodation(
@@ -739,7 +958,7 @@ export class CatalogService {
       ? Exclude<T, null>
       : never,
     media: CatalogItem['media'] = [],
-    pricing?: CatalogPricing
+    evidence?: { pricing?: CatalogPricing; bookability: CatalogBookability }
   ): CatalogItem {
     const verification: CatalogVerification =
       item.verificationStatus === 'VERIFIED'
@@ -747,12 +966,8 @@ export class CatalogService {
         : item.verificationStatus === 'PENDING'
           ? 'PENDING'
           : 'UNVERIFIED';
-    const bookability: CatalogBookability =
-      item.bookability === 'VIVUGO_BOOKABLE'
-        ? 'VIVUGO_BOOKABLE'
-        : item.status === 'ACTIVE'
-          ? 'DISCOVERY_ONLY'
-          : 'UNAVAILABLE';
+    const bookability: CatalogBookability = evidence?.bookability ??
+      (item.status === 'ACTIVE' ? 'DISCOVERY_ONLY' : 'UNAVAILABLE');
     return this.baseItem({
       id: item.id,
       slug: item.slug,
@@ -760,21 +975,21 @@ export class CatalogService {
       type: 'ACCOMMODATION',
       accommodationType: item.type,
       description: item.description ?? '',
-      lat: Number(item.lat ?? 0),
-      lng: Number(item.lng ?? 0),
+      lat: item.lat === null || item.lat === undefined ? null : Number(item.lat),
+      lng: item.lng === null || item.lng === undefined ? null : Number(item.lng),
       addressLine: item.addressLine ?? '',
       city: item.city ?? '',
       source: item.source,
       externalId: item.googlePlaceId,
       fetchedAt: item.updatedAt,
       freshness: item.freshness,
-      ratingAvg: Number(item.ratingAvg ?? 0),
-      ratingCount: item.reviewCount,
+      ratingAvg: item.ratingAvg === null || item.ratingAvg === undefined ? null : Number(item.ratingAvg),
+      ratingCount: item.reviewCount ?? null,
       bookability,
       verification,
       isPartner: Boolean(item.partnerId),
       media,
-      pricing,
+      pricing: evidence?.pricing,
     });
   }
 
@@ -784,16 +999,16 @@ export class CatalogService {
     name: string;
     type: CatalogEntityType;
     description: string;
-    lat: number;
-    lng: number;
+    lat: number | null;
+    lng: number | null;
     addressLine: string;
     city: string;
     source: string;
     externalId?: string | null;
     fetchedAt: Date | null;
     freshness: string;
-    ratingAvg: number;
-    ratingCount: number;
+    ratingAvg: number | null;
+    ratingCount: number | null;
     bookability: CatalogBookability;
     verification: CatalogVerification;
     isPartner: boolean;
@@ -808,9 +1023,13 @@ export class CatalogService {
         : input.freshness === 'STALE' || input.freshness === 'EXPIRED'
           ? 'STALE'
           : 'UNKNOWN';
-    const source = input.source === 'GOOGLE_PLACES' ? 'GOOGLE_PLACES' : 'VIVUGO';
+    const source = input.source === 'GOOGLE_PLACES'
+      ? 'GOOGLE_PLACES'
+      : input.source === 'MANUAL_IMPORT'
+        ? 'MANUAL_IMPORT'
+        : 'VIVUGO';
     const score = Math.round(
-      input.ratingAvg * 10 +
+      (input.ratingAvg ?? 0) * 10 +
         (input.bookability === 'VIVUGO_BOOKABLE' ? 40 : 0) +
         (input.verification === 'VERIFIED' ? 20 : 0)
     );
@@ -831,7 +1050,7 @@ export class CatalogService {
       rating: {
         avg: input.ratingAvg,
         count: input.ratingCount,
-        provenance: source === 'VIVUGO' ? 'VIVUGO_REVIEWS' : 'GOOGLE_PLACES',
+        provenance: source === 'VIVUGO' ? 'VIVUGO_REVIEWS' : source === 'GOOGLE_PLACES' ? 'GOOGLE_PLACES' : 'MANUAL_IMPORT',
       },
       amenities: [],
       provenance: {
@@ -841,7 +1060,7 @@ export class CatalogService {
           fetchedAt: (input.fetchedAt ?? new Date()).toISOString(),
           freshness,
         },
-        ownership: input.isPartner || source === 'VIVUGO' ? 'VIVUGO_OWNED' : 'EXTERNAL_DISCOVERY',
+        ownership: input.isPartner ? 'VIVUGO_OWNED' : 'EXTERNAL_DISCOVERY',
         attributionRequired: source === 'GOOGLE_PLACES',
       },
       trust: {
@@ -856,7 +1075,7 @@ export class CatalogService {
       reviewSummary: {
         avg: input.ratingAvg,
         count: input.ratingCount,
-        provenance: source === 'VIVUGO' ? 'VIVUGO_REVIEWS' : 'GOOGLE_PLACES',
+        provenance: source === 'VIVUGO' ? 'VIVUGO_REVIEWS' : source === 'GOOGLE_PLACES' ? 'GOOGLE_PLACES' : 'MANUAL_IMPORT',
         highlights: [],
       },
       policies: [],

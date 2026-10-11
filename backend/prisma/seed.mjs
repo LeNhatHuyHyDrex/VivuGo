@@ -9,6 +9,27 @@ if (process.env.SEED_DEMO !== 'true') {
 
 const prisma = new PrismaClient();
 
+function futureDate(daysFromNow) {
+  const date = new Date();
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() + daysFromNow);
+  return date;
+}
+
+async function upsertReadinessCheck(accommodationId, passed, failedRules = []) {
+  const latest = await prisma.listingReadinessCheck.findFirst({
+    where: { accommodationId },
+    orderBy: { checkedAt: 'desc' },
+  });
+  const data = { passed, failedRules };
+  if (latest) {
+    return prisma.listingReadinessCheck.update({ where: { id: latest.id }, data });
+  }
+  return prisma.listingReadinessCheck.create({
+    data: { accommodationId, ...data },
+  });
+}
+
 const permissionKeys = [
   'me.read.own',
   'me.update.own',
@@ -92,6 +113,9 @@ const permissionKeys = [
   'email_log.read.global',
   'notification_log.read.global',
   'analytics.read.global',
+  'partner.apply.own',
+  'partner.approve.global',
+  'accommodation.approve.global',
 ];
 
 function permissionScope(key) {
@@ -224,37 +248,87 @@ try {
     where: { slug: 'son-tra-retreat' },
     update: {
       name: 'Son Tra Retreat Eco-Lodge',
+      description:
+        'Luu tru demo, chi de kham pha, chua dat duoc tren VivuGo. Khong co doi tac, inventory hay chinh sach dat phong duoc xac minh.',
       status: 'ACTIVE',
-      bookability: 'VIVUGO_BOOKABLE',
+      source: 'VIVUGO',
+      bookability: 'DISCOVERY_ONLY',
       freshness: 'FRESH',
+      verificationStatus: 'UNVERIFIED',
+      readinessPassedAt: null,
+      partnerId: null,
+      ratingAvg: null,
+      reviewCount: 0,
+      amenities: [],
+      checkInTime: null,
+      checkOutTime: null,
     },
     create: {
       slug: 'son-tra-retreat',
       name: 'Son Tra Retreat Eco-Lodge',
       nameNormalized: 'son tra retreat eco lodge',
       type: 'HOMESTAY',
-      description: 'Demo accommodation with local inventory for release-candidate testing.',
+      description:
+        'Luu tru demo, chi de kham pha, chua dat duoc tren VivuGo. Khong co doi tac, inventory hay chinh sach dat phong duoc xac minh.',
       addressLine: 'Hoang Sa, Son Tra, Da Nang',
       city: 'Da Nang',
       lat: 16.1102,
       lng: 108.2631,
       source: 'VIVUGO',
-      verificationStatus: 'VERIFIED',
+      verificationStatus: 'UNVERIFIED',
       status: 'ACTIVE',
-      bookability: 'VIVUGO_BOOKABLE',
-      ratingAvg: 4.5,
-      reviewCount: 128,
-      amenities: ['wifi', 'pool', 'breakfast'],
-      checkInTime: '14:00',
-      checkOutTime: '12:00',
+      bookability: 'DISCOVERY_ONLY',
+      ratingAvg: null,
+      reviewCount: 0,
+      amenities: [],
+      checkInTime: null,
+      checkOutTime: null,
       freshness: 'FRESH',
+      readinessPassedAt: null,
     },
   });
 
+  // Son Tra Retreat is a non-partner discovery-only demo: remove any booking
+  // evidence (room types, rates, inventory, policies) left by previous seeds.
+  const demoRoomTypes = await prisma.roomType.findMany({
+    where: { accommodationId: accommodation.id },
+    select: { id: true },
+  });
+  const demoRoomTypeIds = demoRoomTypes.map((room) => room.id);
+  if (demoRoomTypeIds.length > 0) {
+    await prisma.roomRate.deleteMany({ where: { roomTypeId: { in: demoRoomTypeIds } } });
+    await prisma.roomInventory.deleteMany({ where: { roomTypeId: { in: demoRoomTypeIds } } });
+    await prisma.roomType.deleteMany({ where: { id: { in: demoRoomTypeIds } } });
+  }
+  await prisma.accommodationPolicy.deleteMany({ where: { accommodationId: accommodation.id } });
+
   // === Đà Nẵng ===
   await prisma.place.upsert({
+    where: { slug: 'cho-con-da-nang' },
+    update: { name: 'Chợ Cồn', status: 'ACTIVE', freshness: 'FRESH' },
+    create: {
+      source: 'MANUAL_IMPORT',
+      externalId: 'demo-place-cho-con',
+      slug: 'cho-con-da-nang',
+      name: 'Chợ Cồn',
+      nameNormalized: 'cho con da nang',
+      category: 'MARKET',
+      description: 'Khu chợ ẩm thực và mua sắm nổi tiếng ở trung tâm Đà Nẵng.',
+      addressLine: '270 Ông Ích Khiêm, Hải Châu, Đà Nẵng',
+      city: 'Da Nang',
+      lat: 16.0714,
+      lng: 108.2076,
+      ratingAvg: null,
+      ratingCount: null,
+      sourceFetchedAt: new Date(),
+      freshness: 'FRESH',
+      status: 'ACTIVE',
+    },
+  });
+
+  await prisma.place.upsert({
     where: { slug: 'cau-rong-da-nang' },
-    update: { name: 'Cầu Rồng', status: 'ACTIVE', freshness: 'FRESH' },
+    update: { name: 'Cầu Rồng', status: 'ACTIVE', freshness: 'FRESH', lat: 16.0611042, lng: 108.2276926 },
     create: {
       source: 'MANUAL_IMPORT',
       externalId: 'demo-place-cau-rong',
@@ -265,8 +339,8 @@ try {
       description: 'Cầu Rồng - biểu tượng của Đà Nẵng, thắp sáng vào tối thứ 7 và Chủ nhật.',
       addressLine: 'Bắc Đầu Cầu Rồng, Hải Châu, Đà Nẵng',
       city: 'Da Nang',
-      lat: 16.0678,
-      lng: 108.2208,
+      lat: 16.0611042,
+      lng: 108.2276926,
       ratingAvg: 4.7,
       ratingCount: 1200,
       sourceFetchedAt: new Date(),
@@ -277,7 +351,7 @@ try {
 
   await prisma.restaurant.upsert({
     where: { slug: 'quan-la-sen' },
-    update: { name: 'Quán Lá Sen', status: 'ACTIVE', freshness: 'FRESH' },
+    update: { name: 'Quán Lá Sen', status: 'ACTIVE', freshness: 'FRESH', lat: null, lng: null },
     create: {
       source: 'MANUAL_IMPORT',
       externalId: 'demo-restaurant-quan-la-sen',
@@ -288,8 +362,8 @@ try {
       description: 'Quán ăn nổi tiếng với các món hải sản tươi sống và ốc nướng.',
       addressLine: 'Kiet 167 - 169 Vo Nguyen Giap, Da Nang',
       city: 'Da Nang',
-      lat: 16.0678,
-      lng: 108.2208,
+      lat: null,
+      lng: null,
       ratingAvg: 4.4,
       ratingCount: 450,
       sourceFetchedAt: new Date(),
@@ -300,10 +374,10 @@ try {
 
   await prisma.accommodation.upsert({
     where: { slug: 'novotel-da-nang' },
-    update: { name: 'Novotel Đà Nẵng Premier Han River', status: 'ACTIVE', freshness: 'FRESH' },
+    update: { name: 'Novotel Đà Nẵng Premier Han River', status: 'ACTIVE', freshness: 'FRESH', lat: 16.0774119, lng: 108.2236307 },
     create: {
       source: 'MANUAL_IMPORT',
-      externalId: 'demo-accommodation-novotel',
+      googlePlaceId: 'demo-accommodation-novotel',
       slug: 'novotel-da-nang',
       name: 'Novotel Đà Nẵng Premier Han River',
       nameNormalized: 'novotel da nang premier han river',
@@ -311,9 +385,8 @@ try {
       description: 'Khách sạn 5 sao view sông Hàn, vị trí trung tâm Đà Nẵng.',
       addressLine: '36 Bach Dang, Hai Chau, Da Nang',
       city: 'Da Nang',
-      lat: 16.0678,
-      lng: 108.2208,
-      sourceFetchedAt: new Date(),
+      lat: 16.0774119,
+      lng: 108.2236307,
       freshness: 'FRESH',
       status: 'ACTIVE',
       bookability: 'DISCOVERY_ONLY',
@@ -328,7 +401,7 @@ try {
   // === Hội An ===
   await prisma.place.upsert({
     where: { slug: 'pho-co-hoi-an' },
-    update: { name: 'Phố cổ Hội An', status: 'ACTIVE', freshness: 'FRESH' },
+    update: { name: 'Phố cổ Hội An', status: 'ACTIVE', freshness: 'FRESH', lat: 15.8815525, lng: 108.3222536 },
     create: {
       source: 'MANUAL_IMPORT',
       externalId: 'demo-place-pho-co',
@@ -339,8 +412,8 @@ try {
       description: 'Khu phố cổ được UNESCO công nhận là di sản văn hóa thế giới.',
       addressLine: 'Hoi An Ancient Town, Quang Nam',
       city: 'Hoi An',
-      lat: 15.8794,
-      lng: 108.3348,
+      lat: 15.8815525,
+      lng: 108.3222536,
       ratingAvg: 4.9,
       ratingCount: 3500,
       sourceFetchedAt: new Date(),
@@ -351,7 +424,7 @@ try {
 
   await prisma.restaurant.upsert({
     where: { slug: 'morning-glory' },
-    update: { name: 'Morning Glory Restaurant', status: 'ACTIVE', freshness: 'FRESH' },
+    update: { name: 'Morning Glory Restaurant', status: 'ACTIVE', freshness: 'FRESH', lat: 15.8766604, lng: 108.3276901 },
     create: {
       source: 'MANUAL_IMPORT',
       externalId: 'demo-restaurant-morning-glory',
@@ -362,8 +435,8 @@ try {
       description: 'Nhà hàng phục vụ các món ăn truyền thống Việt Nam với không gian đẹp.',
       addressLine: '106 Nguyen Thai Hoc, Hoi An',
       city: 'Hoi An',
-      lat: 15.8794,
-      lng: 108.3348,
+      lat: 15.8766604,
+      lng: 108.3276901,
       ratingAvg: 4.8,
       ratingCount: 1200,
       sourceFetchedAt: new Date(),
@@ -374,10 +447,10 @@ try {
 
   await prisma.accommodation.upsert({
     where: { slug: 'anantara-hoi-an' },
-    update: { name: 'Anantara Hoi An Resort', status: 'ACTIVE', freshness: 'FRESH' },
+    update: { name: 'Anantara Hoi An Resort', status: 'ACTIVE', freshness: 'FRESH', lat: 15.877222, lng: 108.336903 },
     create: {
       source: 'MANUAL_IMPORT',
-      externalId: 'demo-accommodation-anantara',
+      googlePlaceId: 'demo-accommodation-anantara',
       slug: 'anantara-hoi-an',
       name: 'Anantara Hoi An Resort',
       nameNormalized: 'anantara hoi an resort',
@@ -385,9 +458,8 @@ try {
       description: 'Resort sang trọng bên bờ sông Thu Bồn, gần phố cổ Hội An.',
       addressLine: '1 Pham Hong Thai, Hoi An',
       city: 'Hoi An',
-      lat: 15.8794,
-      lng: 108.3348,
-      sourceFetchedAt: new Date(),
+      lat: 15.877222,
+      lng: 108.336903,
       freshness: 'FRESH',
       status: 'ACTIVE',
       bookability: 'DISCOVERY_ONLY',
@@ -425,7 +497,7 @@ try {
 
   await prisma.restaurant.upsert({
     where: { slug: 'les-jardins-hue' },
-    update: { name: 'Les Jardins de La Carambole', status: 'ACTIVE', freshness: 'FRESH' },
+    update: { name: 'Les Jardins de La Carambole', status: 'ACTIVE', freshness: 'FRESH', lat: null, lng: null },
     create: {
       source: 'MANUAL_IMPORT',
       externalId: 'demo-restaurant-les-jardins',
@@ -436,8 +508,8 @@ try {
       description: 'Nhà hàng Pháp-Việt với không gian vườn tược, ẩm thực tinh tế.',
       addressLine: '57 Ben Nghe, Hue',
       city: 'Hue',
-      lat: 16.4725,
-      lng: 107.5870,
+      lat: null,
+      lng: null,
       ratingAvg: 4.6,
       ratingCount: 320,
       sourceFetchedAt: new Date(),
@@ -448,20 +520,19 @@ try {
 
   await prisma.accommodation.upsert({
     where: { slug: 'la-siesta-hue' },
-    update: { name: 'La Siesta Hue Hotel & Spa', status: 'ACTIVE', freshness: 'FRESH' },
+    update: { name: 'La Siesta Hue Hotel & Spa', status: 'ACTIVE', freshness: 'FRESH', lat: null, lng: null },
     create: {
       source: 'MANUAL_IMPORT',
-      externalId: 'demo-accommodation-la-siesta',
+      googlePlaceId: 'demo-accommodation-la-siesta',
       slug: 'la-siesta-hue',
       name: 'La Siesta Hue Hotel & Spa',
       nameNormalized: 'la siesta hue hotel spa',
-      type: 'BOUTIQUE_HOTEL',
+      type: 'HOTEL',
       description: 'Khách sạn boutique với dịch vụ spa cao cấp, gần sông Hương.',
       addressLine: '12 Le Loi, Hue',
       city: 'Hue',
-      lat: 16.4725,
-      lng: 107.5870,
-      sourceFetchedAt: new Date(),
+      lat: null,
+      lng: null,
       freshness: 'FRESH',
       status: 'ACTIVE',
       bookability: 'DISCOVERY_ONLY',
@@ -473,23 +544,120 @@ try {
     },
   });
 
-  await prisma.roomType.upsert({
-    where: { id: '11111111-1111-4111-8111-111111111111' },
-    update: { name: 'Garden Room', status: 'ACTIVE', totalUnits: 4 },
-    create: {
-      id: '11111111-1111-4111-8111-111111111111',
-      accommodationId: accommodation.id,
-      name: 'Garden Room',
-      description: 'Demo room for local availability and booking checks.',
-      maxOccupancy: 2,
-      maxAdults: 2,
-      basePriceMinor: 1200000n,
-      currency: 'VND',
-      amenities: ['wifi', 'breakfast'],
-      totalUnits: 4,
-      status: 'ACTIVE',
+  // This seed intentionally stops short of claiming direct booking readiness:
+  // the accommodation must have a real partner and approved public media before
+  // CatalogService exposes a booking CTA. No room types, rates, inventory, or
+  // policies are created for this discovery-only demo (see cleanup above).
+  await upsertReadinessCheck(accommodation.id, false, [
+    'PARTNER_MISSING',
+    'PUBLIC_APPROVED_MEDIA_MISSING',
+  ]);
+
+  // === Demo news articles (same content the web client used as fixtures) ===
+  const demoNews = [
+    {
+      id: 9801,
+      slug: 'da-nang-mua-he-2026',
+      title: '10 Địa Điểm Không Thể Bỏ Qua Khi Đến Đà Nẵng Mùa Hè 2026',
+      excerpt: 'Đà Nẵng không chỉ nổi tiếng với những bãi biển xanh cát trắng mà còn bởi những công trình kiến trúc kỳ vĩ bậc nhất thế giới.',
+      content: `Đà Nẵng không chỉ nổi tiếng với những bãi biển xanh cát trắng mà còn bởi những công trình kiến trúc kỳ vĩ bậc nhất thế giới. Từ Cầu Vàng lơ lửng giữa mây ngàn tại Bà Nà Hills đến các hang động huyền bí tại Ngũ Hành Sơn, đây là danh sách 10 địa điểm du lịch Đà Nẵng tuyệt vời nhất mà bạn nhất định phải ghé thăm.
+
+1. Cầu Vàng (Bà Nà Hills): Cây cầu đi bộ độc đáo được nâng đỡ bởi hai bàn tay khổng lồ, điểm check-in gây sốt toàn cầu.
+2. Cầu Rồng Đà Nẵng: Chiêm ngưỡng màn phun lửa và phun nước mãn nhãn vào lúc 21h00 mỗi tối Thứ 7 và Chủ nhật.
+3. Bãi biển Mỹ Khê: Tận hưởng làn nước mát lành và tham gia các hoạt động thể thao biển hấp dẫn như lướt ván, dù lượn.
+4. Bán đảo Sơn Trà & Chùa Linh Ứng: Chiêm bái tượng Phật Bà Quan Âm cao 67m hướng ra biển Đông.
+5. Danh thắng Ngũ Hành Sơn: Khám phá hệ thống hang động đá vôi kỳ thú và làng đá mỹ nghệ Non Nước truyền thống.`,
+      image: 'https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=800&q=80',
+      category: 'Điểm đến',
+      readTime: '5 phút đọc',
+      isFeatured: true,
+      authorName: 'Nguyễn Văn Hùng',
+      viewCount: 1420,
+      status: 'PUBLISHED',
+      publishedAt: new Date('2026-05-10T08:00:00.000Z'),
     },
-  });
+    {
+      id: 9802,
+      slug: 'am-thuc-cung-dinh-hue',
+      title: 'Khám Phá Bản Sắc Ẩm Thực Cung Đình Huế Xưa Và Nay',
+      excerpt: 'Ẩm thực cung đình Huế không chỉ là món ăn ngon, đó là cả một nghệ thuật tinh túy phản ánh chiều sâu văn hóa lịch sử triều đại Nguyễn.',
+      content: `Ẩm thực cung đình Huế không chỉ là món ăn ngon, đó là cả một nghệ thuật tinh túy phản ánh chiều sâu văn hóa lịch sử triều đại Nguyễn. Từ những món ăn được bày biện công phu như nem công chả phượng đến các chén chè sen thanh mát, mỗi hương vị đều là sự giao thoa hoàn hảo giữa nguyên liệu tự nhiên và tài hoa người đầu bếp.
+
+Tại đất cố đô, nghệ thuật ẩm thực được chia làm hai dòng chính: Ẩm thực cung đình quý tộc và Ẩm thực dân gian đậm đà. Thưởng thức một bữa tiệc cung đình trong tiếng nhã nhạc êm dịu sẽ đưa du khách trở về với không gian hoàng gia lộng lẫy một thời.`,
+      image: 'https://images.unsplash.com/photo-1544077960-604201fe74bc?auto=format&fit=crop&w=800&q=80',
+      category: 'Ẩm thực',
+      readTime: '4 phút đọc',
+      isFeatured: false,
+      authorName: 'Trần Thị Lan',
+      viewCount: 980,
+      status: 'PUBLISHED',
+      publishedAt: new Date('2026-05-12T09:30:00.000Z'),
+    },
+    {
+      id: 9803,
+      slug: 'hoi-an-tiet-kiem-tron-ven',
+      title: 'Mẹo Nhỏ Để Có Chuyến Du Lịch Hội An Tiết Kiệm Và Trọn Vẹn',
+      excerpt: 'Hội An luôn mang vẻ đẹp hoài cổ lãng mạn. Hãy cùng bỏ túi những kinh nghiệm du lịch tự túc tiết kiệm mà vẫn cực kỳ lý thú dưới đây.',
+      content: `Hội An luôn mang vẻ đẹp hoài cổ lãng mạn. Hãy cùng bỏ túi những kinh nghiệm du lịch tự túc tiết kiệm mà vẫn cực kỳ lý thú dưới đây. Hướng dẫn chọn thời gian ghé thăm lý tưởng, cách thuê xe đạp khám phá ngõ nhỏ, thưởng thức bánh mì Phượng nổi tiếng mà không phải xếp hàng lâu.
+
+Kinh nghiệm thuê phòng: Hãy chọn các homestay ven sông hoặc gần làng gốm Thanh Hà để vừa có mức giá mềm vừa được trải nghiệm cuộc sống thường nhật của người dân địa phương. Đừng quên thử nước mót thảo mộc trứ danh trên đường Trần Phú nhé!`,
+      image: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=800&q=80',
+      category: 'Mẹo du lịch',
+      readTime: '6 phút đọc',
+      isFeatured: false,
+      authorName: 'Lê Minh Triết',
+      viewCount: 1850,
+      status: 'PUBLISHED',
+      publishedAt: new Date('2026-05-14T10:15:00.000Z'),
+    },
+    {
+      id: 9804,
+      slug: 'le-hoi-phao-hoa-diff-2026',
+      title: 'Lễ Hội Pháo Hoa Quốc Tế Đà Nẵng DIFF 2026 Có Gì Hot?',
+      excerpt: 'Sự kiện được mong chờ nhất mùa hè 2026 tại thành phố sông Hàn hứa hẹn đem đến những màn trình diễn ánh sáng đỉnh cao từ nhiều quốc gia.',
+      content: `Sự kiện được mong chờ nhất mùa hè 2026 tại thành phố sông Hàn hứa hẹn đem đến những màn trình diễn ánh sáng đỉnh cao từ nhiều quốc gia. Lễ hội pháo hoa quốc tế DIFF chính thức quay trở lại hoành tráng hơn, hội tụ các đội bắn pháo hoa hàng đầu thế giới từ Ý, Pháp, Mỹ hứa hẹn thắp sáng bầu trời Đà Nẵng.`,
+      image: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80',
+      category: 'Sự kiện',
+      readTime: '4 phút đọc',
+      isFeatured: false,
+      authorName: 'Phạm Hồng Phước',
+      viewCount: 2200,
+      status: 'PUBLISHED',
+      publishedAt: new Date('2026-05-15T14:20:00.000Z'),
+    },
+    {
+      id: 9805,
+      slug: 'rung-dua-bay-mau-thung',
+      title: 'Trải Nghiệm Độc Đáo Đi Thuyền Thúng Tại Rừng Dừa Bảy Mẫu',
+      excerpt: 'Đến Quảng Nam không thể bỏ lỡ hoạt động múa thúng xoay vòng đầy kịch tính và thú vị tại khu du lịch sinh thái nổi tiếng.',
+      content: `Đến Quảng Nam không thể bỏ lỡ hoạt động múa thúng xoay vòng đầy kịch tính và thú vị tại khu du lịch sinh thái nổi tiếng. Du khách sẽ được hòa mình vào thiên nhiên sông nước mát lành, trải nghiệm quăng chài bắt cá và xem các nghệ nhân biểu diễn kỹ nghệ xoay thúng nước vô cùng ngoạn mục.`,
+      image: 'https://images.unsplash.com/photo-1528127269322-539801943592?q=80&w=800',
+      category: 'Điểm đến',
+      readTime: '5 phút đọc',
+      isFeatured: false,
+      authorName: 'Hoàng Gia Bảo',
+      viewCount: 0,
+      status: 'PUBLISHED',
+      publishedAt: new Date('2026-05-16T16:00:00.000Z'),
+    },
+  ];
+  for (const article of demoNews) {
+    await prisma.newsArticle.upsert({
+      where: { id: article.id },
+      update: {
+        title: article.title,
+        excerpt: article.excerpt,
+        content: article.content,
+        image: article.image,
+        category: article.category,
+        readTime: article.readTime,
+        isFeatured: article.isFeatured,
+        authorName: article.authorName,
+        status: article.status,
+      },
+      create: article,
+    });
+  }
 
   console.log(
     JSON.stringify({
@@ -500,8 +668,9 @@ try {
         'demo_user_preferences',
         'rbac_permissions',
         'demo_catalog',
-        'demo_room_type',
+        'demo_accommodation_discovery_only',
         'danang_places',
+        'cho_con_da_nang',
         'danang_restaurants',
         'danang_accommodations',
         'hoian_places',
@@ -510,6 +679,7 @@ try {
         'hue_places',
         'hue_restaurants',
         'hue_accommodations',
+        'demo_news',
       ],
     })
   );

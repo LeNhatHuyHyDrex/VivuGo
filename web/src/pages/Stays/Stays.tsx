@@ -54,8 +54,15 @@ const Stays: React.FC = () => {
   const [error, setError] = useState("");
   const [hasSearched, setHasSearched] = useState(false);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const requestIdRef = useRef(0);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
+    controllerRef.current?.abort();
+    const requestId = ++requestIdRef.current;
+    const controller = new AbortController();
+    controllerRef.current = controller;
     setIsLoading(true);
     setError("");
     try {
@@ -64,20 +71,29 @@ const Stays: React.FC = () => {
         city: city || undefined,
         accommodationType: accommodationType || undefined,
         bookableOnly,
+        signal: controller.signal,
       });
+      if (requestId !== requestIdRef.current) return;
       setStays(items);
       setHasSearched(true);
     } catch {
+      if (requestId !== requestIdRef.current || controller.signal.aborted) return;
       setError("Không thể tải danh sách chỗ ở. Vui lòng thử lại sau.");
     } finally {
-      setIsLoading(false);
+      if (requestId === requestIdRef.current) setIsLoading(false);
     }
   }, [term, city, accommodationType, bookableOnly]);
 
   useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks-exhaustive-deps
-  }, [accommodationType, bookableOnly]);
+    controllerRef.current?.abort();
+    requestIdRef.current += 1;
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => void load(), 350);
+    return () => {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      controllerRef.current?.abort();
+    };
+  }, [load]);
 
   // Close the popover on outside click.
   useEffect(() => {
@@ -106,7 +122,7 @@ const Stays: React.FC = () => {
     } else if (priceFilter.sort === "price_desc") {
       list.sort((a, b) => (b.priceFrom ?? -1) - (a.priceFrom ?? -1));
     } else if (priceFilter.sort === "rating") {
-      list.sort((a, b) => b.ratingAvg - a.ratingAvg);
+      list.sort((a, b) => (b.ratingAvg ?? -1) - (a.ratingAvg ?? -1));
     }
     return list;
   }, [stays, priceFilter]);
@@ -118,6 +134,7 @@ const Stays: React.FC = () => {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     void load();
   }
 
@@ -298,9 +315,9 @@ const Stays: React.FC = () => {
           <div className={styles.noticeCard}>
             <WarningCircle size={20} weight="fill" />
             <span>
-              Một số kết quả chỉ mang tính <strong>tham khảo</strong> từ nguồn dữ liệu
-              bên ngoài — chưa hỗ trợ đặt trực tiếp trên VivuGo. Chỉ các chỗ ở có nhãn
-              &quot;Đặt được&quot; mới nhận giữ phòng và thanh toán trên nền tảng.
+              Một số kết quả lấy từ Google Maps — bạn xem thông tin và liên hệ
+              trực tiếp với chỗ ở. Chỉ chỗ ở có nút
+              &quot;Đặt phòng&quot; mới giữ phòng và thanh toán trên VivuGo.
             </span>
           </div>
         </div>
@@ -327,7 +344,7 @@ const Stays: React.FC = () => {
               </h3>
               <p>
                 Thử từ khóa khác, bỏ bớt bộ lọc, hoặc tắt chế độ &quot;chỉ đặt trực
-                tiếp&quot; để xem thêm gợi ý tham khảo.
+                tiếp&quot; để xem thêm kết quả từ Google Maps.
               </p>
             </div>
           ) : (
@@ -341,34 +358,67 @@ const Stays: React.FC = () => {
                 <TravelCard
                   image={stay.image}
                   title={stay.name}
-                  rating={stay.ratingAvg}
+                  rating={stay.ratingAvg ?? null}
                   location={[stay.addressLine, stay.city].filter(Boolean).join(", ")}
-                  description={`${accommodationLabel(stay.accommodationType)}${stay.bookable ? " · Đặt được trực tiếp" : " · Chỉ tham khảo"}`}
+                  description={stay.description || `${accommodationLabel(stay.accommodationType)}${stay.bookable ? " · Đặt được trực tiếp" : ""}`}
+                  priceCurrency={stay.priceCurrency}
+                  priceNote={stay.priceCurrency && stay.priceCurrency !== "VND" ? "Giá tham khảo từ Google, có thể thay đổi" : undefined}
                   price={stay.priceFrom}
-                  onDetail={() => navigate(stay.detailHref)}
+                  onDetail={stay.detailHref ? () => {
+                    if (stay.detailIsExternal) window.open(stay.detailHref, "_blank", "noopener,noreferrer");
+                    else navigate(stay.detailHref);
+                  } : undefined}
                   hideDetailAction
                 >
+                  {stay.ratingAvg !== undefined && (
+                    <p className={styles.ratingMeta}>
+                      {stay.ratingAvg.toFixed(1)} / 5 · {stay.ratingCount ?? 0} đánh giá
+                    </p>
+                  )}
                   {stay.priceFrom !== undefined && (
-                    <p className={styles.priceBadge}>
-                      từ {formatVnd(stay.priceFrom)}
-                      <small>/đêm</small>
+                    <p
+                      className={styles.priceBadge}
+                      title={stay.priceCurrency && stay.priceCurrency !== "VND" ? "Giá tham khảo từ Google, có thể thay đổi" : undefined}
+                    >
+                      {stay.priceCurrency && stay.priceCurrency !== "VND" ? (
+                        <>≈ {stay.priceCurrency === "USD" ? "$" : stay.priceCurrency === "EUR" ? "€" : `${stay.priceCurrency} `}{stay.priceFrom.toLocaleString("vi-VN")}<small>/đêm (tham khảo)</small></>
+                      ) : (
+                        <>từ {formatVnd(stay.priceFrom)}<small>/đêm</small></>
+                      )}
                     </p>
                   )}
                   <span
-                    className={`${styles.sourceBadge} ${stay.bookable ? styles.partner : styles.discovery}`}
+                    className={`${styles.sourceBadge} ${stay.sourceKind === "GOOGLE_PLACES" ? styles.discovery : styles.partner}`}
                   >
-                    {stay.bookable
-                      ? "Đối tác VivuGo · xác thực"
-                      : "Nguồn Google Maps · chỉ xem & đánh giá"}
+                    {stay.sourceKind === "GOOGLE_PLACES" ? `Nguồn: ${stay.sourceLabel}` : stay.sourceLabel}
                   </span>
-                  {stay.bookable && (
+                  {stay.freshnessLabel && (
+                    <span className={styles.freshnessBadge}>
+                      {stay.freshnessLabel}
+                    </span>
+                  )}
+                  {stay.bookable && stay.detailHref && (
                     <div className={styles.cardActions}>
                       <button
                         type="button"
                         className={styles.bookBtn}
-                        onClick={() => navigate(`${stay.detailHref}#booking`)}
+                        onClick={() => {
+                          if (stay.detailIsExternal) window.open(stay.detailHref, "_blank", "noopener,noreferrer");
+                          else navigate(`${stay.detailHref}#booking`);
+                        }}
                       >
                         Đặt phòng
+                      </button>
+                    </div>
+                  )}
+                  {!stay.bookable && stay.website && (
+                    <div className={styles.cardActions}>
+                      <button
+                        type="button"
+                        className={styles.viewBtn}
+                        onClick={() => window.open(stay.website, "_blank", "noopener,noreferrer")}
+                      >
+                        Xem trang web
                       </button>
                     </div>
                   )}

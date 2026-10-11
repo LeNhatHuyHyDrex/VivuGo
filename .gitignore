@@ -169,3 +169,10 @@ docs/evidence-samples/
 # Local WorkBuddy project data and accidental Windows device-name entry.
 .workbuddy-ai/
 /NUL
+
+# Local browser-automation artifacts
+.playwright-mcp/
+.playwright-cli/
+.claude/worktrees/
+/*-current.png
+/home-*.png

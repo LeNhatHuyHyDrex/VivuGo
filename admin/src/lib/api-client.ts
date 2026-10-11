@@ -126,7 +126,9 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
 
   const url = buildUrl(path, params);
   const headers = new Headers(inputHeaders);
-  headers.set('Content-Type', 'application/json');
+  // FormData (file uploads) sets its own multipart boundary.
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (!isForm) headers.set('Content-Type', 'application/json');
 
   const token = skipAuth ? null : await resolveIdToken(false);
   if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -134,7 +136,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
   const requestInit: RequestInit = {
     ...init,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
   };
 
   let response = await fetch(url, requestInit);

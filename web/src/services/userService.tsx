@@ -1,6 +1,6 @@
 import type { AxiosResponse } from "axios";
 import instance from "../utils/AxiosCustomize";
-import { getIdToken, registerEmail, signInEmail, signInGoogleCredential } from "./firebase";
+import { getIdToken, registerEmail, signInEmail, signInGoogleCredential, signInWithGooglePopup } from "./firebase";
 import type { BackendResponse } from "../types/backend";
 export { type BackendResponse } from "../types/backend";
 
@@ -155,7 +155,7 @@ async function createSessionForFirebaseUser(): Promise<AxiosResponse<BackendResp
     data: {
       ...response.data,
       status: response.data.status ?? response.status,
-      data: mapBackendUser(response.data.data),
+      data: { user: mapBackendUser(response.data.data) },
     },
   } as AxiosResponse<BackendResponse<AuthResponseData>>;
 }
@@ -185,6 +185,15 @@ export const postLoginGoogle = async (
   token: string,
 ): Promise<AxiosResponse<BackendResponse<AuthResponseData>>> => {
   const user = await signInGoogleCredential(token);
+  await getIdToken(user);
+  return createSessionForFirebaseUser();
+};
+
+/** Google sign-in via Firebase's own popup (no third-party Client ID needed). */
+export const postLoginGooglePopup = async (): Promise<
+  AxiosResponse<BackendResponse<AuthResponseData>>
+> => {
+  const user = await signInWithGooglePopup();
   await getIdToken(user);
   return createSessionForFirebaseUser();
 };

@@ -14,7 +14,11 @@ interface Props {
   /** Signed-in users only; the widget explains itself otherwise. */
   isAuthenticated: boolean;
   onRequireLogin: () => void;
+  /** Pre-filled from the itinerary (check-in/out dates, party size, rooms). */
+  initial?: { checkIn?: string; checkOut?: string; guests?: number; rooms?: number };
 }
+
+const isIsoDate = (value?: string): value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 function todayPlus(days: number): string {
   const date = new Date();
@@ -22,13 +26,13 @@ function todayPlus(days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRequireLogin }) => {
+const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRequireLogin, initial }) => {
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
   const [roomTypeId, setRoomTypeId] = useState("");
-  const [checkIn, setCheckIn] = useState(todayPlus(1));
-  const [checkOut, setCheckOut] = useState(todayPlus(3));
-  const [rooms, setRooms] = useState(1);
-  const [guests, setGuests] = useState(2);
+  const [checkIn, setCheckIn] = useState(isIsoDate(initial?.checkIn) ? initial.checkIn : todayPlus(1));
+  const [checkOut, setCheckOut] = useState(isIsoDate(initial?.checkOut) ? initial.checkOut : todayPlus(3));
+  const [rooms, setRooms] = useState(initial?.rooms && initial.rooms > 0 ? initial.rooms : 1);
+  const [guests, setGuests] = useState(initial?.guests && initial.guests > 0 ? initial.guests : 2);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [loadingRooms, setLoadingRooms] = useState(true);
@@ -101,7 +105,9 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
     } catch (caught: unknown) {
       const message =
         typeof caught === "object" && caught && "response" in caught
-          ? ((caught as { response?: { data?: { message?: string } } }).response?.data?.message ?? "")
+          ? ((caught as { response?: { data?: { message?: string; error?: { message?: string } } } }).response?.data?.error?.message ??
+            (caught as { response?: { data?: { message?: string } } }).response?.data?.message ??
+            "")
           : "";
       setError(message || "Tạo đặt phòng thất bại. Phòng có thể vừa hết — hãy kiểm tra lại tình trạng phòng.");
     } finally {
