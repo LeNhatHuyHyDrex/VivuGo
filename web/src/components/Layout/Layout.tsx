@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "./Navbar/Navbar";
 import Footer from "./Footer/Footer";
+import Announcement from "./Announcement/Announcement";
 import AOS from "aos";
 import "aos/dist/aos.css";
 
@@ -32,6 +33,7 @@ const Layout: React.FC = () => {
         <Outlet />
       </main>
       <Footer />
+      <Announcement />
     </div>
   );
 };

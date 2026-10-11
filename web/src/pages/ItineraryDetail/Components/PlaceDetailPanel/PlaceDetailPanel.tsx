@@ -25,6 +25,8 @@ import {
 } from '@phosphor-icons/react';
 import { type RoutePoint } from '../../types';
 import { fetchReviewsByTarget, fetchNearbyServicesByTarget, type AdminReview, type AdminNearbyService } from '../../../../services/adminService';
+import { addFavorite, getFavorites, removeFavorite } from '../../../../services/profileService';
+import { toast } from 'react-toastify';
 
 interface Props {
   pointId: string | null;
@@ -52,6 +54,62 @@ const PlaceDetailPanel: React.FC<Props> = ({ pointId, points, onClose, onOpenNav
   const [dynamicImages, setDynamicImages] = useState<string[]>([]);
   const [dynamicDesc, setDynamicDesc] = useState<string>("");
   const [isLoadingEnhancements, setIsLoadingEnhancements] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
+
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  const favoriteRefOf = (target: RoutePoint | null) => {
+    if (!target) return null;
+    const rawId = (target as any).entityId;
+    if (typeof rawId !== 'string' || !UUID_RE.test(rawId)) return null;
+    const entityType = target.type === 'hotel' ? 'ACCOMMODATION' : target.type === 'restaurant' ? 'RESTAURANT' : 'PLACE';
+    return { entityType, entityId: rawId };
+  };
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const ref = favoriteRefOf(point);
+    if (!ref || !pointId) {
+      setIsFavorite(false);
+      return;
+    }
+    getFavorites()
+      .then((res) => {
+        if (cancelled) return;
+        const list = res.data?.data ?? [];
+        setIsFavorite(list.some((item) => item.entityType === ref.entityType && item.entityId === ref.entityId));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pointId]);
+
+  const handleToggleBookmark = async () => {
+    if (isFavoriteLoading || !point) return;
+    const ref = favoriteRefOf(point);
+    if (!ref) {
+      toast.warning(`Địa điểm "${point.name}" chưa có mã catalog để lưu vào yêu thích.`);
+      return;
+    }
+    setIsFavoriteLoading(true);
+    try {
+      if (!isFavorite) {
+        await addFavorite(ref);
+        toast.success(`Đã thêm ${point.name} vào mục yêu thích!`);
+      } else {
+        await removeFavorite(ref.entityType, ref.entityId);
+        toast.info(`Đã xóa ${point.name} khỏi mục yêu thích.`);
+      }
+      setIsFavorite(!isFavorite);
+    } catch {
+      toast.error('Không thể thực hiện thao tác này. Vui lòng thử lại sau!');
+    } finally {
+      setIsFavoriteLoading(false);
+    }
+  };
 
   // Fetch AI Dynamic Enhancements (Tips & realistic Images from Wikipedia & Unsplash themed catalogs)
   React.useEffect(() => {
@@ -411,7 +469,16 @@ const PlaceDetailPanel: React.FC<Props> = ({ pointId, points, onClose, onOpenNav
               <X size={20} weight="bold" />
             </button>
             <div className={styles.headerRight}>
-              <button type="button" className={styles.circleBtn}><Bookmark size={20} weight="fill" /></button>
+              <button
+                type="button"
+                className={styles.circleBtn}
+                onClick={() => void handleToggleBookmark()}
+                disabled={isFavoriteLoading}
+                aria-label={isFavorite ? 'Bỏ lưu địa điểm này' : 'Lưu địa điểm này vào yêu thích'}
+                title={isFavorite ? 'Bỏ lưu' : 'Lưu yêu thích'}
+              >
+                <Bookmark size={20} weight={isFavorite ? 'fill' : 'bold'} />
+              </button>
               <button type="button" className={styles.circleBtn}><ShareNetwork size={20} weight="bold" /></button>
             </div>
           </div>

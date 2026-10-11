@@ -4,6 +4,19 @@ import type { BackendResponse } from "../types/backend";
 import { type Destination } from "./destinationService";
 import { type HighlightItem } from "./highlightService";
 
+// Helper function to format price
+function formatPrice(price: number, currency: string): string {
+  if (!price || price === 0) return "Giá liên hệ";
+
+  const formatted = new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: currency === 'VND' ? 'VND' : 'USD',
+    currencyDisplay: 'narrowSymbol'
+  }).format(price);
+
+  return formatted;
+}
+
 export interface HotelService {
   id: number;
   type: "Khách sạn" | "Nhà hàng" | "Tour";
@@ -40,15 +53,22 @@ export interface WeatherData {
 }
 
 export interface BackendHotel {
-  id: number;
+  id: number | string;
   name: string;
   description: string | null;
-  location: string | null;
+  location: string | { lat?: number; lng?: number; city?: string; addressLine?: string } | null;
   addressDetailed?: string | null;
   rating: number;
   reviewCount: number | null;
   imageUrl: string | null;
+  media?: Array<{ url?: string }> | null;
   gallery?: string[] | null;
+  slug?: string;
+  type?: string;
+  accommodationType?: string;
+  rating?: number | { avg?: number; count?: number };
+  pricing?: { currency?: string; priceFrom?: number } | null;
+  reviewSummary?: { avg?: number; count?: number };
   previewVideo?: string | null;
   category: string | null;
   status: string | null;
@@ -205,49 +225,46 @@ export const mapBackendHotelToFullDestination = (hotel: BackendHotel | null | un
 };
 
 /**
- * Lấy danh sách khách sạn từ API thật và thực hiện mapping sang HighlightItem
+ * Lấy danh sách khách sạn từ API catalog và thực hiện mapping sang HighlightItem
+ * Backend hiện tại dùng /v1/catalog/items thay vì /hotels
  */
 export const getHotels = async (page = 0, size = 10, provinceId?: number | string): Promise<AxiosResponse<BackendResponse<PaginatedData<HighlightItem>>>> => {
-  let url = `/hotels?page=${page}&size=${size}`;
-  if (provinceId && provinceId !== "all") {
-    url += `&provinceId=${provinceId}`;
-  }
-  
-  const response = await instance.get<BackendResponse<PaginatedData<BackendHotel>>>(url);
+  let url = `/catalog/items?limit=${size}`;
+
+  const response = await instance.get<BackendResponse<any>>(url);
   const data = response.data.data;
 
+  // Lọc các items là ACCOMMODATION
+  const accommodationItems = Array.isArray(data) ? data.filter((item: any) => item.type === 'ACCOMMODATION') : [];
+
   // Thực hiện mapping dữ liệu ngay tại service để FE dễ sử dụng
-  const mappedContent: HighlightItem[] = (data?.content || []).map((hotel: BackendHotel) => {
-    const extractCoords = (raw: string) => {
-      const match = raw.match(/(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/);
-      if (match) {
-        return { lat: parseFloat(match[1]), lng: parseFloat(match[2]) };
-      }
-      return null;
-    };
+  const mappedContent: HighlightItem[] = accommodationItems.map((item: any, index: number) => {
+    const location = item.location || {};
+    const lat = location.lat || 0;
+    const lng = location.lng || 0;
 
-    const rawStr = hotel.location || hotel.addressDetailed || "";
-    const coords = hotel.coordinates?.lat ? { lat: hotel.coordinates.lat, lng: hotel.coordinates.lng } : extractCoords(rawStr);
-
-    const lat = coords?.lat;
-    const lng = coords?.lng;
+    // Lấy giá từ pricing
+    const priceFrom = item.pricing?.priceFrom || 0;
+    const currency = item.pricing?.currency || 'VND';
 
     return {
-      id: typeof hotel.id === 'string' ? parseInt(hotel.id, 10) : hotel.id,
-      name: hotel.name || "",
-      location: hotel.addressDetailed || hotel.location || "Đang cập nhật",
-      rating: hotel.rating || 0,
-      reviewCount: hotel.reviewCount || 0,
-      imageUrl: hotel.imageUrl || "https://placehold.co/600x400?text=Hình+ảnh+đang+cập+nhật",
-      description: hotel.description || `Mô tả về ${hotel.name} đang được cập nhật.`,
+      id: index + 1,
+      name: item.name || "",
+      location: location.addressLine || location.city || "Đang cập nhật",
+      rating: item.rating?.avg || item.reviewSummary?.avg || 0,
+      reviewCount: item.rating?.count || item.reviewSummary?.count || 0,
+      imageUrl: item.media?.find((media: any) => typeof media?.url === 'string')?.url || "https://placehold.co/600x400?text=Hình+ảnh+đang+cập+nhật",
+      description: item.description || `Mô tả về ${item.name} đang được cập nhật.`,
       type: "bed",
-      category: hotel.category || "khách sạn",
-      averagePrice: hotel.averagePrice || 0,
-      provinceId: hotel.provinceId || 0,
-      previewVideo: hotel.previewVideo || undefined,
-      status: hotel.status || "ACTIVE",
+      category: item.accommodationType || "khách sạn",
+      averagePrice: priceFrom,
+      provinceId: 0,
+      previewVideo: undefined,
+      status: "ACTIVE",
       latitude: lat,
-      longitude: lng
+      longitude: lng,
+      price: formatPrice(priceFrom, currency),
+      unit: currency
     };
   });
 
@@ -256,69 +273,164 @@ export const getHotels = async (page = 0, size = 10, provinceId?: number | strin
     data: {
       ...response.data,
       data: {
-        ...response.data.data,
-        content: mappedContent
+        content: mappedContent,
+        count: mappedContent.length,
+        page: {
+          size: size,
+          number: page,
+          totalElements: mappedContent.length,
+          totalPages: Math.ceil(mappedContent.length / size)
+        }
       }
     }
   } as AxiosResponse<BackendResponse<PaginatedData<HighlightItem>>>;
 };
 
 /**
- * Lấy chi tiết khách sạn theo ID
+ * Lấy chi tiết khách sạn theo ID hoặc slug
+ * Dùng catalog API
  */
 export const getHotelDetail = async (id: string | number): Promise<AxiosResponse<BackendResponse<Destination>>> => {
-  const response = await instance.get<BackendResponse<BackendHotel>>(`/hotels/${id}`);
-  const hotelData = response.data.data;
-  
-  // Chuyển đổi dữ liệu đơn giản từ BE thành dữ liệu phức tạp cho UI DestinationDetail
-  const fullData = mapBackendHotelToFullDestination(hotelData);
-  
-  return {
-    ...response,
-    data: {
-      ...response.data,
-      data: fullData
-    }
-  } as AxiosResponse<BackendResponse<Destination>>;
-};
-/**
- * Tìm kiếm khách sạn theo từ khóa (Tên hoặc Vị trí)
- */
-export const getHotelsByKeyword = async (keyword: string, page = 0, size = 10): Promise<AxiosResponse<BackendResponse<PaginatedData<HighlightItem>>>> => {
-  const response = await instance.get<BackendResponse<PaginatedData<BackendHotel>>>(`/hotels/search/by-keyword?keyword=${keyword}&page=${page}&size=${size}`);
-  const data = response.data.data;
+  try {
+    // Thử lấy theo ID hoặc slug
+    const response = await instance.get<BackendResponse<any>>(`/catalog/items/${id}`);
+    const itemData = response.data.data;
 
-  const mappedContent: HighlightItem[] = (data?.content || []).map((hotel: BackendHotel) => {
-    const extractCoords = (raw: string) => {
-      const match = raw.match(/(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/);
-      if (match) {
-        return { lat: parseFloat(match[1]), lng: parseFloat(match[2]) };
-      }
-      return null;
+    if (!itemData) {
+      throw new Error('Không tìm thấy dữ liệu');
+    }
+
+    // Chuyển đổi dữ liệu từ catalog item thành Destination
+    const fullData: Destination = {
+      id: itemData.id || id.toString(),
+      name: itemData.name || "",
+      description: itemData.description || `Mô tả về ${itemData.name} đang được cập nhật.`,
+      location: itemData.location?.addressLine || itemData.location?.city || "Đang cập nhật",
+      rating: itemData.rating?.avg || itemData.reviewSummary?.avg || 0,
+      reviewCount: itemData.rating?.count || itemData.reviewSummary?.count || 0,
+      imageUrl: itemData.media?.find((media: any) => typeof media?.url === 'string')?.url || "https://placehold.co/800x600?text=Hình+ảnh+đang+cập+nhật",
+      gallery: Array.isArray(itemData.media) ? itemData.media.map((media: any) => media?.url).filter(Boolean) : [
+        "https://placehold.co/800x600?text=Hình+ảnh+đang+cập+nhật",
+        "https://placehold.co/800x600?text=Hình+ảnh+2",
+        "https://placehold.co/800x600?text=Hình+ảnh+3"
+      ],
+      addressDetailed: itemData.location?.addressLine,
+      coordinates: {
+        lat: itemData.location?.lat || 0,
+        lng: itemData.location?.lng || 0
+      },
+      averagePrice: itemData.pricing?.priceFrom || 0,
+      category: itemData.accommodationType || itemData.type || "khách sạn",
+      services: [],
+      reviewsData: {
+        average: itemData.reviewSummary?.avg || 0,
+        total: itemData.reviewSummary?.count || 0,
+        breakdown: [
+          { stars: 5, percentage: 0 },
+          { stars: 4, percentage: 0 },
+          { stars: 3, percentage: 0 },
+          { stars: 2, percentage: 0 },
+          { stars: 1, percentage: 0 }
+        ],
+        list: []
+      },
+      weatherCurrent: {
+        temp: 0,
+        description: "Thời tiết đang được cập nhật",
+        icon: "Cloud"
+      },
+      travelTimeFromHanoi: "Thời gian di chuyển đang được cập nhật",
+      provinceId: 0,
+      status: "ACTIVE",
+      type: itemData.type === 'ACCOMMODATION' ? 'bed' :
+            itemData.type === 'RESTAURANT' ? 'restaurant' : 'attraction',
+      bookable: itemData.bookability === 'VIVUGO_BOOKABLE',
+      pricing: itemData.pricing || { currency: 'VND', priceFrom: 0 }
     };
 
-    const rawStr = hotel.location || hotel.addressDetailed || "";
-    const coords = hotel.coordinates?.lat ? { lat: hotel.coordinates.lat, lng: hotel.coordinates.lng } : extractCoords(rawStr);
-
-    const lat = coords?.lat;
-    const lng = coords?.lng;
+    return {
+      ...response,
+      data: {
+        ...response.data,
+        data: fullData
+      }
+    } as AxiosResponse<BackendResponse<Destination>>;
+  } catch (error) {
+    console.error('Error fetching hotel detail:', error);
+    // Fallback đến dữ liệu tĩnh
+    const fallbackData: Destination = {
+      id: id.toString(),
+      name: `Khách sạn ${id}`,
+      description: "Mô tả đang được cập nhật",
+      location: "Địa điểm đang được cập nhật",
+      rating: 0,
+      reviewCount: 0,
+      imageUrl: "https://placehold.co/800x600?text=Hình+ảnh+đang+cập+nhật",
+      gallery: ["https://placehold.co/800x600?text=Hình+ảnh+1", "https://placehold.co/800x600?text=Hình+ảnh+2"],
+      addressDetailed: "Địa chỉ đang được cập nhật",
+      coordinates: { lat: 0, lng: 0 },
+      averagePrice: 0,
+      category: "khách sạn",
+      services: [],
+      reviewsData: {
+        average: 0,
+        total: 0,
+        breakdown: [
+          { stars: 5, percentage: 0 },
+          { stars: 4, percentage: 0 },
+          { stars: 3, percentage: 0 },
+          { stars: 2, percentage: 0 },
+          { stars: 1, percentage: 0 }
+        ],
+        list: []
+      },
+      weatherCurrent: { temp: 0, description: "Thời tiết đang được cập nhật", icon: "Cloud" },
+      travelTimeFromHanoi: "Thời gian di chuyển đang được cập nhật",
+      provinceId: 0,
+      status: "ACTIVE",
+      type: "bed",
+      bookable: false,
+      pricing: { currency: 'VND', priceFrom: 0 }
+    };
 
     return {
-      id: typeof hotel.id === 'string' ? parseInt(hotel.id, 10) : hotel.id,
+      data: {
+        status: 200,
+        message: 'OK',
+        data: fallbackData
+      }
+    } as AxiosResponse<BackendResponse<Destination>>;
+  }
+}
+/**
+ * Tìm kiếm khách sạn theo từ khóa (Tên hoặc Vị trí)
+ * Dùng catalog API với query parameter
+ */
+export const getHotelsByKeyword = async (keyword: string, page = 0, size = 10): Promise<AxiosResponse<BackendResponse<PaginatedData<HighlightItem>>>> => {
+  const response = await instance.get<BackendResponse<any>>(
+    `/catalog/items?limit=${size}&q=${encodeURIComponent(keyword)}&type=ACCOMMODATION`
+  );
+  const data = response.data.data;
+
+  const mappedContent: HighlightItem[] = (Array.isArray(data) ? data : data?.content || []).filter((hotel: any) => hotel?.type === 'ACCOMMODATION').map((hotel: any) => {
+    const location = hotel.location && typeof hotel.location === 'object' ? hotel.location : {};
+    const imageUrl = hotel.media?.find((media: any) => typeof media?.url === 'string')?.url || hotel.imageUrl || "https://placehold.co/600x400?text=Hình+ảnh+đang+cập+nhật";
+    return {
+      id: typeof hotel.id === 'string' ? Math.abs(hotel.id.split('').reduce((hash, char) => hash * 31 + char.charCodeAt(0), 0)) : hotel.id,
       name: hotel.name || "Đang cập nhật",
-      location: hotel.addressDetailed || hotel.location || "Đang cập nhật",
-      rating: hotel.rating || 0,
-      reviewCount: hotel.reviewCount || 0,
-      imageUrl: hotel.imageUrl || "https://placehold.co/600x400?text=Hình+ảnh+đang+cập+nhật",
+      location: location.addressLine || location.city || (typeof hotel.location === 'string' ? hotel.location : undefined) || hotel.addressDetailed || "Đang cập nhật",
+      rating: hotel.rating?.avg || hotel.reviewSummary?.avg || 0,
+      reviewCount: hotel.rating?.count || hotel.reviewSummary?.count || 0,
+      imageUrl,
       description: hotel.description || `Mô tả về ${hotel.name} đang được cập nhật.`,
       type: "bed",
-      category: hotel.category?.toLowerCase() || "khách sạn",
-      averagePrice: hotel.averagePrice || 0,
+      category: hotel.accommodationType?.toLowerCase() || "khách sạn",
+      averagePrice: hotel.pricing?.priceFrom || hotel.averagePrice || 0,
       provinceId: hotel.provinceId || 0,
       previewVideo: hotel.previewVideo || undefined,
       status: hotel.status || "ACTIVE",
-      latitude: lat,
-      longitude: lng
+      latitude: location.lat,
+      longitude: location.lng
     };
   });
 

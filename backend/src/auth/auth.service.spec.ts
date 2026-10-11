@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { FirebaseService } from './firebase.service';
 import { PrismaService } from '../database/prisma.service';
-import { UserStatus, UserRoleEnum } from '@prisma/client';
+import { Prisma, UserStatus, UserRoleEnum } from '@prisma/client';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -120,6 +120,35 @@ describe('AuthService', () => {
         }),
       );
       expect(result!.roles).toContain(UserRoleEnum.USER);
+    });
+
+    it('survives a concurrent first-login race (P2002) by re-reading the winner', async () => {
+      firebase.verifyToken.mockResolvedValue({
+        uid: 'race-firebase-uid',
+        email: 'race@example.com',
+        name: 'Race User',
+      });
+      prisma.user.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ ...mockUser, id: 'race-user-uuid', firebaseUid: 'race-firebase-uid' });
+      prisma.user.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+      prisma.user.update.mockResolvedValue({ ...mockUser, id: 'race-user-uuid' });
+      prisma.userRoleAssignment.findMany.mockResolvedValue([
+        { role: UserRoleEnum.USER },
+      ]);
+      prisma.partnerProfile.findUnique.mockResolvedValue(null);
+
+      const result = await service.verifyAndProvision('valid-token');
+
+      expect(result).toMatchObject({ id: 'race-user-uuid' });
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'race-user-uuid' } }),
+      );
     });
 
     it('returns null for SUSPENDED user', async () => {

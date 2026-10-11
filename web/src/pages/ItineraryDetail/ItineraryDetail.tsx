@@ -1,1123 +1,400 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import styles from './ItineraryDetail.module.scss';
 import ItinerarySidebar from './Components/ItinerarySidebar/ItinerarySidebar';
 import ItineraryMap from './Components/ItineraryMap/ItineraryMap';
 import AddSpotModal from './Components/AddSpotModal/AddSpotModal';
+import LodgingSwapModal from './Components/LodgingSwapModal/LodgingSwapModal';
 import { toast } from 'react-toastify';
-import { 
-  getAISuggestedRoute, 
-  getTravelMetrics, 
-  updateTravelPlan,
-  getItineraryById,
+import {
+  getTravelMetrics,
+  createTrip,
+  customizeTrip,
+  getTripById,
+  markTripPlanned,
   getRoutePolyline,
   getDailyRoutePolyline,
   publishItinerary,
   reverseGeocode,
-  itineraryService,
-  type DayItinerary,
-  type ItineraryActivity,
-  type ItineraryType,
-  type GeneratedItinerary,
-  type GeneratedDay,
-  type GeneratedActivity,
-  type GeneratedHotel
 } from '../../services/itineraryService';
-import { 
-  fetchHotelsList, 
-  fetchRestaurantsList, 
-  fetchAttractionsList,
-  fetchNearbyServicesByTarget
-} from '../../services/adminService';
+import type { ReplacementCandidate } from '../../services/planToolService';
 import PlaceDetailPanel from './Components/PlaceDetailPanel/PlaceDetailPanel';
 import NavigationModal from './Components/NavigationModal/NavigationModal';
 import EditSpotModal from './Components/EditSpotModal/EditSpotModal';
 import { CaretRight, Compass, X } from '@phosphor-icons/react';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
-import { type RoutePoint } from './types';
+import { type ItineraryState, type LodgingStay, type RoutePoint, type TripMeta } from './types';
+import {
+  buildTripPayload,
+  dateOfDay,
+  distanceMeters,
+  hasRealCoords,
+  optimizeDay,
+  planToState,
+  resolveOverlaps,
+  toRouteType,
+  totalTripCost,
+  tripToState,
+} from './itineraryModel';
 import Navbar from '../../components/Layout/Navbar/Navbar';
+import { useSession } from '../../context/SessionContext';
+import { isPreciseLocation, useUserLocation } from '../../hooks/useUserLocation';
+import { apiErrorMessage } from '../../utils/apiError';
+import { bookingForLodging, listMyBookings, type MyBooking } from '../../services/bookingService';
 
-const beautifyName = (name: string, location?: string): string => {
-  if (!name || name.toLowerCase().includes("unknown attraction") || name.toLowerCase().includes("be đang thiếu")) {
-    if (location && !location.toLowerCase().includes("unknown")) {
-      return location.split(',')[0].trim();
-    }
-    return "Địa điểm tham quan";
-  }
-  return name;
+const EMPTY_META: TripMeta = {
+  title: 'Lộ trình khám phá',
+  destination: '',
+  startDate: new Date().toISOString().slice(0, 10),
+  dayCount: 1,
+  travelers: 1,
+  budget: 0,
+  status: 'DRAFT',
+  dayThemes: {},
+  dayWhy: {},
+  dayWeather: {},
+  warnings: [],
 };
 
-const formatTime = (time: any): string => {
-  if (Array.isArray(time)) {
-    const h = String(time[0]).padStart(2, '0');
-    const m = String(time[1]).padStart(2, '0');
-    return `${h}:${m}`;
-  }
-  if (typeof time === 'string') return time.substring(0, 5);
-  return "08:00";
+const toMinutes = (time: string): number => {
+  const [h, m] = String(time).split(':').map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : 9 * 60;
 };
-
-const parseCoords = (loc: any, defaultLat: number, defaultLng: number) => {
-  if (!loc || typeof loc !== 'string') return { lat: defaultLat, lng: defaultLng };
-  const parts = loc.split(',').map(p => parseFloat(p.trim()));
-  if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-    return { lat: parts[0], lng: parts[1] };
-  }
-  return { lat: defaultLat, lng: defaultLng };
+const toClock = (minutes: number): string => {
+  const clamped = Math.max(0, Math.min(Math.round(minutes), 23 * 60 + 59));
+  return `${String(Math.floor(clamped / 60)).padStart(2, '0')}:${String(clamped % 60).padStart(2, '0')}`;
 };
 
 const ItineraryDetail: React.FC = () => {
   const [points, setPoints] = useState<RoutePoint[]>([]);
+  const [lodging, setLodging] = useState<LodgingStay | null>(null);
+  const [meta, setMeta] = useState<TripMeta>(EMPTY_META);
+  const [tripId, setTripId] = useState<string | null>(null);
   const [activePointId, setActivePointId] = useState<string | null>(null);
+  const [lodgingActive, setLodgingActive] = useState(false);
   const [detailPointId, setDetailPointId] = useState<string | null>(null);
   const [dayRouteCoords, setDayRouteCoords] = useState<[number, number][]>([]);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [previewPoint, setPreviewPoint] = useState<Partial<RoutePoint> | null>(null);
-  const [isPublishing, setIsPublishing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [hasOptimized, setHasOptimized] = useState(false);
   const [editingPoint, setEditingPoint] = useState<RoutePoint | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [metrics, setMetrics] = useState<Record<string, { distance: string; duration: number }>>({});
-  const [nearbyPlaces, setNearbyPlaces] = useState<any[]>([]);
+  const [isLodgingModalOpen, setIsLodgingModalOpen] = useState(false);
+  const [metrics, setMetrics] = useState<
+    Record<string, { distance: string; duration: number; note?: 'same-place' | 'unknown-coords' }>
+  >({});
+  const metricsRef = useRef(metrics);
+  metricsRef.current = metrics;
+  const [nearbyPlaces] = useState<any[]>([]);
   const [selectedNearbyPlace, setSelectedNearbyPlace] = useState<any | null>(null);
   const [contextualServices, setContextualServices] = useState<any[]>([]);
-  
+
   const [isNavOpen, setIsNavOpen] = useState(false);
-  const [navDestination, setNavDestination] = useState<{lat: number, lng: number, name: string} | null>(null);
-  const [userLocation, setUserLocation] = useState<{lat: number, lng: number} | null>(null);
+  const [navDestination, setNavDestination] = useState<{ lat: number; lng: number; name: string } | null>(null);
   const [navRoute, setNavRoute] = useState<[number, number][] | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
-  
+
   const [activeDay, setActiveDay] = useState(1);
-  const [fullItinerary, setFullItinerary] = useState<GeneratedItinerary | ItineraryType | null>(null);
   const [isMapExpanded, setIsMapExpanded] = useState(false);
   const [showNearby, setShowNearby] = useState(false);
-  
+  const [dayBanner, setDayBanner] = useState<string | null>(null);
+  const [bookings, setBookings] = useState<MyBooking[]>([]);
+
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
-  const planData = location.state?.planData;
-  const itineraryDataFromState = location.state?.itineraryData;
+  const { status: sessionStatus } = useSession();
+  const { location: userLocation } = useUserLocation();
+  const preciseUser = isPreciseLocation(userLocation) ? userLocation : null;
+  const planFromState = location.state?.itineraryData;
+  const isDraftRoute = !id || id === 'ai-generated';
+  /** Trip id we just created/loaded ourselves — navigating to it must not refetch and flash. */
+  const loadedIdRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    AOS.init({
-      duration: 800,
-      once: true,
-    });
+  const apply = useCallback((state: ItineraryState) => {
+    setPoints(state.points);
+    setLodging(state.lodging);
+    setMeta(state.meta);
+    setActiveDay(1);
+    setActivePointId(null);
+    setDetailPointId(null);
+    setMetrics({});
   }, []);
 
   useEffect(() => {
-    const fetchMetrics = async () => {
-      const segmentRequests = [];
-      const keys: string[] = [];
-      for (let i = 0; i < points.length - 1; i++) {
-        const p1 = points[i];
-        const p2 = points[i + 1];
-        const key = `${p1.id}-${p2.id}`;
-        if (!metrics[key]) {
-          keys.push(key);
-          segmentRequests.push(getTravelMetrics({ lat: p1.lat, lng: p1.lng }, { lat: p2.lat, lng: p2.lng }));
-        }
-      }
-      if (segmentRequests.length > 0) {
+    AOS.init({ duration: 800, once: true });
+  }, []);
+
+  // ─── Load: saved trip from the server, or the fresh plan handed over by the Planner ───
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      if (!isDraftRoute) {
+        if (loadedIdRef.current === id) return;
+        setIsLoading(true);
         try {
-          const results = await Promise.all(segmentRequests);
-          const newMetrics = { ...metrics };
-          results.forEach((res, index) => { newMetrics[keys[index]] = res; });
-          setMetrics(newMetrics);
-        } catch (err) {
-          console.error("Error fetching metrics:", err);
+          const trip = await getTripById(id as string);
+          if (cancelled) return;
+          apply(tripToState(trip));
+          setTripId(trip.id);
+          loadedIdRef.current = trip.id;
+          setIsDirty(false);
+        } catch (e) {
+          if (cancelled) return;
+          toast.error(apiErrorMessage(e, 'Không mở được lịch trình này.'));
+          navigate('/dashboard', { replace: true });
+        } finally {
+          if (!cancelled) setIsLoading(false);
         }
+        return;
       }
+      if (planFromState && planFromState.version === 1 && Array.isArray(planFromState.days)) {
+        apply(planToState(planFromState));
+        setTripId(null);
+        loadedIdRef.current = null;
+        // An unsaved plan lives only in this tab: warn before it is lost.
+        setIsDirty(true);
+        setIsLoading(false);
+        return;
+      }
+      // Reload of /itinerary-detail/ai-generated: the in-memory plan is gone.
+      setIsLoading(false);
+      toast.info('Phiên lập kế hoạch đã hết hạn, hãy tạo lại lịch trình.');
+      navigate('/planner', { replace: true });
     };
-    if (points.length > 1) fetchMetrics();
-  }, [points, metrics]);
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isDraftRoute, planFromState, apply, navigate]);
+
+  // Real booking state of the lodging (only partners can be booked, so this is usually empty).
+  useEffect(() => {
+    if (!tripId || !lodging?.canBook) return;
+    let cancelled = false;
+    listMyBookings()
+      .then((list) => !cancelled && setBookings(list))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [tripId, lodging?.canBook]);
 
   useEffect(() => {
-    if (points.length === 0) return;
-
-    let adjusted = false;
-    const newPoints = [...points];
-
-    // Nhóm các điểm theo ngày để tính toán độc lập từng ngày
-    const days = Array.from(new Set(points.map(p => p.day || 1))).sort((a, b) => a - b);
-
-    days.forEach(dayNum => {
-      // Lọc các điểm của ngày này theo thứ tự hiện tại của points
-      const dayPoints = newPoints.filter(p => (p.day || 1) === dayNum);
-      if (dayPoints.length === 0) return;
-
-      let lastEndMins = -1;
-
-      dayPoints.forEach((p, idx) => {
-        const isRestaurant = p.type === 'restaurant';
-        const isHotel = p.type === 'hotel';
-        const duration = isHotel ? 30 : (isRestaurant ? 90 : (p.durationMinutes || 60));
-
-        // Phân tích thời gian hiện tại của điểm
-        const [h, m] = p.time.split(':').map(Number);
-        let startMins = isNaN(h) ? 8 * 60 : h * 60 + m;
-
-        // Đảm bảo không bắt đầu trước 08:00 sáng cho điểm đầu tiên
-        if (idx === 0) {
-          startMins = Math.max(startMins, 8 * 60);
-        }
-
-        // Tự động đẩy lùi thời gian nếu điểm này bị đè lên bởi điểm trước + thời gian di chuyển
-        if (lastEndMins !== -1 && startMins < lastEndMins) {
-          startMins = lastEndMins;
-        }
-
-        // Nhích giờ ăn uống cho nhà hàng (nếu thời gian mới chưa tới giờ ăn)
-        if (isRestaurant) {
-          if (startMins < 11 * 60 && idx > 0) {
-            startMins = Math.max(startMins, 11 * 60 + 30); 
-          } else if (startMins < 18 * 60 && startMins > 14 * 60) {
-            startMins = Math.max(startMins, 18 * 60 + 30);
-          }
-        }
-
-        // Định dạng startTime mới
-        const startH = Math.floor(startMins / 60) % 24;
-        const startM = startMins % 60;
-        const timeStr = `${String(startH).padStart(2, '0')}:${String(startM).padStart(2, '0')}`;
-
-        // Định dạng endTime mới
-        const endTimeMins = startMins + duration;
-        const endH = Math.floor(endTimeMins / 60) % 24;
-        const endM = endTimeMins % 60;
-        const endTimeStr = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
-
-        // Cập nhật điểm trong danh sách tổng
-        const originalPointIdx = newPoints.findIndex(op => op.id === p.id);
-        if (originalPointIdx !== -1) {
-          const original = newPoints[originalPointIdx];
-          if (original.time !== timeStr || original.endTime !== endTimeStr) {
-            adjusted = true;
-            newPoints[originalPointIdx] = {
-              ...original,
-              time: timeStr,
-              endTime: endTimeStr,
-              durationMinutes: duration
-            };
-          }
-        }
-
-        // Tính thời gian di chuyển tới điểm tiếp theo để làm mốc cho điểm sau
-        if (idx < dayPoints.length - 1) {
-          const nextPoint = dayPoints[idx + 1];
-          let travelDuration = 30; // Mặc định 30 phút
-
-          const key = `${p.id}-${nextPoint.id}`;
-          if (metrics[key] && metrics[key].duration) {
-            travelDuration = metrics[key].duration;
-          } else if (p.lat && p.lng && nextPoint.lat && nextPoint.lng) {
-            // Haversine fallback
-            const R = 6371;
-            const dLat = (nextPoint.lat - p.lat) * Math.PI / 180;
-            const dLng = (nextPoint.lng - p.lng) * Math.PI / 180;
-            const a = 
-              Math.sin(dLat/2) * Math.sin(dLat/2) +
-              Math.cos(p.lat * Math.PI / 180) * Math.cos(nextPoint.lat * Math.PI / 180) * 
-              Math.sin(dLng/2) * Math.sin(dLng/2);
-            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-            const distance = R * c;
-            travelDuration = Math.round((distance / 25) * 60) + 5;
-            travelDuration = Math.max(5, Math.min(travelDuration, 120));
-          }
-
-          lastEndMins = endTimeMins + travelDuration;
-        }
-      });
-    });
-
-    if (adjusted) {
-      setPoints(newPoints);
-      setIsDirty(true);
-    }
-  }, [points, metrics]);
-
-  useEffect(() => {
-    const token = localStorage.getItem('accessToken');
-    if (!token && !id) {
+    if (sessionStatus === 'unauthenticated' && isDraftRoute) {
       toast.warning('Vui lòng đăng nhập để sử dụng tính năng này!');
       navigate('/auth');
     }
-  }, [navigate, id]);
+  }, [navigate, isDraftRoute, sessionStatus]);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       if (isDirty) {
         e.preventDefault();
-        e.returnValue = "Bạn có thay đổi chưa lưu. Bạn có chắc chắn muốn rời đi?";
+        e.returnValue = 'Bạn có thay đổi chưa lưu. Bạn có chắc chắn muốn rời đi?';
         return e.returnValue;
       }
     };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [isDirty]);
 
+  // ─── Travel metrics between consecutive stops of the same day ───
   useEffect(() => {
-    if (!navigator.geolocation) return;
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      (err) => console.error("Location error:", err),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
-    );
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, []);
-
-  // Fetch nearby places based on province
-  useEffect(() => {
-    const fetchNearby = async () => {
-      if (!fullItinerary?.provinceId) return;
-      
-      try {
-        const [hotels, rests, atts] = await Promise.all([
-          fetchHotelsList(0, 50, fullItinerary.provinceId),
-          fetchRestaurantsList(0, 50, fullItinerary.provinceId),
-          fetchAttractionsList(0, 50, fullItinerary.provinceId)
-        ]);
-
-        const allNearby = [
-          ...(hotels.data.data?.content || []).map(h => ({ ...h, serviceType: 'hotel' })),
-          ...(rests.data.data?.content || []).map(r => ({ ...r, serviceType: 'restaurant' })),
-          ...(atts.data.data?.content || []).map(a => ({ ...a, serviceType: 'attraction' }))
-        ];
-
-        setNearbyPlaces(allNearby);
-      } catch (err) {
-        console.error("Error fetching nearby places:", err);
-      }
+    const sameSpot = (a: RoutePoint, b: RoutePoint) => {
+      const d = distanceMeters(a, b);
+      return d !== null && d < 25;
     };
-
-    fetchNearby();
-  }, [fullItinerary?.provinceId]);
-
-  useEffect(() => {
-    const fetchDayRoute = async () => {
-      const dailyPoints = points.filter(p => (p.day || 1) === activeDay && p.lat && p.lng);
-      if (dailyPoints.length < 2) {
-        setDayRouteCoords([]);
-        return;
-      }
-      try {
-        const coords = await getDailyRoutePolyline(dailyPoints);
-        if (coords && coords.length > 0) {
-          setDayRouteCoords(coords);
-        } else {
-          setDayRouteCoords(dailyPoints.map(p => [p.lat, p.lng] as [number, number]));
+    const run = async () => {
+      const byDay = new Map<number, RoutePoint[]>();
+      for (const p of points) byDay.set(p.day || 1, [...(byDay.get(p.day || 1) ?? []), p]);
+      const seeded: Record<string, { distance: string; duration: number; note?: 'same-place' | 'unknown-coords' }> = {};
+      const pairs: Array<{ key: string; p1: RoutePoint; p2: RoutePoint }> = [];
+      for (const list of byDay.values()) {
+        for (let i = 0; i < list.length - 1; i++) {
+          const key = `${list[i].id}-${list[i + 1].id}`;
+          if (metricsRef.current[key]) continue;
+          const next = list[i + 1];
+          if (typeof next.travelMeters === 'number' && typeof next.travelMinutes === 'number') {
+            // Planned by the backend scheduler: show it immediately, no network needed.
+            seeded[key] = { distance: (next.travelMeters / 1000).toFixed(1), duration: next.travelMinutes };
+          } else pairs.push({ key, p1: list[i], p2: next });
         }
-      } catch (err) {
-        console.error("Error fetching day route polyline:", err);
-        setDayRouteCoords(dailyPoints.map(p => [p.lat, p.lng] as [number, number]));
       }
-    };
-    fetchDayRoute();
-  }, [points, activeDay]);
-
-  useEffect(() => {
-    let adjusted = false;
-    const newPoints = points.map(p => {
-      if (p.type === "attraction" && p.time) {
-        const [h, m] = p.time.split(":").map(Number);
-        const timeInMins = h * 60 + m;
-        // Nếu địa điểm tham quan bắt đầu từ 07:00 đến dưới 08:00, tự động cộng thêm 1 tiếng (bật sớm quá)
-        if (timeInMins >= 7 * 60 && timeInMins < 8 * 60) {
-          adjusted = true;
-          const newH = (h + 1) % 24;
-          const newTime = `${String(newH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-          
-          let newEndTime = p.endTime;
-          if (p.endTime) {
-            const [eh, em] = p.endTime.split(":").map(Number);
-            const newEh = (eh + 1) % 24;
-            newEndTime = `${String(newEh).padStart(2, '0')}:${String(em).padStart(2, '0')}`;
+      const settled = await Promise.all(
+        pairs.map(async ({ key, p1, p2 }) => {
+          if (!hasRealCoords(p1) || !hasRealCoords(p2)) {
+            return { key, metric: { distance: '', duration: 0, note: 'unknown-coords' as const } };
           }
-          
-          return {
-            ...p,
-            time: newTime,
-            endTime: newEndTime
-          };
-        }
-      }
-      return p;
-    });
-
-    if (adjusted) {
-      setPoints(newPoints);
-    }
+          if (sameSpot(p1, p2)) {
+            return { key, metric: { distance: '0.0', duration: 0, note: 'same-place' as const } };
+          }
+          try {
+            const res = await getTravelMetrics({ lat: p1.lat, lng: p1.lng }, { lat: p2.lat, lng: p2.lng });
+            return { key, metric: { ...res } };
+          } catch {
+            return { key, metric: { distance: '', duration: 0, note: 'unknown-coords' as const } };
+          }
+        }),
+      );
+      setMetrics((current) => {
+        const next = { ...current, ...seeded };
+        for (const { key, metric } of settled) if (!next[key]) next[key] = metric;
+        return next;
+      });
+    };
+    if (points.length > 1) void run();
   }, [points]);
 
+  // ─── Day route polyline: lodging -> stops -> lodging ───
   useEffect(() => {
-    const fetchData = async () => {
-      if (itineraryDataFromState) {
-        setIsOptimizing(true);
-        try {
-          const data = itineraryDataFromState;
-          if (data.itineraryDays) {
-            const flattened: RoutePoint[] = [];
-            data.itineraryDays.forEach((dayPlan: GeneratedDay) => {
-              dayPlan.activities.forEach((act: GeneratedActivity) => {
-                const coords = parseCoords(act.location, act.latitude || 16.467, act.longitude || 107.59);
-                flattened.push({
-                  id: `ai-${data.itineraryId || 'new'}-${dayPlan.dayNumber}-${act.order}`,
-                  name: beautifyName(act.name, act.address),
-                  lat: coords.lat,
-                  lng: coords.lng,
-                  time: formatTime(act.startTime),
-                  endTime: act.endTime ? formatTime(act.endTime) : undefined,
-                  type: act.type.toLowerCase() as RoutePoint["type"],
-                  note: Array.isArray(act.tips) ? act.tips[0] : act.description || "",
-                  day: dayPlan.dayNumber,
-                  description: act.description || "",
-                  address: act.address || "",
-                  imageUrl: act.imageUrl || "",
-                  rating: act.rating || (act as any).reviews || 0,
-                  estimatedCost: act.estimatedCost || 0,
-                  tips: (() => {
-                    if (Array.isArray(act.tips)) return act.tips;
-                    if (typeof act.tips === 'string' && act.tips.startsWith('[')) {
-                      try { return JSON.parse(act.tips); } catch { return [act.tips]; }
-                    }
-                    return act.tips ? [act.tips] : [];
-                  })(),
-                  galleryImages: act.gallery || [],
-                  reviewCount: act.reviewCount || 0,
-                    entityId: act.entityId || (act as any).id,
-                  costBreakdown: act.costBreakdown || undefined,
-                  latitude: act.latitude || coords.lat,
-                  longitude: act.longitude || coords.lng
-                });
-              });
-            });
-            if (data.hotels && data.hotels.length > 0) {
-              const uniqueDays = Array.from(new Set(data.itineraryDays.map((d: any) => d.dayNumber || d.day || 1))) as number[];
-              data.hotels.forEach((hotel: GeneratedHotel) => {
-                uniqueDays.forEach((dayNum) => {
-                  const dailyCost = hotel.pricePerNight || (hotel.totalPrice ? Math.round(hotel.totalPrice / (hotel.nights || uniqueDays.length || 1)) : 0);
-                  flattened.push({
-                    id: `hotel-${hotel.hotelId}-day-${dayNum}`,
-                    name: hotel.name,
-                    lat: hotel.latitude || 16.047,
-                    lng: hotel.longitude || 108.206,
-                    time: dayNum === 1 ? "14:00" : "08:00",
-                    type: 'hotel',
-                    day: dayNum,
-                    durationMinutes: 60,
-                    endTime: dayNum === 1 ? "15:00" : "09:00",
-                    description: hotel.address,
-                    address: hotel.address,
-                    imageUrl: hotel.imageUrl,
-                    rating: hotel.rating || 0,
-                    estimatedCost: dailyCost,
-                    pricePerNight: hotel.pricePerNight || dailyCost || 0,
-                    nights: hotel.nights || uniqueDays.length || 1,
-                    tips: "Chỗ nghỉ chân của bạn.",
-                    entityId: hotel.hotelId
-                  });
-                });
-              });
-            }
-            flattened.sort((a, b) => {
-              if (a.day !== b.day) return a.day - b.day;
-              if (a.type === 'hotel' && b.type !== 'hotel') return -1;
-              if (a.type !== 'hotel' && b.type === 'hotel') return 1;
-              return 0;
-            });
-            setPoints(flattened);
-            setFullItinerary({
-              ...data,
-              reasonRecommended: data.reasonRecommended || `Chào mừng bạn đến với ${data.provinceName || 'điểm đến'}! Đây là lộ trình tuyệt vời được thiết kế dành riêng cho bạn.`
-            });
-          }
-            setIsOptimizing(false);
-        } catch (e) { console.error(e); setIsOptimizing(false); }
-        return;
-      }
-
-      if (id) {
-        setIsOptimizing(true);
-        try {
-          const response = await getItineraryById(id);
-          const data = response.data.data;
-          if (data) {
-            const flattened: RoutePoint[] = [];
-            if (data.itineraryDays) {
-              data.itineraryDays.forEach((dayPlan: GeneratedDay) => {
-                dayPlan.activities.forEach((act: GeneratedActivity) => {
-                  const coords = parseCoords(act.location, act.latitude || 16.467, act.longitude || 107.59);
-                  flattened.push({
-                    id: `db-${data.itineraryId || data.id}-${dayPlan.dayNumber}-${act.order}`,
-                    name: beautifyName(act.name, act.address),
-                    lat: coords.lat,
-                    lng: coords.lng,
-                    time: formatTime(act.startTime),
-                    type: act.type.toLowerCase() as RoutePoint["type"],
-                    day: dayPlan.dayNumber,
-                    address: act.address || "",
-                    imageUrl: act.imageUrl || "",
-                    rating: act.rating || (act as any).reviews || 0,
-                    estimatedCost: act.estimatedCost || 0,
-                    description: act.description || "",
-                    tips: (() => {
-                      if (Array.isArray(act.tips)) return act.tips;
-                      if (typeof act.tips === 'string' && act.tips.startsWith('[')) {
-                        try { return JSON.parse(act.tips); } catch { return [act.tips]; }
-                      }
-                      return act.tips ? [act.tips] : [];
-                    })(),
-                    galleryImages: act.gallery || [],
-                    entityId: act.entityId || (act as any).id,
-                    costBreakdown: act.costBreakdown || undefined,
-                    latitude: act.latitude || coords.lat,
-                    longitude: act.longitude || coords.lng
-                  });
-                });
-              });
-            } else if (data.itinerary) {
-              data.itinerary.forEach((dayPlan: DayItinerary) => {
-                dayPlan.activities.forEach((act: ItineraryActivity, idx: number) => {
-                  flattened.push({
-                    id: `sample-${data.id}-${dayPlan.day}-${idx}`,
-                    name: beautifyName(act.location, act.location),
-                    lat: act.lat || 16.05,
-                    lng: act.lng || 108.2,
-                    time: act.time,
-                    type: 'attraction',
-                    day: dayPlan.day,
-                  });
-                });
-              });
-            }
-            if (data.hotels && data.hotels.length > 0) {
-              const uniqueDays = Array.from(new Set(data.itineraryDays.map((d: any) => d.dayNumber || d.day || 1))) as number[];
-              data.hotels.forEach((hotel: GeneratedHotel) => {
-                uniqueDays.forEach((dayNum) => {
-                  const dailyCost = hotel.pricePerNight || (hotel.totalPrice ? Math.round(hotel.totalPrice / (hotel.nights || uniqueDays.length || 1)) : 0);
-                  flattened.push({
-                    id: `hotel-${hotel.hotelId}-day-${dayNum}`,
-                    name: hotel.name,
-                    lat: hotel.latitude || 16.047,
-                    lng: hotel.longitude || 108.206,
-                    time: dayNum === 1 ? "14:00" : "08:00",
-                    type: 'hotel',
-                    day: dayNum,
-                    durationMinutes: 60,
-                    endTime: dayNum === 1 ? "15:00" : "09:00",
-                    description: hotel.address,
-                    address: hotel.address,
-                    imageUrl: hotel.imageUrl,
-                    rating: hotel.rating || 0,
-                    estimatedCost: dailyCost,
-                    pricePerNight: hotel.pricePerNight || dailyCost || 0,
-                    nights: hotel.nights || uniqueDays.length || 1,
-                    tips: "Chỗ nghỉ chân của bạn.",
-                    entityId: hotel.hotelId
-                  });
-                });
-              });
-            }
-            flattened.sort((a, b) => {
-              if (a.day !== b.day) return a.day - b.day;
-              if (a.type === 'hotel' && b.type !== 'hotel') return -1;
-              if (a.type !== 'hotel' && b.type === 'hotel') return 1;
-              return 0;
-            });
-            setPoints(flattened);
-            setFullItinerary({
-              ...data,
-              reasonRecommended: data.reasonRecommended || `Chào mừng bạn đến với ${data.provinceName || 'điểm đến'}! Đây là lộ trình tuyệt vời được thiết kế dành riêng cho bạn.`
-            });
-          }
-          setIsOptimizing(false);
-        } catch (e) { console.error(e); setIsOptimizing(false); }
-        return;
-      }
-
-      if (planData) {
-        setIsOptimizing(true);
-        try {
-          const res = await getAISuggestedRoute(planData);
-          if (res.data.status === 200 && Array.isArray(res.data.data)) {
-            interface AISuggestedPoint {
-              name: string;
-              location?: string;
-              address?: string;
-              latitude?: number;
-              lat?: number;
-              longitude?: number;
-              lng?: number;
-              startTime?: string;
-              time?: string;
-              type?: string;
-              day?: number;
-              description?: string;
-              imageUrl?: string;
-              estimatedCost?: number;
-              rating?: number;
-            }
-            const cleaned: RoutePoint[] = res.data.data.map((p: AISuggestedPoint, idx: number) => ({
-              id: `ai-suggested-${idx}`,
-              name: beautifyName(p.name, p.location || p.address),
-              lat: p.latitude || p.lat || 16.047,
-              lng: p.longitude || p.lng || 108.206,
-              time: p.startTime || p.time || "09:00",
-              type: (p.type?.toLowerCase() || 'attraction') as RoutePoint["type"],
-              day: p.day || 1,
-              address: p.location || p.address || "",
-              description: p.description || "",
-              imageUrl: p.imageUrl || "",
-              estimatedCost: p.estimatedCost || 0,
-              rating: p.rating || 0,
-              galleryImages: (p as any).gallery || [],
-              tips: (p as any).tips || [],
-              entityId: (p as any).entityId
-            }));
-            setPoints(cleaned);
-            
-            // Set a synthesized fullItinerary for AI suggestions
-            setFullItinerary({
-              id: 0,
-              itineraryId: "ai-generated",
-              userId: 0,
-              title: `Lộ trình tại ${planData.destination}`,
-              provinceId: 0,
-              provinceName: planData.destination,
-              days: parseInt(planData.peopleGroup) || 1, 
-              budget: planData.budget,
-              interests: planData.interests,
-              totalEstimatedCost: cleaned.reduce((acc, p) => acc + (p.estimatedCost || 0), 0),
-              totalDistance: 0,
-              averageRating: 4.5,
-              reasonRecommended: `Chào mừng bạn đến với ${planData.destination}! Đây là lộ trình tuyệt vời được thiết kế dành riêng cho bạn.`,
-              startDate: planData.travelDate,
-              itineraryDays: [],
-              hotels: [],
-              costBreakdown: null,
-              status: 'DRAFT'
-            });
-
-            setIsOptimizing(false);
-            toast.success(`Đã chuẩn bị lộ trình tại ${planData.destination}!`);
-          }
-        } catch (e) {
-          console.error(e);
-          setIsOptimizing(false);
-        }
-      }
-    };
-    fetchData();
-  }, [id, planData, itineraryDataFromState]);
-
-  const syncItineraryWithBackend = async (currentPoints: RoutePoint[], showToast: boolean = true) => {
-    const syncId = fullItinerary?.id || (fullItinerary as any)?.itineraryId || id;
-    if (!syncId || syncId === 'ai-generated') return;
-
-    const formatBackendDate = (date: any): string => {
-      if (Array.isArray(date)) {
-        return `${date[0]}-${String(date[1]).padStart(2, '0')}-${String(date[2]).padStart(2, '0')}`;
-      }
-      if (typeof date === 'string') return date.split('T')[0];
-      return new Date().toISOString().split('T')[0];
-    };
-
-    try {
-      const dayNumbers = Array.from(new Set(currentPoints.map(p => p.day))).sort((a, b) => a - b);
-      
-      const itineraryDays = dayNumbers.map(dayNum => {
-        const dayPoints = currentPoints.filter(p => p.day === dayNum && p.type !== 'hotel');
-        const existingDay = (fullItinerary as any)?.itineraryDays?.find((d: any) => d.dayNumber === dayNum);
-        
-        return {
-          dayNumber: dayNum,
-          theme: existingDay?.theme || `Ngày ${dayNum}: Khám phá`,
-          activities: dayPoints.map((p, index) => ({
-            order: index + 1,
-            startTime: p.time,
-            endTime: p.endTime || p.time,
-            type: p.type.toUpperCase(),
-            entityId: Number(p.entityId) || 0,
-            name: p.name,
-            location: `${p.lat},${p.lng}`,
-            estimatedCost: p.estimatedCost || 0,
-            note: p.note || "",
-            description: p.description || "",
-            imageUrl: p.imageUrl || "",
-            latitude: p.latitude || p.lat,
-            longitude: p.longitude || p.lng,
-            address: p.address || "",
-            rating: p.rating || 0,
-            tips: JSON.stringify(Array.isArray(p.tips) ? p.tips : p.tips ? [p.tips] : [])
-          }))
-        };
-      });
-
-      const hotelPoints = currentPoints.filter(p => p.type === 'hotel');
-      const finalHotels = hotelPoints.length > 0 
-        ? hotelPoints.map(h => ({
-            hotelId: Number(h.entityId) || 0,
-            checkInDay: h.day,
-            checkOutDay: h.day + 1
-          }))
-        : (fullItinerary as any)?.hotels?.map((h: any) => ({
-            hotelId: h.hotelId,
-            checkInDay: h.checkInDay,
-            checkOutDay: h.checkOutDay
-          })) || [];
-
-      const requestData = {
-        title: fullItinerary?.title || "Lộ trình của tôi",
-        budget: typeof fullItinerary?.budget === 'string' 
-          ? parseInt(fullItinerary.budget.replace(/\D/g, '')) 
-          : (Number(fullItinerary?.budget) || 0),
-        startDate: formatBackendDate(fullItinerary?.startDate),
-        itineraryDays,
-        hotels: finalHotels,
-        costBreakdown: fullItinerary?.costBreakdown || null
-      };
-
-      console.log(">>> Syncing Itinerary with Backend:", requestData);
-
-      await itineraryService.updateItinerary(syncId, requestData as any);
-      if (showToast) {
-        toast.success("Đã đồng bộ lịch trình!");
-      }
-    } catch (e: any) {
-      console.error("Sync error:", e);
-    }
-  };
-
-  // Debounced Sync Effect removed as per request. 
-  // Sync now only happens during Optimization.
-
-  const generateCheaperAlternatives = (p: RoutePoint): Omit<RoutePoint, 'id' | 'day' | 'time' | 'endTime'>[] => {
-    const type = p.type;
-    if (type === 'restaurant') {
-      return [
-        {
-          name: "Mì Quảng Bà Mua (Đặc sản xứ Quảng)",
-          lat: p.lat + 0.002,
-          lng: p.lng - 0.002,
-          estimatedCost: 45000,
-          type: 'restaurant',
-          description: "Quán mì Quảng gia truyền nổi tiếng với sợi mì dai, nước lèo đậm đà và giá cả cực kỳ bình dân.",
-          address: "95A Nguyễn Tri Phương, Thanh Khê, Đà Nẵng"
-        },
-        {
-          name: "Bún Chả Cá Nguyễn Chí Thanh",
-          lat: p.lat - 0.001,
-          lng: p.lng + 0.001,
-          estimatedCost: 35000,
-          type: 'restaurant',
-          description: "Món ngon trứ danh Đà Nẵng với chả cá thu dai ngọt tự nhiên, nước dùng thơm vị thơm ngon ngọt.",
-          address: "109 Nguyễn Chí Thanh, Hải Châu, Đà Nẵng"
-        }
-      ];
-    } else if (type === 'hotel') {
-      return [
-        {
-          name: "Hanami Hotel Danang (3 sao Premium)",
-          lat: p.lat + 0.005,
-          lng: p.lng - 0.004,
-          estimatedCost: 450000,
-          type: 'hotel',
-          description: "Khách sạn phong cách Hàn Quốc hiện đại, đầy đủ tiện nghi, chỉ cách biển Mỹ Khê 3 phút đi bộ.",
-          address: "61-63 Hoàng Kế Viêm, Ngũ Hành Sơn, Đà Nẵng"
-        },
-        {
-          name: "Sofia Boutique Hotel Danang",
-          lat: p.lat - 0.003,
-          lng: p.lng + 0.003,
-          estimatedCost: 550000,
-          type: 'hotel',
-          description: "Khách sạn dịch vụ chuyên nghiệp, nội thất ấm cúng, view ngắm biển cực đẹp và giá thành hợp lý.",
-          address: "I9 Phạm Văn Đồng, Sơn Trà, Đà Nẵng"
-        }
-      ];
-    } else {
-      return [
-        {
-          name: "Danh thắng Ngũ Hành Sơn (Cảnh sắc tâm linh)",
-          lat: p.lat + 0.01,
-          lng: p.lng - 0.01,
-          estimatedCost: 40000,
-          type: 'attraction',
-          description: "Khám phá quần thể 5 ngọn núi đá vôi hội tụ hang động, đền chùa cổ kính linh thiêng và view ngắm cảnh tuyệt đẹp.",
-          address: "81 Huyền Trân Công Chúa, Ngũ Hành Sơn, Đà Nẵng"
-        },
-        {
-          name: "Bán đảo Sơn Trà & Chùa Linh Ứng (Vé vào cửa 0đ)",
-          lat: p.lat - 0.012,
-          lng: p.lng + 0.012,
-          estimatedCost: 0,
-          type: 'attraction',
-          description: "Ngắm tượng Phật Bà Quan Âm cao nhất Việt Nam, hòa mình vào không gian rừng nguyên sinh xanh mát, ngắm toàn cảnh vịnh Đà Nẵng hoàn toàn miễn phí.",
-          address: "Bán đảo Sơn Trà, Thọ Quang, Sơn Trà, Đà Nẵng"
-        }
-      ];
-    }
-  };
-
-  const handleOptimize = async () => {
-    if (points.length <= 2) {
-      toast.info("Cần ít nhất 3 địa điểm để tối ưu lộ trình.");
+    const day = points.filter((p) => (p.day || 1) === activeDay && hasRealCoords(p));
+    const chain = [
+      ...(hasRealCoords(lodging) ? [{ lat: lodging!.lat as number, lng: lodging!.lng as number }] : []),
+      ...day.map((p) => ({ lat: p.lat, lng: p.lng })),
+      ...(hasRealCoords(lodging) && day.length > 0 ? [{ lat: lodging!.lat as number, lng: lodging!.lng as number }] : []),
+    ];
+    if (chain.length < 2) {
+      setDayRouteCoords([]);
       return;
     }
-    
+    let cancelled = false;
+    const fallback = chain.map((p) => [p.lat, p.lng] as [number, number]);
+    getDailyRoutePolyline(chain)
+      .then((coords) => !cancelled && setDayRouteCoords(coords && coords.length > 0 ? coords : fallback))
+      .catch(() => !cancelled && setDayRouteCoords(fallback));
+    return () => {
+      cancelled = true;
+    };
+  }, [points, activeDay, lodging]);
+
+  // ─── Preview playback: walk every stop in order, switching the visible day first ───
+  useEffect(() => {
+    if (!isPreviewing) return;
+    const steps = [...points]
+      .filter((p) => hasRealCoords(p))
+      .sort((a, b) => (a.day || 1) - (b.day || 1) || a.time.localeCompare(b.time));
+    if (steps.length === 0) {
+      setIsPreviewing(false);
+      return;
+    }
+    let cancelled = false;
+    const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const run = async () => {
+      let shownDay = 0;
+      for (const step of steps) {
+        if (cancelled) return;
+        const day = step.day || 1;
+        if (day !== shownDay) {
+          shownDay = day;
+          // Show the day first so its numbered markers exist before the camera arrives.
+          setActiveDay(day);
+          setActivePointId(null);
+          setDayBanner(`Ngày ${day} · ${dateOfDay(meta.startDate, day).split('-').reverse().slice(0, 2).join('/')}`);
+          await wait(1600);
+          if (cancelled) return;
+        }
+        setActivePointId(step.id);
+        await wait(2800);
+      }
+      if (!cancelled) {
+        setActivePointId(null);
+        setIsPreviewing(false);
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+      setDayBanner(null);
+    };
+    // Playback restarts only when started/stopped, not on every point edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPreviewing]);
+
+  // ─── Editing ───
+  const markDirty = () => setIsDirty(true);
+
+  const handleOptimize = () => {
+    const dayPoints = points.filter((p) => (p.day || 1) === activeDay);
+    if (dayPoints.length < 2) {
+      toast.info('Ngày này cần ít nhất 2 địa điểm để tối ưu.');
+      return;
+    }
     setIsOptimizing(true);
-    
     try {
-      // Simulate AI calculation delay
-      await new Promise(resolve => setTimeout(resolve, 1800));
-      
-      const dayPoints = points.filter(p => p.day === activeDay);
-      const otherPoints = points.filter(p => p.day !== activeDay);
-      
-      if (dayPoints.length <= 1) {
-         setIsOptimizing(false);
-         return;
-      }
-
-      // --- INTELLECTUAL BUDGET BALANCING ---
-      const totalCost = points.reduce((sum, p) => sum + (p.estimatedCost || 0), 0);
-      const plannedBudget = planData?.budget ? Number(planData.budget) : 5000000;
-      
-      let optimizedDayPoints = [...dayPoints];
-      let currentTotalCost = totalCost;
-
-      if (currentTotalCost > plannedBudget) {
-        toast.info("AI phát hiện tổng chi phí vượt quá ngân sách! Đang tiến hành tìm kiếm các giải pháp thay thế tiết kiệm hơn...");
-        
-        // Loop through and swap with cheaper alternatives
-        for (let i = 0; i < optimizedDayPoints.length; i++) {
-          const p = optimizedDayPoints[i];
-          // Ensure we have alternatives to look at. If empty, generate them dynamically!
-          const altsList = (p.alternatives && p.alternatives.length > 0) 
-            ? p.alternatives 
-            : generateCheaperAlternatives(p);
-
-          // Find the cheapest alternative that is cheaper than the current spot
-          const cheaperAlts = altsList
-            .filter(alt => (alt.estimatedCost || 0) < (p.estimatedCost || 0))
-            .sort((a, b) => (a.estimatedCost || 0) - (b.estimatedCost || 0));
-
-          if (cheaperAlts.length > 0) {
-            const bestAlt = cheaperAlts[0];
-            const costSavings = (p.estimatedCost || 0) - (bestAlt.estimatedCost || 0);
-            
-            // Perform the swap!
-            const swappedPoint: RoutePoint = {
-              ...p,
-              name: bestAlt.name,
-              lat: bestAlt.lat,
-              lng: bestAlt.lng,
-              imageUrl: bestAlt.imageUrl || p.imageUrl,
-              estimatedCost: bestAlt.estimatedCost || 0,
-              address: bestAlt.address || p.address,
-              description: bestAlt.description || p.description,
-              rating: bestAlt.rating || p.rating,
-              // Store the expensive original spot as an alternative so the user can easily swap back if they want!
-              alternatives: [
-                {
-                  name: p.name,
-                  lat: p.lat,
-                  lng: p.lng,
-                  imageUrl: p.imageUrl,
-                  estimatedCost: p.estimatedCost,
-                  address: p.address,
-                  description: p.description,
-                  rating: p.rating,
-                  type: p.type
-                },
-                ...altsList.filter(alt => alt.name !== bestAlt.name)
-              ]
-            };
-
-            optimizedDayPoints[i] = swappedPoint;
-            currentTotalCost -= costSavings;
-            
-            toast.success(`AI đã tự động thay thế '${p.name}' bằng '${bestAlt.name}' để giảm ${(costSavings).toLocaleString()}đ!`);
-            
-            if (currentTotalCost <= plannedBudget) {
-              toast.success("Đã tối ưu ngân sách thành công về mức cho phép!");
-              break; // Budget balanced!
-            }
-          }
-        }
-      }
-
-      // Greedy Nearest Neighbor Algorithm prioritizing Hotels first
-      let hotelSpot = optimizedDayPoints.find(p => p.type === 'hotel');
-      
-      // Nếu ngày này chưa có khách sạn nhưng toàn lộ trình có khách sạn ở ngày khác, mượn khách sạn đó làm điểm đầu cho ngày này luôn!
-      if (!hotelSpot) {
-        const anyHotel = points.find(p => p.type === 'hotel');
-        if (anyHotel) {
-          hotelSpot = {
-            ...anyHotel,
-            id: `hotel-day-${activeDay}`,
-            day: activeDay,
-            time: "08:00",
-            endTime: "08:30"
-          };
-        }
-      }
-
-      const otherDaySpots = optimizedDayPoints.filter(p => p.type !== 'hotel');
-
-      let current: RoutePoint;
-      let remaining: RoutePoint[];
-
-      if (hotelSpot) {
-        current = hotelSpot;
-        remaining = [...otherDaySpots];
-      } else {
-        const sortedByTime = [...optimizedDayPoints].sort((a, b) => a.time.localeCompare(b.time));
-        current = sortedByTime[0];
-        remaining = sortedByTime.slice(1);
-      }
-
-      const optimized = [current];
-      let currentEndTimeMins = 8 * 60 + (current.type === 'hotel' ? 30 : (current.type === 'restaurant' ? 90 : (current.durationMinutes || 60)));
-
-      while (remaining.length > 0) {
-        let bestIdx = 0;
-        let bestScore = Infinity;
-        
-        for (let i = 0; i < remaining.length; i++) {
-          const candidate = remaining[i];
-          
-          // 1. Calculate travel duration to candidate
-          let travelDuration = 30;
-          const key = `${current.id}-${candidate.id}`;
-          if (metrics[key] && metrics[key].duration) {
-            travelDuration = metrics[key].duration;
-          } else if (current.lat && current.lng && candidate.lat && candidate.lng) {
-            const R = 6371;
-            const dLat = (candidate.lat - current.lat) * Math.PI / 180;
-            const dLng = (candidate.lng - current.lng) * Math.PI / 180;
-            const a = 
-              Math.sin(dLat/2) * Math.sin(dLat/2) +
-              Math.cos(current.lat * Math.PI / 180) * Math.cos(candidate.lat * Math.PI / 180) * 
-              Math.sin(dLng/2) * Math.sin(dLng/2);
-            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-            const distance = R * c;
-            travelDuration = Math.round((distance / 25) * 60) + 5;
-            travelDuration = Math.max(5, Math.min(travelDuration, 120));
-          }
-          
-          const projectedStartTimeMins = currentEndTimeMins + travelDuration;
-          
-          // 2. Distance in degrees
-          const distDegrees = Math.sqrt(
-            Math.pow(candidate.lat - current.lat, 2) + 
-            Math.pow(candidate.lng - current.lng, 2)
-          );
-          const distanceWeight = distDegrees * 200; 
-
-          // 3. Time Suitability Penalty
-          const isRestaurant = candidate.type === 'restaurant';
-          let timePenalty = 0;
-
-          if (isRestaurant) {
-            // Trưa: 11:30 - 13:30 (690 - 810)
-            // Tối: 18:00 - 20:00 (1080 - 1200)
-            const isLunchHour = projectedStartTimeMins >= 11 * 60 + 30 && projectedStartTimeMins <= 13 * 60 + 30;
-            const isDinnerHour = projectedStartTimeMins >= 18 * 60 && projectedStartTimeMins <= 20 * 60;
-            
-            if (isLunchHour || isDinnerHour) {
-              timePenalty = -150; // Cực kỳ ưu tiên ăn uống đúng giờ
-            } else {
-              timePenalty = 300; // Phạt nặng nếu ăn lệch giờ
-            }
-          } else {
-            const isLunchHour = projectedStartTimeMins >= 11 * 60 + 30 && projectedStartTimeMins <= 13 * 60 + 30;
-            const isDinnerHour = projectedStartTimeMins >= 18 * 60 && projectedStartTimeMins <= 20 * 60;
-            
-            if (isLunchHour || isDinnerHour) {
-              const hasRemainingRestaurants = remaining.some(rp => rp.type === 'restaurant');
-              if (hasRemainingRestaurants) {
-                timePenalty = 200; // Nhường chỗ cho nhà hàng ăn uống
-              }
-            }
-          }
-
-          // Không bao giờ ăn liên tiếp 2 nhà hàng! Nếu điểm hiện tại là nhà hàng và điểm tiếp theo cũng là nhà hàng, phạt cực nặng.
-          if (current.type === 'restaurant' && isRestaurant) {
-            timePenalty += 1000;
-          }
-
-          const score = distanceWeight + timePenalty;
-          if (score < bestScore) {
-            bestScore = score;
-            bestIdx = i;
-          }
-        }
-        
-        current = remaining.splice(bestIdx, 1)[0];
-        optimized.push(current);
-
-        // Update currentEndTimeMins for next iteration
-        let travelDuration = 30;
-        const key = `${optimized[optimized.length - 2].id}-${current.id}`;
-        if (metrics[key] && metrics[key].duration) {
-          travelDuration = metrics[key].duration;
-        } else if (optimized[optimized.length - 2].lat && optimized[optimized.length - 2].lng && current.lat && current.lng) {
-          const R = 6371;
-          const dLat = (current.lat - optimized[optimized.length - 2].lat) * Math.PI / 180;
-          const dLng = (current.lng - optimized[optimized.length - 2].lng) * Math.PI / 180;
-          const a = 
-            Math.sin(dLat/2) * Math.sin(dLat/2) +
-            Math.cos(optimized[optimized.length - 2].lat * Math.PI / 180) * Math.cos(current.lat * Math.PI / 180) * 
-            Math.sin(dLng/2) * Math.sin(dLng/2);
-          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-          const distance = R * c;
-          travelDuration = Math.round((distance / 25) * 60) + 5;
-          travelDuration = Math.max(5, Math.min(travelDuration, 120));
-        }
-
-        const duration = current.type === 'hotel' ? 30 : (current.type === 'restaurant' ? 90 : (current.durationMinutes || 60));
-        currentEndTimeMins = currentEndTimeMins + travelDuration + duration;
-      }
-
-      // Intelligent Time Assignment (Prioritizing meal times for restaurants)
-      let currentTimeMins = 8 * 60; // Start at 08:00 AM
-      
-      const finalizedDayPoints = optimized.map((p, idx) => {
-        const isRestaurant = p.type === 'restaurant';
-        const isHotel = p.type === 'hotel';
-        
-        // If it's a restaurant, try to align with standard meal times
-        if (isRestaurant) {
-          if (currentTimeMins < 11 * 60 && idx > 0) {
-            // If it's early but close to lunch, push to lunch time
-            currentTimeMins = Math.max(currentTimeMins, 11 * 60 + 30); 
-          } else if (currentTimeMins < 18 * 60 && currentTimeMins > 14 * 60) {
-            // If it's afternoon, push to dinner time
-            currentTimeMins = Math.max(currentTimeMins, 18 * 60 + 30);
-          }
-        }
-
-        const h = Math.floor(currentTimeMins / 60) % 24;
-        const m = currentTimeMins % 60;
-        const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-        
-        // Hotels usually take 30 mins (leaving/entering), restaurants 90m, attractions 60-120m
-        const duration = isHotel ? 30 : (isRestaurant ? 90 : (p.durationMinutes || 60));
-        const totalMins = currentTimeMins + duration;
-        
-        const endH = Math.floor(totalMins / 60) % 24;
-        const endM = totalMins % 60;
-        const endTimeStr = `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
-
-        // Prepare for next point: add 30 mins for travel/buffer
-        currentTimeMins = totalMins + 30; 
-
-        return { ...p, time: timeStr, endTime: endTimeStr, durationMinutes: duration };
-      });
-
-      const newPoints = [...otherPoints, ...finalizedDayPoints].sort((a, b) => {
-        if (a.day !== b.day) return a.day - b.day;
-        return a.time.localeCompare(b.time);
-      });
-
-      setPoints(newPoints);
+      // Deterministic re-plan: nearest-first from the lodging, meals in meal windows,
+      // realistic travel between stops. Nothing is invented.
+      setPoints(optimizeDay(points, activeDay, lodging, activeDay === 1));
       setHasOptimized(true);
-      setIsDirty(true);
-
-      // Trigger Sync with Backend after optimization silently
-      await syncItineraryWithBackend(newPoints, false);
-
-      toast.success("Đã tối ưu và đồng bộ lộ trình thành công!", {
-        position: "top-right",
-        autoClose: 5000
-      });
-    } catch (e) {
-      console.error(e);
-      toast.error("Không thể tối ưu lộ trình.");
+      markDirty();
+      toast.success(`Đã sắp xếp lại Ngày ${activeDay} theo đường đi gần nhất. Nhấn LƯU để giữ thay đổi.`);
     } finally {
       setIsOptimizing(false);
     }
   };
 
-  const autoReschedulePoints = (pts: RoutePoint[]) => {
-    // 1. Group by day
-    const dayGroups: Record<number, RoutePoint[]> = {};
-    pts.forEach(p => {
-      if (!dayGroups[p.day]) dayGroups[p.day] = [];
-      dayGroups[p.day].push(p);
-    });
-
-    const processedPoints: RoutePoint[] = [];
-
-    // 2. Process each day
-    Object.keys(dayGroups).sort((a, b) => Number(a) - Number(b)).forEach(dayNumStr => {
-      const dayNum = Number(dayNumStr);
-      const dayPoints = dayGroups[dayNum].sort((a, b) => a.time.localeCompare(b.time));
-      
-      let lastEndMins = -1;
-
-      const updatedDayPoints = dayPoints.map((p, idx) => {
-        const [h, m] = p.time.split(':').map(Number);
-        let startMins = h * 60 + m;
-
-        // If this activity starts before the previous one ends, shift it
-        if (lastEndMins !== -1 && startMins < lastEndMins) {
-          startMins = lastEndMins + 15; // Add 15 min buffer
-        }
-
-        const newH = Math.floor(startMins / 60) % 24;
-        const newM = startMins % 60;
-        const newTime = `${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}`;
-
-        const duration = p.durationMinutes || (p.type === 'restaurant' ? 90 : 60);
-        const endMins = startMins + duration;
-        
-        const newEndH = Math.floor(endMins / 60) % 24;
-        const newEndM = endMins % 60;
-        const newEndTime = `${String(newEndH).padStart(2, '0')}:${String(newEndM).padStart(2, '0')}`;
-
-        lastEndMins = endMins;
-
-        return { ...p, time: newTime, endTime: newEndTime, durationMinutes: duration };
-      });
-
-      processedPoints.push(...updatedDayPoints);
-    });
-
-    return processedPoints;
-  };
-
   const handleAddSpot = (newPoint: Omit<RoutePoint, 'id'>) => {
+    // A hotel added by hand becomes THE lodging of the trip, never a daily row.
+    if (newPoint.type === 'hotel') {
+      const nights = lodging?.nights ?? Math.max(meta.dayCount - 1, 1);
+      const rooms = lodging?.rooms ?? Math.max(1, Math.ceil(meta.travelers / 2));
+      const perNight = Math.trunc(Number(newPoint.estimatedCost) || 0);
+      setLodging({
+        entityId: newPoint.entityId !== undefined ? String(newPoint.entityId) : undefined,
+        slug: newPoint.slug,
+        name: newPoint.name,
+        address: newPoint.address || '',
+        city: newPoint.city || meta.destination || undefined,
+        lat: hasRealCoords(newPoint) ? newPoint.lat : undefined,
+        lng: hasRealCoords(newPoint) ? newPoint.lng : undefined,
+        imageUrl: newPoint.imageUrl || undefined,
+        rating: newPoint.rating || undefined,
+        nights,
+        rooms,
+        checkInDate: lodging?.checkInDate ?? meta.startDate,
+        checkOutDate: lodging?.checkOutDate ?? dateOfDay(meta.startDate, nights + 1),
+        pricePerNight: perNight,
+        total: perNight * nights * rooms,
+        costSource: perNight > 0 ? 'MANUAL' : 'UNKNOWN',
+        costNote: perNight > 0 ? undefined : 'Chưa có giá',
+        isPartner: false,
+        canBook: false,
+      });
+      markDirty();
+      setIsModalOpen(false);
+      setPreviewPoint(null);
+      toast.success(`Đã đặt "${newPoint.name}" làm chỗ ở cho cả chuyến.`);
+      return;
+    }
+    const cost = Math.trunc(Number(newPoint.estimatedCost) || 0);
     const point: RoutePoint = {
       ...newPoint,
-      id: Math.random().toString(36).substr(2, 9)
+      id: `manual-${Math.random().toString(36).slice(2, 11)}`,
+      day: newPoint.day || activeDay,
+      estimatedCost: cost,
+      costSource: cost > 0 ? 'MANUAL' : 'UNKNOWN',
     };
-    const newPoints = autoReschedulePoints([...points, point]);
-    setPoints(newPoints);
-    setIsDirty(true);
+    setPoints(resolveOverlaps([...points, point]));
+    markDirty();
     setActivePointId(point.id);
     setDetailPointId(null);
     setPreviewPoint(null);
-    
-    // Clear discovery states after successful add but KEEP discovery mode active!
     setSelectedNearbyPlace(null);
     setContextualServices([]);
   };
 
   const handleDeleteSpot = (pointId: string) => {
-    const newPoints = autoReschedulePoints(points.filter(p => p.id !== pointId));
-    setPoints(newPoints);
-    setIsDirty(true);
+    setPoints(points.filter((p) => p.id !== pointId));
+    markDirty();
     if (activePointId === pointId) setActivePointId(null);
     if (detailPointId === pointId) setDetailPointId(null);
-    toast.info("Đã xóa địa điểm và cập nhật lại thời gian.");
+    toast.info('Đã xóa địa điểm khỏi lịch trình.');
   };
 
   const handleEditSpot = (point: RoutePoint) => {
@@ -1125,75 +402,249 @@ const ItineraryDetail: React.FC = () => {
     setIsEditModalOpen(true);
   };
 
-  const handleSaveEdit = (updatedPoint: RoutePoint) => {
-    const newPoints = autoReschedulePoints(points.map(p => p.id === updatedPoint.id ? updatedPoint : p));
-    setPoints(newPoints);
-    setIsDirty(true);
-    toast.success("Đã cập nhật địa điểm và sắp xếp lại thời gian!");
+  const handleSaveEdit = (updated: RoutePoint) => {
+    const cost = Math.trunc(Number(updated.estimatedCost) || 0);
+    const previous = points.find((p) => p.id === updated.id);
+    const priceTouched = !previous || Math.trunc(Number(previous.estimatedCost) || 0) !== cost;
+    const next: RoutePoint = priceTouched
+      ? { ...updated, estimatedCost: cost, costSource: cost > 0 ? 'MANUAL' : 'UNKNOWN', costNote: cost > 0 ? undefined : 'Chưa có giá' }
+      : updated;
+    setPoints(resolveOverlaps(points.map((p) => (p.id === next.id ? next : p))));
+    markDirty();
+    toast.success('Đã cập nhật địa điểm.');
   };
 
-  const handleReorder = (newPoints: RoutePoint[]) => {
-    setPoints(newPoints);
-    setIsDirty(true);
+  const handleReplaceSpot = (current: RoutePoint, next: ReplacementCandidate) => {
+    const known = next.costSource === 'VND_CATALOG';
+    const unit = Math.trunc(Number(next.estimatedCostMinor) || 0);
+    const updated: RoutePoint = {
+      ...current,
+      entityId: next.entityId,
+      name: next.title,
+      type: toRouteType(next.type),
+      address: next.address || current.address,
+      city: next.city || current.city,
+      lat: typeof next.lat === 'number' ? next.lat : 0,
+      lng: typeof next.lng === 'number' ? next.lng : 0,
+      imageUrl: next.imageUrl || '',
+      rating: next.rating ?? undefined,
+      slug: next.slug,
+      unitCost: known ? unit : undefined,
+      quantity: known ? meta.travelers : undefined,
+      estimatedCost: known ? unit * meta.travelers : 0,
+      costSource: known ? 'VND_CATALOG' : 'UNKNOWN',
+      costNote: known ? undefined : next.costNote || 'Chưa có giá',
+      travelMinutes: undefined,
+      travelMeters: undefined,
+    };
+    setPoints(resolveOverlaps(points.map((p) => (p.id === current.id ? updated : p))));
+    markDirty();
+    toast.success(`Đã đổi sang "${next.title}", giữ nguyên khung giờ.`);
+  };
+
+  const handlePriceChange = (updated: RoutePoint) => {
+    setPoints(points.map((p) => (p.id === updated.id ? updated : p)));
+    markDirty();
+  };
+
+  const handleReorder = (reordered: RoutePoint[]) => {
+    // Keep each day's time slots in order: the new sequence takes the old slots.
+    const days = [...new Set(reordered.map((p) => p.day || 1))];
+    let next = reordered;
+    for (const day of days) {
+      const before = points.filter((p) => (p.day || 1) === day);
+      const after = reordered.filter((p) => (p.day || 1) === day);
+      if (before.length !== after.length || before.every((p, i) => p.id === after[i].id)) continue;
+      const slots = before.map((p) => p.time).sort();
+      const retimed = new Map(
+        after.map((p, i) => {
+          const start = toMinutes(slots[i]);
+          const duration = p.durationMinutes || (p.endTime ? Math.max(toMinutes(p.endTime) - toMinutes(p.time), 15) : 90);
+          return [p.id, { ...p, time: toClock(start), endTime: toClock(start + duration), durationMinutes: duration }] as const;
+        }),
+      );
+      next = next.map((p) => retimed.get(p.id) ?? p);
+    }
+    setPoints(resolveOverlaps(next));
+    markDirty();
   };
 
   const handleMapClick = async (lat: number, lng: number) => {
-    toast.info("Đang lấy thông tin địa điểm...", { autoClose: 1000 });
+    toast.info('Đang lấy thông tin địa điểm...', { autoClose: 1000 });
     const placeData = await reverseGeocode(lat, lng);
-    if (placeData) {
-      setPreviewPoint({
-        name: placeData.name,
-        address: placeData.address,
-        lat: lat,
-        lng: lng,
-        type: 'other'
-      });
-      setIsModalOpen(true);
-    } else {
-      setPreviewPoint({ lat, lng, name: "Địa điểm mới", type: 'other' });
-      setIsModalOpen(true);
-    }
+    setPreviewPoint(
+      placeData
+        ? { name: placeData.name, address: placeData.address, lat, lng, type: 'other' }
+        : { lat, lng, name: 'Địa điểm mới', type: 'other' },
+    );
+    setIsModalOpen(true);
+  };
+  void handleMapClick;
+
+  // ─── Lodging ───
+  const handleSwapLodging = (c: ReplacementCandidate) => {
+    if (!lodging) return;
+    const perNight = Math.trunc(Number(c.estimatedCostMinor) || 0);
+    setLodging({
+      ...lodging,
+      entityId: c.entityId,
+      slug: c.slug,
+      name: c.title,
+      address: c.address,
+      city: c.city || lodging.city,
+      lat: typeof c.lat === 'number' ? c.lat : undefined,
+      lng: typeof c.lng === 'number' ? c.lng : undefined,
+      imageUrl: c.imageUrl || undefined,
+      rating: c.rating ?? undefined,
+      pricePerNight: perNight,
+      total: perNight * lodging.nights * lodging.rooms,
+      costSource: c.costSource === 'VND_CATALOG' ? 'VND_CATALOG' : 'UNKNOWN',
+      costNote: c.costSource === 'VND_CATALOG' ? undefined : c.costNote || 'Chưa có giá',
+      isPartner: c.isPartner === true,
+      canBook: c.canBook === true,
+    });
+    // Every leg from/to the lodging changed.
+    setMetrics({});
+    markDirty();
+    setIsLodgingModalOpen(false);
+    toast.success(`Đã đổi chỗ ở sang "${c.title}" cho cả chuyến.`);
   };
 
-  const handlePublish = async () => {
-    const publishId = fullItinerary?.id || fullItinerary?.itineraryId || id;
-    if (!publishId) return;
+  const handleLodgingPrice = (pricePerNight: number) => {
+    if (!lodging) return;
+    setLodging({
+      ...lodging,
+      pricePerNight,
+      total: pricePerNight * lodging.nights * lodging.rooms,
+      costSource: 'MANUAL',
+      costNote: undefined,
+    });
+    markDirty();
+  };
+
+  const handleBookLodging = () => {
+    if (!lodging?.slug) {
+      toast.info('Chỗ ở này chưa có trang chi tiết để đặt phòng.');
+      return;
+    }
+    const q = new URLSearchParams({
+      checkIn: lodging.checkInDate,
+      checkOut: lodging.checkOutDate,
+      guests: String(meta.travelers),
+      rooms: String(lodging.rooms),
+    });
+    navigate(`/catalog/${lodging.slug}?${q.toString()}`);
+  };
+
+  // ─── Save / share ───
+  const handleSave = async () => {
+    if (points.length === 0 && !lodging) {
+      toast.warning('Chưa có gì để lưu.');
+      return;
+    }
+    setIsSaving(true);
     try {
-      setIsPublishing(true);
-      
-      // Sync current points before publishing silently to ensure all edits/deletes are saved
-      await syncItineraryWithBackend(points, false);
-      
-      const res = await publishItinerary(publishId);
-      if (res.data.status === 200) {
-        toast.success("Lộ trình đã được lưu và xuất bản thành công!");
-        setFullItinerary((p) => p ? ({ ...p, status: 'PUBLISHED' }) : null);
-        setIsDirty(false);
+      const payload = buildTripPayload({ points, lodging, meta });
+      let trip;
+      if (tripId) {
+        trip = (await customizeTrip(tripId, payload)).data?.data;
+      } else {
+        trip = (await createTrip(payload)).data?.data;
+        if (trip?.id) await markTripPlanned(trip.id);
       }
-    } catch (e) { console.error(e); toast.error("Lỗi khi lưu và xuất bản."); }
-    finally { setIsPublishing(false); }
-  };
-
-
-  const handleOpenNavigation = async (lat: number, lng: number, name: string) => {
-    setNavDestination({ lat, lng, name });
-    if (userLocation) {
-      setIsNavigating(true);
-      const route = await getRoutePolyline(userLocation, { lat, lng });
-      if (route) setNavRoute(route);
-    } else {
-      setIsNavOpen(true);
+      if (!trip?.id) throw new Error('Máy chủ không trả về lịch trình đã lưu.');
+      // Re-render from what the server really stored (ids, images, prices round-trip).
+      loadedIdRef.current = trip.id;
+      apply(tripToState(trip));
+      setTripId(trip.id);
+      setIsDirty(false);
+      setHasOptimized(false);
+      const total = totalTripCost(tripToState(trip));
+      toast.success('Đã lưu lịch trình vào tài khoản của bạn!');
+      if (meta.budget > 0 && total > meta.budget) {
+        toast.warning(`Tổng chi phí ước tính vượt ngân sách ${(total - meta.budget).toLocaleString('vi-VN')}đ — bạn có thể đổi chỗ ở hoặc bỏ bớt mục đắt.`);
+      }
+      if (!tripId) navigate(`/itinerary-detail/${trip.id}`, { replace: true });
+    } catch (e) {
+      console.error('Lỗi khi lưu lịch trình:', e);
+      toast.error(apiErrorMessage(e, 'Không lưu được lịch trình.'));
+    } finally {
+      setIsSaving(false);
     }
   };
+
+  const handleShare = async () => {
+    if (!tripId) {
+      toast.info('Hãy lưu lịch trình trước khi chia sẻ.');
+      return;
+    }
+    if (isDirty) {
+      toast.info('Hãy lưu các thay đổi trước khi chia sẻ.');
+      return;
+    }
+    try {
+      await publishItinerary(tripId, 'PUBLIC');
+      setMeta((m) => ({ ...m, status: 'PUBLISHED' }));
+      toast.success('Đã gửi lịch trình lên cộng đồng, đang chờ kiểm duyệt.');
+    } catch (e) {
+      toast.error(apiErrorMessage(e, 'Không chia sẻ được lịch trình.'));
+    }
+  };
+
+  // ─── Navigation ───
+  const handleOpenNavigation = async (lat: number, lng: number, name: string) => {
+    if (!hasRealCoords({ lat, lng })) {
+      toast.info('Địa điểm này chưa có tọa độ nên chưa chỉ đường được.');
+      return;
+    }
+    setNavDestination({ lat, lng, name });
+    if (preciseUser) {
+      setIsNavigating(true);
+      const route = await getRoutePolyline(preciseUser, { lat, lng });
+      if (route) setNavRoute(route);
+      else {
+        setIsNavigating(false);
+        setIsNavOpen(true);
+      }
+      return;
+    }
+    if (userLocation) {
+      toast.info(
+        `Định vị của trình duyệt chỉ gần đúng (±${Math.round(userLocation.accuracy / 100) / 10} km) nên không dùng để dẫn đường — đã mở Google Maps.`,
+        { autoClose: 6000 },
+      );
+    }
+    setIsNavOpen(true);
+  };
+
+  const addNearbyAsPreview = (place: any) => {
+    setPreviewPoint({
+      name: place.name || place.serviceName,
+      lat: Number(place.latitude) || (place.location && parseFloat(place.location.split(',')[0])) || 0,
+      lng: Number(place.longitude) || (place.location && parseFloat(place.location.split(',')[1])) || 0,
+      address: place.addressDetailed || place.location || place.address,
+      imageUrl: place.imageUrl,
+      estimatedCost: place.averagePrice || 0,
+      type: (place.serviceType || 'attraction').toLowerCase() as RoutePoint['type'],
+      entityId: place.id || place.attractionId || place.hotelId || place.restaurantId,
+      description: place.description || '',
+      rating: place.rating || 0,
+    });
+    setIsModalOpen(true);
+  };
+
+  const mapLodging = hasRealCoords(lodging) ? lodging : null;
 
   return (
     <div className={styles.detailPageContainer}>
       <Navbar />
-      {isOptimizing && (
+      {(isOptimizing || isLoading) && (
         <div className={styles.optimizingOverlay}>
           <div className={styles.loaderContent}>
-            <h2>AI đang sắp xếp & tối ưu lại lộ trình...</h2>
-            <div className={styles.progressBar}><div className={styles.progressInner}></div></div>
+            <h2>{isLoading ? 'Đang tải lịch trình...' : 'AI đang sắp xếp & tối ưu lại lộ trình...'}</h2>
+            <div className={styles.progressBar}>
+              <div className={styles.progressInner}></div>
+            </div>
           </div>
         </div>
       )}
@@ -1202,9 +653,17 @@ const ItineraryDetail: React.FC = () => {
         <div className={styles.navStatusFloating}>
           <div className={styles.navInfo}>
             <Compass size={22} weight="fill" />
-            <span>Đang dẫn đường đến <b>{navDestination?.name}</b></span>
+            <span>
+              Đang dẫn đường đến <b>{navDestination?.name}</b>
+            </span>
           </div>
-          <button className={styles.stopNavBtn} onClick={() => { setIsNavigating(false); setNavRoute(null); }}>
+          <button
+            className={styles.stopNavBtn}
+            onClick={() => {
+              setIsNavigating(false);
+              setNavRoute(null);
+            }}
+          >
             <X size={16} weight="bold" />
             <span>Dừng</span>
           </button>
@@ -1213,71 +672,102 @@ const ItineraryDetail: React.FC = () => {
 
       <div className={styles.splitViewContainer}>
         {!isMapExpanded && (
-          <ItinerarySidebar 
-            points={points} 
+          <ItinerarySidebar
+            points={points}
+            lodging={lodging}
+            lodgingBooking={bookingForLodging(bookings, lodging)}
+            meta={meta}
+            isSaved={!!tripId}
+            isDirty={isDirty}
             activePointId={activePointId}
-            onPointClick={(id) => {
-              if (activePointId === id) {
+            lodgingActive={lodgingActive}
+            onPointClick={(pid) => {
+              setLodgingActive(false);
+              if (activePointId === pid) {
                 setActivePointId(null);
                 setDetailPointId(null);
               } else {
-                setActivePointId(id);
+                setActivePointId(pid);
                 setDetailPointId(null);
-                setShowNearby(true); // Auto-enable nearby scanning on click!
               }
+            }}
+            onFocusLodging={() => {
+              setActivePointId(null);
+              setDetailPointId(null);
+              setLodgingActive((v) => !v);
             }}
             isPreviewing={isPreviewing}
             onTogglePreview={() => setIsPreviewing(!isPreviewing)}
             onOpenAddModal={() => {
-              const newState = !showNearby;
-              setShowNearby(newState);
-              if (newState) {
-                setActivePointId(null); // Clear active point to show ALL dining places and services when adding new!
-                setDetailPointId(null);
-                toast.info("Chế độ khám phá đã bật! Hãy chọn địa điểm trên bản đồ hoặc nhấn nút Tìm kiếm.");
-              } else {
-                setSelectedNearbyPlace(null);
-                setContextualServices([]);
-              }
+              setActivePointId(null);
+              setDetailPointId(null);
+              setIsModalOpen(true);
             }}
-            onFetchSample={handleOptimize}
-            planData={planData}
+            onOptimize={handleOptimize}
             metrics={metrics}
             activeDay={activeDay}
             setActiveDay={setActiveDay}
             onOpenNavigation={handleOpenNavigation}
-            fullItinerary={fullItinerary}
             isMapExpanded={isMapExpanded}
             onToggleMap={() => setIsMapExpanded(!isMapExpanded)}
-            status={fullItinerary?.status || 'DRAFT'}
-            onPublish={handlePublish}
-            isPublishing={isPublishing}
-            isLoading={isOptimizing}
+            onSave={handleSave}
+            onShare={handleShare}
+            isSaving={isSaving}
+            isLoading={isLoading}
             onDeleteSpot={handleDeleteSpot}
             onEditSpot={handleEditSpot}
+            onReplaceSpot={handleReplaceSpot}
+            onPriceChange={handlePriceChange}
             onReorder={handleReorder}
+            onSwapLodging={() => setIsLodgingModalOpen(true)}
+            onBookLodging={handleBookLodging}
+            onLodgingPriceChange={handleLodgingPrice}
             hasOptimized={hasOptimized}
             showNearby={showNearby}
           />
         )}
-        
+
         <div className={`${styles.mapWrapper} ${isMapExpanded ? styles.mapExpanded : ''}`}>
           {isMapExpanded && (
-             <button className={styles.showSidebarBtn} onClick={() => setIsMapExpanded(false)} title="Hiện Sidebar">
-                <CaretRight size={20} weight="bold" />
-             </button>
+            <button className={styles.showSidebarBtn} onClick={() => setIsMapExpanded(false)} title="Hiện Sidebar">
+              <CaretRight size={20} weight="bold" />
+            </button>
           )}
-          <ItineraryMap 
-            points={points} 
-            activePointId={activePointId} 
-            onPointClick={(id) => {
-              if (activePointId === id) {
+          {dayBanner && (
+            <div
+              key={dayBanner}
+              style={{
+                position: 'absolute',
+                top: 18,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 1200,
+                padding: '10px 22px',
+                borderRadius: 999,
+                background: 'linear-gradient(135deg,#0ea5e9,#8b5cf6)',
+                color: '#fff',
+                fontWeight: 900,
+                fontSize: 16,
+                boxShadow: '0 10px 30px rgba(14,165,233,.4)',
+                pointerEvents: 'none',
+              }}
+            >
+              {dayBanner}
+            </div>
+          )}
+          <ItineraryMap
+            points={points}
+            lodging={mapLodging}
+            lodgingActive={lodgingActive}
+            activePointId={activePointId}
+            onPointClick={(pid) => {
+              setLodgingActive(false);
+              if (activePointId === pid) {
                 setActivePointId(null);
                 setDetailPointId(null);
               } else {
-                setActivePointId(id);
-                setDetailPointId(id);
-                setShowNearby(true); // Auto-enable nearby scanning on click!
+                setActivePointId(pid);
+                setDetailPointId(pid);
               }
             }}
             isPreviewing={isPreviewing}
@@ -1301,89 +791,56 @@ const ItineraryDetail: React.FC = () => {
             onOpenSearch={() => setIsModalOpen(true)}
             selectedNearby={selectedNearbyPlace}
             contextualServices={contextualServices}
-            onSelectNearby={async (place) => {
-              setSelectedNearbyPlace(place);
-              try {
-                const targetType = place.serviceType === 'hotel' ? 'hotel' : 
-                                  place.serviceType === 'restaurant' ? 'restaurant' : 'attraction';
-                const res = await fetchNearbyServicesByTarget(targetType, place.id);
-                setContextualServices(res.data.data || []);
-              } catch (err) {
-                console.error("Error fetching contextual services:", err);
-                setContextualServices([]);
-              }
-            }}
-            onAddNearby={(place) => {
-              setPreviewPoint({
-                name: place.name || place.serviceName,
-                lat: place.latitude || (place.location && parseFloat(place.location.split(',')[0])) || 0,
-                lng: place.longitude || (place.location && parseFloat(place.location.split(',')[1])) || 0,
-                address: place.addressDetailed || place.location || place.address,
-                imageUrl: place.imageUrl,
-                estimatedCost: place.averagePrice || 0,
-                type: (place.serviceType || 'attraction').toLowerCase() as any,
-                entityId: place.id || (place as any).attractionId || (place as any).hotelId || (place as any).restaurantId,
-                description: place.description || "",
-                rating: place.rating || 0
-              });
-              setIsModalOpen(true);
-            }}
+            onSelectNearby={(place) => setSelectedNearbyPlace(place)}
+            onAddNearby={addNearbyAsPreview}
           />
         </div>
 
         {isModalOpen && (
-          <AddSpotModal 
+          <AddSpotModal
             onClose={() => setIsModalOpen(false)}
             onAdd={handleAddSpot}
             onPreviewSpot={setPreviewPoint}
+            maxDays={meta.dayCount}
+            currentDay={activeDay}
             initialData={previewPoint}
-            parentPoint={points.find(p => p.id === activePointId) || null}
+            parentPoint={points.find((p) => p.id === activePointId) || null}
           />
         )}
 
         {isEditModalOpen && editingPoint && (
-          <EditSpotModal 
+          <EditSpotModal
             point={editingPoint}
             onClose={() => setIsEditModalOpen(false)}
             onSave={handleSaveEdit}
-            maxDays={
-              (fullItinerary as any)?.days || 
-              (fullItinerary as any)?.itinerary?.length || 
-              (fullItinerary as any)?.itineraryDays?.length || 
-              3
-            }
+            maxDays={meta.dayCount}
           />
         )}
 
-        <PlaceDetailPanel 
-          pointId={detailPointId} 
-          points={points} 
-          onClose={() => setDetailPointId(null)} 
+        {isLodgingModalOpen && lodging && (
+          <LodgingSwapModal
+            current={lodging}
+            budget={meta.budget}
+            onClose={() => setIsLodgingModalOpen(false)}
+            onPick={handleSwapLodging}
+          />
+        )}
+
+        <PlaceDetailPanel
+          pointId={detailPointId}
+          points={points}
+          onClose={() => setDetailPointId(null)}
           onOpenNavigation={handleOpenNavigation}
-          userLocation={userLocation}
+          userLocation={preciseUser}
           isSidebarCollapsed={isMapExpanded}
-          onAddNearby={(place) => {
-            setPreviewPoint({
-              name: place.name || place.serviceName,
-              lat: place.latitude || (place.location && parseFloat(place.location.split(',')[0])) || 0,
-              lng: place.longitude || (place.location && parseFloat(place.location.split(',')[1])) || 0,
-              address: place.addressDetailed || place.location || place.address,
-              imageUrl: place.imageUrl,
-              estimatedCost: place.averagePrice || 0,
-              type: (place.serviceType || 'attraction').toLowerCase() as any,
-              entityId: place.id || (place as any).attractionId || (place as any).hotelId || (place as any).restaurantId,
-              description: place.description || "",
-              rating: place.rating || 0
-            });
-            setIsModalOpen(true);
-          }}
+          onAddNearby={addNearbyAsPreview}
         />
 
         {isNavOpen && navDestination && (
-          <NavigationModal 
+          <NavigationModal
             onClose={() => setIsNavOpen(false)}
             destination={navDestination}
-            userLocation={userLocation ? `${userLocation.lat},${userLocation.lng}` : null}
+            userLocation={preciseUser ? `${preciseUser.lat},${preciseUser.lng}` : null}
           />
         )}
       </div>

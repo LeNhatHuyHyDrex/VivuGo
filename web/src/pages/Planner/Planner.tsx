@@ -21,6 +21,7 @@ import {
   CastleTurret, CookingPot, MaskHappy, Tree, ShoppingBag, Compass
 } from "@phosphor-icons/react";
 import { generateItinerary } from "../../services/itineraryService";
+import { useSession } from "../../context/SessionContext";
 
 const INTEREST_OPTIONS: InterestOption[] = [
   { id: "history", label: "Lịch sử", icon: <CastleTurret size={32} weight="duotone" />, color: "#6366f1" },
@@ -122,14 +123,16 @@ const Planner: React.FC = () => {
   }, [heroData]);
 
   const navigate = useNavigate();
+  const { status: sessionStatus } = useSession();
 
   useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
+    // PrivateRoute đã chặn khách, đây chỉ là lưới an toàn thứ hai dùng
+    // phiên Firebase thật (localStorage không còn giữ token).
+    if (sessionStatus === "unauthenticated") {
       toast.error("Vui lòng đăng nhập để truy cập trang lập kế hoạch!");
       navigate("/auth");
     }
-  }, [navigate]);
+  }, [navigate, sessionStatus]);
 
   useEffect(() => {
     AOS.init({ duration: 800, once: true });
@@ -228,22 +231,23 @@ const Planner: React.FC = () => {
       // 3. Gọi API tạo lộ trình
       try {
         const res = await generateItinerary(payload);
-        
-        if (res.data.status === 201 || res.data.status === 200) {
+
+        // Backend trả { data: plan } không kèm status trong body — dùng HTTP
+        // status như createSessionForFirebaseUser (userService).
+        const httpOk = res.status === 200 || res.status === 201;
+        if (res.data?.data && httpOk) {
           const data = res.data.data;
-          if (data) {
-            const finalId = data.id || data.itineraryId;
-            if (!finalId) throw new Error("Planner returned no itinerary id");
-            toast.success(res.data.message || "AI đã hoàn thành lộ trình cho bạn!");
-            navigate(`/itinerary-detail/${finalId}`, { 
-              state: { 
-                planData: formData,
-                itineraryData: data
-              } 
-            });
-            return;
-          }
+          toast.success(res.data.message || "AI đã hoàn thành lộ trình cho bạn!");
+          // Plan chưa persist nên dùng id 'ai-generated' (ItineraryDetail bỏ qua sync cho id này).
+          navigate(`/itinerary-detail/ai-generated`, {
+            state: {
+              planData: formData,
+              itineraryData: data
+            }
+          });
+          return;
         }
+        throw new Error("Planner returned no itinerary data");
       } catch (error) {
         console.error("Planner request failed:", error);
         toast.error("Không thể tạo lịch trình lúc này. Vui lòng kiểm tra điểm đến và thử lại.");

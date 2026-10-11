@@ -1,5 +1,6 @@
 #root {
-  width: 100vw;
+  /* 100vw includes the vertical scrollbar and caused a site-wide horizontal scroll. */
+  width: 100%;
   margin: 0 auto;
   text-align: center;
 }

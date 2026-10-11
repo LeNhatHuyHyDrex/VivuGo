@@ -6,6 +6,8 @@ import React, {
   useCallback,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import type { RootState } from "../../../../redux/store";
 import styles from "./Hero.module.scss";
 import {
   MapPin,
@@ -21,6 +23,16 @@ import { toast } from "react-toastify";
 import SearchField from "./SearchField";
 import DropdownContent from "./DropdownContent";
 import { VIETNAM_PROVINCES, BUDGET_OPTIONS } from "./Hero.constants";
+import { useSiteSettings } from "../../../../context/SiteSettingsContext";
+
+/** Admin-managed copy keeps its line breaks. */
+const withBreaks = (text: string) =>
+  text.split(/\r?\n/).map((line, i, all) => (
+    <React.Fragment key={i}>
+      {line}
+      {i < all.length - 1 && <br />}
+    </React.Fragment>
+  ));
 
 interface HeroProps {
   userName?: string | null;
@@ -57,8 +69,65 @@ const CountUp: React.FC<CountUpProps> = ({ to, duration = 4, suffix = "", decima
   return <motion.span ref={ref}>{rounded}</motion.span>;
 };
 
+/**
+ * Số liệu thật từ catalog (địa điểm / tỉnh thành / ảnh) thay cho các con số
+ * marketing bịa sẵn. Ẩn hẳn khi API lỗi thay vì hiện số giả.
+ */
+const HeroStats: React.FC<{ activeDropdown: "dest" | "budget" | "guests" | null }> = ({ activeDropdown }) => {
+  const [stats, setStats] = useState<{ places: number; cities: number; photos: number } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch("/v1/catalog/items?limit=100");
+        if (!response.ok) return;
+        const body = await response.json();
+        const items = Array.isArray(body?.data) ? body.data : [];
+        if (cancelled || items.length === 0) return;
+        const cities = new Set(items.map((item: any) => item?.location?.city).filter(Boolean));
+        const photos = items.reduce(
+          (sum: number, item: any) => sum + (Array.isArray(item?.media) ? item.media.length : 0),
+          0,
+        );
+        setStats({ places: items.length, cities: cities.size, photos });
+      } catch {
+        // Giữ ẩn khi không tải được — không bao giờ hiện số giả.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!stats) return null;
+
+  return (
+    <div
+      className={`${styles.heroStats} ${activeDropdown ? styles.statsPushed : ""}`}
+      data-aos="fade-up"
+      data-aos-delay="1200"
+    >
+      <div className={styles.statBox}>
+        <span><CountUp to={stats.places} /></span>
+        <p>Địa điểm thật</p>
+      </div>
+      <div className={styles.statBox}>
+        <span><CountUp to={stats.cities} /></span>
+        <p>Tỉnh thành</p>
+      </div>
+      <div className={styles.statBox}>
+        <span><CountUp to={stats.photos} /></span>
+        <p>Ảnh thật</p>
+      </div>
+    </div>
+  );
+};
+
 const Hero: React.FC<HeroProps> = () => {
   const navigate = useNavigate();
+  const site = useSiteSettings();
+  const { userInfo } = useSelector((state: RootState) => state.user);
   const [dest, setDest] = useState("");
   const [destId, setDestId] = useState("");
   const [budget, setBudget] = useState("");
@@ -135,8 +204,8 @@ const Hero: React.FC<HeroProps> = () => {
 
 
   const performSearch = useCallback(() => {
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
+    // Firebase là nguồn sự thật cho phiên đăng nhập (không còn token localStorage).
+    if (!userInfo) {
       toast.warn("Vui lòng đăng nhập để bắt đầu hành trình của bạn! 👋");
       return navigate("/auth");
     }
@@ -153,7 +222,7 @@ const Hero: React.FC<HeroProps> = () => {
         searchAt: new Date().toISOString(),
       },
     });
-  }, [navigate, dest, destId, budget, guests]);
+  }, [navigate, dest, destId, budget, guests, userInfo]);
 
   return (
     <section className={styles.hero}>
@@ -172,15 +241,13 @@ const Hero: React.FC<HeroProps> = () => {
         <h1
           className={styles.heroTitle}
         >
-          Khám phá điểm đến <br /> Tuyệt vời & Tận hưởng
+          {withBreaks(site.heroTitle)}
         </h1>
 
         <p
           className={styles.heroDescription}
         >
-          Lên kế hoạch cho chuyến đi mơ ước của bạn tại Đà Nẵng, Huế, Quảng Nam{" "}
-          <br />
-          với sự trợ giúp hoàn hảo từ trí tuệ nhân tạo.
+          {withBreaks(site.heroSubtitle)}
         </p>
 
         <div
@@ -360,24 +427,7 @@ const Hero: React.FC<HeroProps> = () => {
           </form>
         </div>
 
-        <div
-          className={`${styles.heroStats} ${activeDropdown ? styles.statsPushed : ""}`}
-          data-aos="fade-up"
-          data-aos-delay="1200"
-        >
-          <div className={styles.statBox}>
-            <span><CountUp to={150} suffix="K+" /></span>
-            <p>Chuyến đi</p>
-          </div>
-          <div className={styles.statBox}>
-            <span><CountUp to={100} suffix="K+" /></span>
-            <p>Khách hàng</p>
-          </div>
-          <div className={styles.statBox}>
-            <span><CountUp to={4.9} decimals={1} /></span>
-            <p>Đánh giá</p>
-          </div>
-        </div>
+        <HeroStats activeDropdown={activeDropdown} />
       </div>
     </section>
   );

@@ -4,141 +4,95 @@ import { logo } from "../../../assets/images/img";
 import {
   FacebookLogo,
   InstagramLogo,
-  TwitterLogo,
   YoutubeLogo,
+  TiktokLogo,
+  ChatCircleText,
   MapPin,
   PhoneCall,
   EnvelopeSimple,
-  PaperPlaneRight,
-} from "phosphor-react";
+  Clock,
+} from "@phosphor-icons/react";
 import styles from "./Footer.module.scss";
+import { useSiteSettings } from "../../../context/SiteSettingsContext";
 
+/** Footer content (description, contacts, socials, copyright) comes from Admin → Thương hiệu & nội dung. */
 const Footer: React.FC = () => {
+  const site = useSiteSettings();
+  const socials = [
+    { key: "facebook", url: site.socialLinks.facebook, icon: <FacebookLogo weight="fill" />, label: "Facebook" },
+    { key: "instagram", url: site.socialLinks.instagram, icon: <InstagramLogo weight="fill" />, label: "Instagram" },
+    { key: "youtube", url: site.socialLinks.youtube, icon: <YoutubeLogo weight="fill" />, label: "YouTube" },
+    { key: "tiktok", url: site.socialLinks.tiktok, icon: <TiktokLogo weight="fill" />, label: "TikTok" },
+    { key: "zalo", url: site.socialLinks.zalo, icon: <ChatCircleText weight="fill" />, label: "Zalo" },
+  ].filter((s) => s.url);
+  const contacts = [
+    { icon: <MapPin weight="fill" />, text: site.address },
+    { icon: <PhoneCall weight="fill" />, text: site.contactPhone, href: site.contactPhone ? `tel:${site.contactPhone.replace(/\s/g, "")}` : undefined },
+    { icon: <EnvelopeSimple weight="fill" />, text: site.contactEmail, href: site.contactEmail ? `mailto:${site.contactEmail}` : undefined },
+    { icon: <Clock weight="fill" />, text: site.workingHours },
+  ].filter((c) => c.text);
+
   return (
     <footer className={styles.footer}>
       <div className={styles.footerContainer}>
         <div className={styles.footerGrid}>
-          {/* Column 1: Brand */}
-          <div
-            className={styles.footerCol}
-            data-aos="fade-up"
-            data-aos-delay="100"
-          >
-            <Link to="/" className={styles.logo} title="Trang chủ TravelAI" aria-label="Quay về trang chủ TravelAI">
+          <div className={styles.footerCol} data-aos="fade-up" data-aos-delay="100">
+            <Link to="/" className={styles.logo} title={`Trang chủ ${site.siteName}`} aria-label={`Quay về trang chủ ${site.siteName}`}>
               <div className={styles.logoIcon}>
-                <img
-                  src={logo}
-                  alt="AI Travel Planner Logo"
-                  className={styles.logoImg}
-                />
+                <img src={site.logoUrl || logo} alt={`${site.siteName} logo`} className={styles.logoImg} />
               </div>
             </Link>
-            <p className={styles.footerDesc}>
-              Nền tảng du lịch thông minh, giúp bạn tạo lịch trình cá nhân hóa
-              nhanh chóng và dễ dàng bằng sức mạnh của AI.
-            </p>
-            <div className={styles.footerSocials}>
-              <a href="" className={styles.socialIcon} title="Facebook" aria-label="Theo dõi chúng tôi trên Facebook">
-                <FacebookLogo weight="fill" />
-              </a>
-              <a href="#" className={styles.socialIcon} title="Instagram" aria-label="Theo dõi chúng tôi trên Instagram">
-                <InstagramLogo weight="fill" />
-              </a>
-              <a href="#" className={styles.socialIcon} title="Twitter" aria-label="Theo dõi chúng tôi trên Twitter">
-                <TwitterLogo weight="fill" />
-              </a>
-              <a href="#" className={styles.socialIcon} title="Youtube" aria-label="Theo dõi chúng tôi trên Youtube">
-                <YoutubeLogo weight="fill" />
-              </a>
-            </div>
+            <p className={styles.footerDesc}>{site.footerDescription}</p>
+            {socials.length > 0 && (
+              <div className={styles.footerSocials}>
+                {socials.map((s) => (
+                  <a key={s.key} href={s.url} target="_blank" rel="noreferrer" className={styles.socialIcon} title={s.label} aria-label={`${site.siteName} trên ${s.label}`}>
+                    {s.icon}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Column 2: Links */}
-          <div
-            className={styles.footerCol}
-            data-aos="fade-up"
-            data-aos-delay="200"
-          >
+          <div className={styles.footerCol} data-aos="fade-up" data-aos-delay="200">
             <h4 className={styles.footerHeading}>Khám phá</h4>
             <ul className={styles.footerLinksList}>
-              <li>
-                <Link to="/itinerary">Lộ trình</Link>
-              </li>
-              <li>
-                <a href="#">Địa điểm nổi bật</a>
-              </li>
-              <li>
-                <a href="#">Lịch trình mẫu</a>
-              </li>
-              <li>
-                <a href="#">Cộng đồng chia sẻ</a>
-              </li>
-              <li>
-                <a href="#">Cẩm nang du lịch</a>
-              </li>
+              <li><Link to="/planner">Lên lịch trình AI</Link></li>
+              <li><Link to="/explore">Địa điểm nổi bật</Link></li>
+              <li><Link to="/stays">Lưu trú</Link></li>
+              <li><Link to="/sample">Lịch trình mẫu</Link></li>
+              <li><Link to="/review">Cộng đồng chia sẻ</Link></li>
+              <li><Link to="/news">Cẩm nang du lịch</Link></li>
             </ul>
           </div>
 
-          {/* Column 3: Contact */}
-          <div
-            className={styles.footerCol}
-            data-aos="fade-up"
-            data-aos-delay="300"
-          >
+          <div className={styles.footerCol} data-aos="fade-up" data-aos-delay="300">
             <h4 className={styles.footerHeading}>Liên hệ</h4>
             <ul className={styles.footerContactList}>
-              <li>
-                <div className={styles.contactIcon}>
-                  <MapPin weight="fill" />
-                </div>
-                <span>123 Đường Du Lịch, Quận Trung Tâm, TP. HCM</span>
-              </li>
-              <li>
-                <div className={styles.contactIcon}>
-                  <PhoneCall weight="fill" />
-                </div>
-                <span>1900 1234</span>
-              </li>
-              <li>
-                <div className={styles.contactIcon}>
-                  <EnvelopeSimple weight="fill" />
-                </div>
-                <span>hello@aitravel.com</span>
-              </li>
+              {contacts.length === 0 && <li><span>Thông tin liên hệ đang được cập nhật.</span></li>}
+              {contacts.map((c, i) => (
+                <li key={i}>
+                  <div className={styles.contactIcon}>{c.icon}</div>
+                  {c.href ? <a href={c.href}>{c.text}</a> : <span>{c.text}</span>}
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Column 4: Newsletter */}
-          <div
-            className={styles.footerCol}
-            data-aos="fade-up"
-            data-aos-delay="400"
-          >
-            <h4 className={styles.footerHeading}>Bản tin</h4>
+          <div className={styles.footerCol} data-aos="fade-up" data-aos-delay="400">
+            <h4 className={styles.footerHeading}>Dành cho đối tác</h4>
             <p className={styles.footerDesc}>
-              Đăng ký để nhận những thông tin du lịch và ưu đãi mới nhất.
+              Bạn có khách sạn, homestay hay villa? Đăng ký làm đối tác để nhận đặt phòng trực tiếp từ du khách {site.siteName}.
             </p>
-            <form
-              className={styles.newsletterForm}
-              onSubmit={(e) => e.preventDefault()}
-            >
-              <input type="email" placeholder="Email của bạn" required />
-              <button type="submit" className={styles.btnSubscribe} title="Đăng ký" aria-label="Đăng ký nhận bản tin">
-                <div className={styles.footerIcon}>
-                  <PaperPlaneRight weight="bold" />
-                </div>
-              </button>
-            </form>
+            <ul className={styles.footerLinksList}>
+              <li><Link to="/partner">Trở thành đối tác</Link></li>
+            </ul>
           </div>
         </div>
 
         <div className={styles.footerBottom}>
           <div className={styles.footerBottomContent}>
-            <p>&copy; 2026 AI Travel Planner. Bảo lưu mọi quyền.</p>
-            <div className={styles.footerLegal}>
-              <a href="#">Điều khoản sử dụng</a>
-              <a href="#">Chính sách bảo mật</a>
-            </div>
+            <p>{site.copyright || `© ${new Date().getFullYear()} ${site.siteName}. Bảo lưu mọi quyền.`}</p>
           </div>
         </div>
       </div>

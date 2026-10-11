@@ -214,10 +214,16 @@ const NearbyServices: React.FC = () => {
           </div>
         )}
 
-        {(viewMode === 'map' || viewMode === 'split') && (
+        {(viewMode === 'map' || viewMode === 'split') && filteredServices.length === 0 && (
           <div className={styles.mapSection}>
-            <MapContainer 
-              center={filteredServices.length > 0 ? [filteredServices[0].latitude, filteredServices[0].longitude] : [16.047, 108.206]} 
+            <div className={styles.empty}>Không có tọa độ để hiển thị bản đồ.</div>
+          </div>
+        )}
+
+        {(viewMode === 'map' || viewMode === 'split') && filteredServices.length > 0 && (
+          <div className={styles.mapSection}>
+            <MapContainer
+              center={[filteredServices[0].latitude, filteredServices[0].longitude]}
               zoom={14} 
               style={{ height: '100%', width: '100%' }}
             >

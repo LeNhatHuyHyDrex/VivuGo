@@ -1,24 +1,14 @@
 export type AiProvider = 'OPENAI' | 'ANTHROPIC' | 'GOOGLE' | 'DEEPSEEK' | 'OPENAI_COMPATIBLE' | 'GEMINI_COMPATIBLE' | 'HTTP_CUSTOM' | 'MOCK';
 export type PromptStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 
-/**
- * AI functions an admin can bind to a specific provider/model.
- * Keys are stable slugs consumed by backend AI services (planner, chatbot...).
- */
-export const AI_FEATURE_KEYS = [
-  'chatbot.web',
-  'ai.planner',
-  'places.suggest',
-  'itinerary.explain',
-  'admin.assistant',
-  'partner.assistant',
-  'content.processing',
-  'moderation.review',
-] as const;
-export type AiFeatureKey = (typeof AI_FEATURE_KEYS)[number];
+export { AI_FEATURE_KEYS } from './ai-features';
+export type { AiFeatureKey } from './ai-features';
+import type { AiFeatureKey } from './ai-features';
 
 /** Write-only on the wire: the raw key is accepted from the admin form but never returned. */
 export interface AiProviderCreateRequest {
+  inputPricePer1M?: number;
+  outputPricePer1M?: number;
   displayName: string;
   provider: AiProvider;
   modelId: string;
@@ -29,6 +19,8 @@ export interface AiProviderCreateRequest {
 }
 
 export interface AiProviderUpdateRequest {
+  inputPricePer1M?: number | null;
+  outputPricePer1M?: number | null;
   displayName?: string;
   modelId?: string;
   baseUrl?: string;
@@ -49,6 +41,9 @@ export interface AiProviderRecord {
   hasApiKey: boolean;
   customHeaders?: Record<string, string>;
   enabled: boolean;
+  /** Optional USD price per 1M tokens, used only to estimate cost in usage stats. */
+  inputPricePer1M?: number;
+  outputPricePer1M?: number;
   /** Server-side only: kept out of every response, used by the runner. */
   apiKey?: string;
   updatedAt: string;

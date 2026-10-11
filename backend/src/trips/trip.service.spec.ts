@@ -68,6 +68,21 @@ describe('TripService (Prisma-backed)', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
+      place: {
+        findMany: jest.fn().mockImplementation(({ where }) =>
+          Promise.resolve((where?.id?.in ?? []).map((id: string) => ({ id }))),
+        ),
+      },
+      restaurant: {
+        findMany: jest.fn().mockImplementation(({ where }) =>
+          Promise.resolve((where?.id?.in ?? []).map((id: string) => ({ id }))),
+        ),
+      },
+      accommodation: {
+        findMany: jest.fn().mockImplementation(({ where }) =>
+          Promise.resolve((where?.id?.in ?? []).map((id: string) => ({ id }))),
+        ),
+      },
     };
     service = new TripService(prisma as unknown as PrismaService);
   });
@@ -96,8 +111,10 @@ describe('TripService (Prisma-backed)', () => {
         }),
       );
       const data = prisma.trip.create.mock.calls[0][0].data;
+      // Display keys are never trusted as database UUIDs — the link is
+      // dropped but the human-readable snapshot survives.
       expect(data.days.create[0].items.create[0]).toEqual(
-        expect.objectContaining({ kind: 'PLACE', placeId: 'place-1', titleSnapshot: 'Sơn Trà' }),
+        expect.objectContaining({ kind: 'PLACE', placeId: null, titleSnapshot: 'Sơn Trà' }),
       );
       expect(trip).toMatchObject({
         id: 'trip-1',
@@ -110,6 +127,46 @@ describe('TripService (Prisma-backed)', () => {
       expect(trip.items).toHaveLength(1);
       expect(trip.items[0]).toMatchObject({ id: 'item-1', kind: 'PLACE', date: '2026-10-01', title: 'Sơn Trà' });
       expect(trip.createdAt).toBe('2026-09-20T00:00:00.000Z');
+    });
+
+    it('links catalog rows only for real UUID references', async () => {
+      prisma.trip.create.mockResolvedValue(tripRow());
+
+      await service.create({
+        ownerId: 'user-1',
+        title: 'Huế',
+        destination: 'Huế',
+        items: [
+          { id: 'display-key', entityId: '10cb5a9b-699c-4b0e-8779-b40006761c83', kind: 'PLACE', title: 'Đại Nội', date: '2026-10-13', source: 'AI_GENERATED' },
+        ],
+      });
+
+      const data = prisma.trip.create.mock.calls[0][0].data;
+      expect(data.days.create[0].items.create[0]).toEqual(
+        expect.objectContaining({ kind: 'PLACE', placeId: '10cb5a9b-699c-4b0e-8779-b40006761c83' }),
+      );
+      expect(data.days.create[0].items.create[0].id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+      );
+    });
+
+    it('sets placeId to null when candidate UUID does not exist in places table', async () => {
+      prisma.trip.create.mockResolvedValue(tripRow());
+      prisma.place.findMany.mockResolvedValue([]);
+
+      await service.create({
+        ownerId: 'user-1',
+        title: 'Đà Nẵng',
+        destination: 'Đà Nẵng',
+        items: [
+          { id: 'custom-spot', entityId: '99999999-9999-9999-9999-999999999999', kind: 'PLACE', title: 'Điểm lạ', date: '2026-10-13', source: 'AI_GENERATED' },
+        ],
+      });
+
+      const data = prisma.trip.create.mock.calls[0][0].data;
+      expect(data.days.create[0].items.create[0]).toEqual(
+        expect.objectContaining({ kind: 'PLACE', placeId: null, titleSnapshot: 'Điểm lạ' }),
+      );
     });
 
     it('rejects a trip without owner, title or destination', async () => {

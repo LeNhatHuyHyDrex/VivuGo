@@ -1,9 +1,7 @@
-﻿import type { AxiosResponse } from "axios";
+import type { AxiosResponse } from "axios";
 import instance from "../utils/AxiosCustomize";
 import type { BackendResponse } from "../types/backend";
-import { getRestaurants } from "./restaurantService";
 
-// --- Interfaces ---
 export interface HighlightItem {
   id: number;
   name: string;
@@ -25,17 +23,28 @@ export interface HighlightItem {
   uniqueId?: string;
   isService?: boolean;
 }
+
 export interface PaginatedData<T> {
   content: T[];
-  page: {
-    size: number;
-    number: number;
-    totalElements: number;
-    totalPages: number;
-  };
+  page: { size: number; number: number; totalElements: number; totalPages: number };
 }
 
-export interface BackendItem {
+interface CatalogItem {
+  id?: string | number;
+  slug?: string;
+  name?: string;
+  type?: string;
+  description?: string;
+  location?: { lat?: number; lng?: number; city?: string; addressLine?: string } | null;
+  media?: Array<{ url?: string }> | null;
+  rating?: { avg?: number; count?: number } | null;
+  reviewSummary?: { avg?: number; count?: number } | null;
+  pricing?: { priceFrom?: number } | null;
+  bookability?: string;
+  accommodationType?: string;
+}
+
+interface BackendItem {
   id: number | string;
   name?: string;
   provinceId?: number;
@@ -51,160 +60,138 @@ export interface BackendItem {
   previewVideo?: string;
   averagePrice?: number;
   status?: string;
-  gallery?: string[];
   latitude?: number;
   longitude?: number;
   location?: string;
   coordinates?: { lat: number; lng: number };
 }
 
-// Láº­p mapper chung cho cáº¥u trÃºc dá»¯ liá»‡u cá»§a Attractions/Restaurants
-const mapBackendToHighlightItem = (item: BackendItem, type: "pin" | "food"): HighlightItem => {
-  const finalName = item.name || "";
+const PLACEHOLDER = "https://placehold.co/600x400?text=Hình+ảnh+đang+cập+nhật";
+const provinceCity: Record<string, string> = { "1": "Huế", "2": "Đà Nẵng", "3": "Quảng Nam" };
 
-  const extractCoords = (raw: string) => {
-    const match = raw.match(/(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/);
-    if (match) return { lat: parseFloat(match[1]), lng: parseFloat(match[2]) };
-    return null;
-  };
+function stableNumericId(value: string | number | undefined, fallback: number): number {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  const text = String(value ?? fallback);
+  let hash = 0;
+  for (let index = 0; index < text.length; index += 1) hash = (hash * 31 + text.charCodeAt(index)) | 0;
+  return Math.abs(hash) || fallback;
+}
 
-  const rawStr = item.location || item.addressDetailed || "";
-  const coords = item.coordinates?.lat ? { lat: item.coordinates.lat, lng: item.coordinates.lng } : extractCoords(rawStr);
+function catalogType(type?: string): "pin" | "food" | "bed" {
+  if (type === "ACCOMMODATION") return "bed";
+  if (type === "RESTAURANT") return "food";
+  return "pin";
+}
 
+function mapCatalogItem(item: CatalogItem, typeOverride?: "pin" | "food", index = 0): HighlightItem {
+  const location = item.location ?? {};
+  const type = typeOverride ?? catalogType(item.type);
+  const id = stableNumericId(item.id ?? item.slug, index + 1);
   return {
-    id: typeof item.id === 'string' ? parseInt(item.id, 10) : item.id,
-    name: finalName,
-    location: 
-    item.addressDetailed || 
-    (item.provinceId === 1 ? "Thá»«a ThiÃªn Huáº¿" : 
-     item.provinceId === 2 ? "ÄÃ  Náºµng" : 
-     item.provinceId === 3 ? "Quáº£ng Nam" : `Khu vá»±c ${item.provinceId} (Äang cáº­p nháº­t)`),
-    rating: item.rating || 0,
-    reviewCount: item.reviewCount || 0,
-    imageUrl: item.imageUrl || "https://placehold.co/600x400?text=BE+dang+thieu+imageUrl",
-    description: item.description || `BE Ä‘ang thiáº¿u trÆ°á»ng description cho ${item.name}`,
-    type: type,
-    category: item.category || item.cuisine || item.type || "Äá»‹a Ä‘iá»ƒm",
-    distance: item.distance?.toString() || (item as BackendItem).distance?.toString(),
-    previewVideo: item.previewVideo || undefined,
-    averagePrice: item.averagePrice || 0,
-    provinceId: item.provinceId || 0,
-    status: item.status || "ACTIVE",
-    latitude: coords?.lat,
-    longitude: coords?.lng
+    id,
+    uniqueId: `${item.type ?? type}-${item.id ?? item.slug ?? id}`,
+    name: item.name ?? "Địa điểm đang cập nhật",
+    location: location.addressLine || location.city || "Đang cập nhật",
+    rating: item.rating?.avg ?? item.reviewSummary?.avg ?? 0,
+    reviewCount: item.rating?.count ?? item.reviewSummary?.count ?? 0,
+    imageUrl: item.media?.find((media) => typeof media?.url === "string")?.url ?? PLACEHOLDER,
+    description: item.description ?? "Thông tin địa điểm đang được cập nhật.",
+    type,
+    category: item.accommodationType ?? (type === "food" ? "Nhà hàng" : "Địa điểm"),
+    averagePrice: item.pricing?.priceFrom ?? 0,
+    provinceId: 0,
+    status: "ACTIVE",
+    latitude: location.lat,
+    longitude: location.lng,
   };
-};
+}
 
-/**
- * Láº¥y danh sÃ¡ch Ä‘á»‹a Ä‘iá»ƒm tham quan tá»« API tháº­t (Há»— trá»£ lá»c theo Tá»‰nh thÃ nh)
- */
-/**
- * Láº¥y danh sÃ¡ch Ä‘á»‹a Ä‘iá»ƒm tham quan tá»« API tháº­t (Há»— trá»£ lá»c theo Tá»‰nh thÃ nh)
- */
+function mapLegacyItem(item: BackendItem, type: "pin" | "food", index: number): HighlightItem {
+  const location = item.coordinates ?? {};
+  return {
+    id: stableNumericId(item.id, index + 1),
+    uniqueId: `${type}-${item.id}`,
+    name: item.name ?? "Địa điểm đang cập nhật",
+    location: item.addressDetailed || item.location || "Đang cập nhật",
+    rating: item.rating ?? 0,
+    reviewCount: item.reviewCount ?? 0,
+    imageUrl: item.imageUrl ?? PLACEHOLDER,
+    description: item.description ?? "Thông tin địa điểm đang được cập nhật.",
+    type,
+    category: item.category ?? item.cuisine ?? item.type ?? "Địa điểm",
+    averagePrice: item.averagePrice ?? 0,
+    provinceId: item.provinceId ?? 0,
+    status: item.status ?? "ACTIVE",
+    latitude: location.lat ?? item.latitude,
+    longitude: location.lng ?? item.longitude,
+    distance: item.distance?.toString(),
+    previewVideo: item.previewVideo,
+  };
+}
+
+function catalogParams(size: number, provinceId?: number | string, query?: string, type?: string) {
+  const params = new URLSearchParams({ limit: String(size) });
+  if (type) params.set("type", type);
+  if (query?.trim()) params.set("q", query.trim());
+  const city = provinceId !== undefined && provinceId !== "all" ? provinceCity[String(provinceId)] : undefined;
+  if (city) params.set("city", city);
+  return params;
+}
+
+function catalogItems(response: AxiosResponse<BackendResponse<CatalogItem[]>>): CatalogItem[] {
+  return Array.isArray(response.data?.data) ? response.data.data : [];
+}
+
+function asResponse<T>(data: T): AxiosResponse<BackendResponse<T>> {
+  return { data: { status: 200, message: "OK", data }, status: 200, statusText: "OK", headers: {}, config: {} as any };
+}
+
+function asPage(items: HighlightItem[], page: number, size: number): PaginatedData<HighlightItem> {
+  return { content: items, page: { size, number: page, totalElements: items.length, totalPages: Math.ceil(items.length / size) } };
+}
+
 export const getAttractions = async (page = 0, size = 10, provinceId?: number | string): Promise<AxiosResponse<BackendResponse<PaginatedData<HighlightItem>>>> => {
-  let url = `/attractions?page=${page}&size=${size}`;
-  if (provinceId && provinceId !== "all") url += `&provinceId=${provinceId}`;
-  const response = await instance.get<BackendResponse<PaginatedData<BackendItem>>>(url);
-  const mappedContent = (response.data.data?.content || []).map((item: BackendItem) => mapBackendToHighlightItem(item, "pin"));
-  return {
-    ...response,
-    data: {
-      ...response.data,
-      data: { ...response.data.data, content: mappedContent } as PaginatedData<HighlightItem>
-    }
-  } as AxiosResponse<BackendResponse<PaginatedData<HighlightItem>>>;
+  const response = await instance.get<BackendResponse<CatalogItem[]>>(`/catalog/items?${catalogParams(size, provinceId, undefined, "PLACE")}`);
+  const items = catalogItems(response).map((item, index) => mapCatalogItem(item, "pin", index));
+  return asResponse(asPage(items, page, size));
 };
 
-/**
- * Láº¥y danh sÃ¡ch Ä‘á»‹a Ä‘iá»ƒm tham quan ná»•i báº­t (cho trang chá»§/explore)
- */
 export const getHighlightLocations = async (size = 10, provinceId?: number | string): Promise<AxiosResponse<BackendResponse<HighlightItem[]>>> => {
-  const response = await getAttractions(0, size, provinceId);
-  return {
-    ...response,
-    data: {
-      ...response.data,
-      data: response.data.data?.content || []
-    }
-  } as AxiosResponse<BackendResponse<HighlightItem[]>>;
-};
-
-/**
- * Láº¥y danh sÃ¡ch nhÃ  hÃ ng ná»•i báº­t (cho trang chá»§/explore)
- */
-export const getHighlightRestaurants = async (size = 10, provinceId?: number | string): Promise<AxiosResponse<BackendResponse<HighlightItem[]>>> => {
   try {
-    const response = await getRestaurants(0, size, provinceId);
-    return {
-      ...response,
-      data: {
-        ...response.data,
-        data: response.data.data?.content || []
-      }
-    } as AxiosResponse<BackendResponse<HighlightItem[]>>;
+    const response = await instance.get<BackendResponse<CatalogItem[]>>(`/catalog/items?${catalogParams(size, provinceId, undefined, "PLACE")}`);
+    return asResponse(catalogItems(response).map((item, index) => mapCatalogItem(item, "pin", index)));
   } catch {
-    return {
-      data: {
-        status: 200,
-        message: "Láº¥y danh sÃ¡ch nhÃ  hÃ ng ná»•i báº­t thÃ nh cÃ´ng",
-        data: []
-      },
-      status: 200,
-      statusText: "OK",
-      headers: {},
-      config: {} as AxiosResponse<unknown>["config"]
-    };
+    return asResponse([]);
   }
 };
 
-/**
- * Láº¥y danh sÃ¡ch Ä‘á»‹a Ä‘iá»ƒm ná»•i báº­t (API má»›i Ä‘Ã£ Ä‘Æ°á»£c BE tá»‘i Æ°u)
- */
-export const getFeaturedAttractions = async (limit = 5): Promise<AxiosResponse<BackendResponse<HighlightItem[]>>> => {
-  const response = await getAttractions(0, limit);
-  return {
-    ...response,
-    data: {
-      ...response.data,
-      data: response.data.data?.content || []
-    }
-  } as AxiosResponse<BackendResponse<HighlightItem[]>>;
+export const getHighlightRestaurants = async (size = 10, provinceId?: number | string): Promise<AxiosResponse<BackendResponse<HighlightItem[]>>> => {
+  try {
+    const response = await instance.get<BackendResponse<CatalogItem[]>>(`/catalog/items?${catalogParams(size, provinceId, undefined, "RESTAURANT")}`);
+    return asResponse(catalogItems(response).map((item, index) => mapCatalogItem(item, "food", index)));
+  } catch {
+    return asResponse([]);
+  }
 };
 
-/**
- * TÃ¬m kiáº¿m Ä‘á»‹a Ä‘iá»ƒm theo tá»« khÃ³a (TÃªn hoáº·c Vá»‹ trÃ­)
- */
+export const getFeaturedAttractions = async (limit = 5): Promise<AxiosResponse<BackendResponse<HighlightItem[]>>> => getHighlightLocations(limit);
+
 export const getHighlightAttractionsByKeyword = async (keyword: string, page = 0, size = 10): Promise<AxiosResponse<BackendResponse<PaginatedData<HighlightItem>>>> => {
-  const response = await instance.get<BackendResponse<PaginatedData<BackendItem>>>(`/attractions/search/by-keyword?keyword=${keyword}&page=${page}&size=${size}`);
-  const mappedContent = (response.data.data?.content || []).map((item: BackendItem) => mapBackendToHighlightItem(item, "pin"));
-
-  return {
-    ...response,
-    data: {
-      ...response.data,
-      data: {
-        ...response.data.data,
-        content: mappedContent
-      } as PaginatedData<HighlightItem>
-    }
-  } as AxiosResponse<BackendResponse<PaginatedData<HighlightItem>>>;
+  try {
+    const response = await instance.get<BackendResponse<CatalogItem[]>>(`/catalog/items?${catalogParams(size, undefined, keyword, "PLACE")}`);
+    return asResponse(asPage(catalogItems(response).map((item, index) => mapCatalogItem(item, "pin", index + page * size)), page, size));
+  } catch {
+    return asResponse(asPage([], page, size));
+  }
 };
 
-/**
- * TÃ¬m kiáº¿m nhÃ  hÃ ng theo tá»« khÃ³a (TÃªn hoáº·c Vá»‹ trÃ­)
- */
 export const getHighlightRestaurantsByKeyword = async (keyword: string, page = 0, size = 10): Promise<AxiosResponse<BackendResponse<PaginatedData<HighlightItem>>>> => {
-  const response = await instance.get<BackendResponse<PaginatedData<BackendItem>>>(`/restaurants/search/by-keyword?keyword=${keyword}&page=${page}&size=${size}`);
-  const mappedContent = (response.data.data?.content || []).map((item: BackendItem) => mapBackendToHighlightItem(item, "food"));
-
-  return {
-    ...response,
-    data: {
-      ...response.data,
-      data: {
-        ...response.data.data,
-        content: mappedContent
-      } as PaginatedData<HighlightItem>
-    }
-  } as AxiosResponse<BackendResponse<PaginatedData<HighlightItem>>>;
+  try {
+    const response = await instance.get<BackendResponse<CatalogItem[]>>(`/catalog/items?${catalogParams(size, undefined, keyword, "RESTAURANT")}`);
+    return asResponse(asPage(catalogItems(response).map((item, index) => mapCatalogItem(item, "food", index + page * size)), page, size));
+  } catch {
+    return asResponse(asPage([], page, size));
+  }
 };
+
+export const getHighlightRestaurantsLegacy = async (items: BackendItem[]): Promise<HighlightItem[]> => items.map((item, index) => mapLegacyItem(item, "food", index));

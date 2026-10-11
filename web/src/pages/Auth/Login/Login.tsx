@@ -1,13 +1,13 @@
 import React from "react";
 import {
   EnvelopeSimple,
+  GoogleLogo,
   LockKey,
   // FacebookLogo, // TODO: Mở lại khi dùng Facebook Login
 } from "phosphor-react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import styles from "./Login.module.scss";
-import { GoogleLogin } from "@react-oauth/google";
 // TODO: Mở lại khi dùng Facebook Login
 // import FacebookLoginExport from "@greatsumini/react-facebook-login";
 // const FacebookLogin =
@@ -28,6 +28,7 @@ const Login: React.FC<LoginProps> = ({ onToggle }) => {
     setShowPassword,
     isLoading,
     handleLogin,
+    handleGoogleLogin,
     handleSocialSuccess,
   } = useLogin();
 
@@ -40,12 +41,14 @@ const Login: React.FC<LoginProps> = ({ onToggle }) => {
 
       <div className={styles.socialButtons}>
         <div className={styles.googleButtonWrap}>
-          <GoogleLogin
-            onSuccess={(resp) => resp.credential && handleSocialSuccess('google', resp.credential)}
-            onError={() => toast.error("Đăng nhập Google thất bại!")}
-            theme="outline" shape="pill" text="signin_with" logo_alignment="center"
-            width="100%"
-          />
+          <button
+            type="button"
+            className={`${styles.socialBtn} ${styles.google}`}
+            onClick={() => void handleGoogleLogin()}
+            disabled={isLoading}
+          >
+            <GoogleLogo weight="bold" size={20} /> Đăng nhập bằng Google
+          </button>
         </div>
         {/* TODO: Mở lại khi dùng Facebook Login
         <div className={styles.facebookButtonWrap}>

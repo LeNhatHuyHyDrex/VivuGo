@@ -22,7 +22,7 @@ const DestHero: React.FC<{ data: Destination }> = ({ data }) => {
         alt={data.name} 
         className={styles.heroBgImg} 
         onError={(e) => {
-          e.currentTarget.src = "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=1600&q=80";
+          e.currentTarget.style.display = "none";
         }}
       />
       <div className={styles.heroOverlay} />
@@ -33,23 +33,32 @@ const DestHero: React.FC<{ data: Destination }> = ({ data }) => {
         <h1 className={styles.heroTitle}>{data.name}</h1>
         <div className={styles.heroMeta}>
           <div className={styles.heroRating}>
-            <div className={styles.stars}>
-              {[...Array(5)].map((_, i) => {
-                // Nếu là 4 sao đầu (index 0-3) thì dùng Star fill
-                if (i < 4) {
-                  return (
-                    <Star key={i} size={18} weight="fill" color="#33d7d1" />
-                  );
-                }
-                // Nếu là sao cuối cùng (index 4) thì dùng StarHalf
-                return (
-                  <StarHalf key={i} size={18} weight="fill" color="#33d7d1" />
-                );
-              })}
-            </div>
-            <span>
-              {data.rating} ({data.reviews} đánh giá)
-            </span>
+            {(() => {
+              const value = Number.parseFloat(data.rating);
+              const isKnown = Number.isFinite(value) && value > 0;
+              if (!isKnown) {
+                return <span>Chưa có đánh giá</span>;
+              }
+              const clamped = Math.min(5, Math.max(0, value));
+              return (
+                <>
+                  <div className={styles.stars} role="img" aria-label={`Đánh giá ${clamped.toFixed(1)} trên 5`}>
+                    {[...Array(5)].map((_, i) => {
+                      if (clamped >= i + 1) {
+                        return <Star key={i} size={18} weight="fill" color="#33d7d1" />;
+                      }
+                      if (clamped >= i + 0.5) {
+                        return <StarHalf key={i} size={18} weight="fill" color="#33d7d1" />;
+                      }
+                      return <Star key={i} size={18} color="#33d7d1" />;
+                    })}
+                  </div>
+                  <span>
+                    {clamped.toFixed(1)} ({data.reviews} đánh giá)
+                  </span>
+                </>
+              );
+            })()}
           </div>
           <div className={styles.heroCategory}>{data.category}</div>
         </div>

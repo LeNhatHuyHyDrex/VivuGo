@@ -15,11 +15,13 @@ import { PaymentModule } from './payments/payment.module';
 import { AiModule } from './ai/ai.module';
 import { TripModule } from './trips/trip.module';
 import { AdminModule } from './admin/admin.module';
+import { NewsModule } from './news/news.module';
 import { ProfileModule } from './profile/profile.module';
 import { ReviewModule } from './reviews/review.module';
 import { NotificationModule } from './notifications/notification.module';
 import { MediaModule } from './media/media.module';
 import { SettingsModule } from './settings/settings.module';
+import { PartnersModule } from './partners/partners.module';
 
 @Module({
   imports: [
@@ -41,11 +43,13 @@ import { SettingsModule } from './settings/settings.module';
     PaymentModule,
     AiModule,
     TripModule,
+    NewsModule,
     ProfileModule,
     ReviewModule,
     NotificationModule,
     MediaModule,
     SettingsModule,
+    PartnersModule,
     AdminModule,
   ],
 })

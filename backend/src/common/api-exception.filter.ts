@@ -18,9 +18,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
 
     response.status(status).json({
       error: {
-        code: status >= 500 ? 'INTERNAL_ERROR' : this.codeForStatus(status),
+        code: status >= 500 ? 'INTERNAL_ERROR' : this.extractCode(exceptionResponse) ?? this.codeForStatus(status),
         message,
-        details: [],
+        details: this.extractDetails(exceptionResponse),
         request_id: requestId,
         retryable: status >= 500 || status === 429,
       },
@@ -34,6 +34,20 @@ export class ApiExceptionFilter implements ExceptionFilter {
       return Array.isArray(message) ? 'Request validation failed.' : String(message);
     }
     return 'Request failed.';
+  }
+
+  private extractCode(value: string | object | undefined): string | undefined {
+    if (value && typeof value === 'object' && 'code' in value && typeof value.code === 'string') {
+      return value.code;
+    }
+    return undefined;
+  }
+
+  private extractDetails(value: string | object | undefined): unknown[] {
+    if (value && typeof value === 'object' && 'details' in value && Array.isArray(value.details)) {
+      return value.details;
+    }
+    return [];
   }
 
   private codeForStatus(status: number): string {

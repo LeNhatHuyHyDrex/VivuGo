@@ -15,19 +15,8 @@ describe('CatalogService', () => {
   it('filters only truly bookable accommodation inventory', () => {
     const response = service.list({ bookableOnly: true });
 
-    expect(response.data).toHaveLength(1);
-    expect(response.data[0]).toEqual(
-      expect.objectContaining({
-        type: 'ACCOMMODATION',
-        bookability: 'VIVUGO_BOOKABLE',
-      })
-    );
-    expect(response.data[0].cta).toEqual(
-      expect.objectContaining({
-        canBook: true,
-        primaryAction: 'BOOK',
-      })
-    );
+    // The son-tra-retreat demo is discovery-only, so no in-memory item qualifies.
+    expect(response.data).toHaveLength(0);
   });
 
   it('never enables booking for stale or unavailable data', () => {
@@ -84,6 +73,148 @@ describe('CatalogService', () => {
         })
       );
       expect(response.data[0].cta.canBook).toBe(false);
+      expect(response.data[0].description).toContain('4.8/5 từ 120 lượt đánh giá trên Google');
+      expect(response.data[0].description).not.toContain('SerpApi');
+    } finally {
+      fetchMock.mockRestore();
+      if (previousKey === undefined) delete process.env.SERPAPI_API_KEY;
+      else process.env.SERPAPI_API_KEY = previousKey;
+    }
+  });
+
+  it('keeps the son-tra-retreat demo discovery-only with no fake booking evidence', () => {
+    const demo = service.getBySlug('son-tra-retreat');
+
+    expect(demo).toEqual(
+      expect.objectContaining({
+        bookability: 'DISCOVERY_ONLY',
+        amenities: [],
+        policies: [],
+      }),
+    );
+    expect(demo?.cta).toEqual(
+      expect.objectContaining({
+        canViewDetails: true,
+        canBook: false,
+        primaryAction: 'VIEW_DETAILS',
+        reason: 'DISCOVERY_ONLY',
+      }),
+    );
+    expect(demo?.trust.isPartner).toBe(false);
+    expect(demo?.provenance.ownership).toBe('EXTERNAL_DISCOVERY');
+  });
+
+  it('matches city against the address line, not just the city field', () => {
+    const response = service.list({ city: 'Sơn Trà' });
+
+    expect(response.data.map((item) => item.slug)).toContain('ban-dao-son-tra');
+  });
+
+  it('maps display labels to stored city keys', async () => {
+    const prismaMock = {
+      place: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'place-hue-1',
+            slug: 'dai-noi-hue',
+            name: 'Đại Nội Huế',
+            description: '',
+            lat: 16.46,
+            lng: 107.58,
+            addressLine: 'Đại Nội',
+            city: 'Hue',
+            source: 'MANUAL_IMPORT',
+            externalId: 'demo-place-dai-noi',
+            sourceFetchedAt: new Date(),
+            freshness: 'FRESH',
+            ratingAvg: null,
+            ratingCount: null,
+            status: 'ACTIVE',
+            deletedAt: null,
+          },
+        ]),
+      },
+      restaurant: { findMany: jest.fn().mockResolvedValue([]) },
+      accommodation: { findMany: jest.fn().mockResolvedValue([]) },
+      mediaAsset: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const persisted = new CatalogService(prismaMock as never);
+
+    const response = await persisted.listPersisted({ city: 'Thừa Thiên Huế' });
+
+    expect(response.data.map((item) => item.slug)).toContain('dai-noi-hue');
+  });
+
+  it('discovers providers on a city-only search', async () => {
+    const previousKey = process.env.SERPAPI_API_KEY;
+    process.env.SERPAPI_API_KEY = 'test-key';
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        local_results: [
+          {
+            place_id: 'lien-chieu-hotel-1',
+            title: 'Lien Chieu Riverside Hotel',
+            type: 'Hotel',
+            address: 'Đường Nguyễn Lương Bằng, Liên Chiểu, Đà Nẵng',
+            gps_coordinates: { latitude: 16.07, longitude: 108.15 },
+            thumbnail: 'https://example.com/lien-chieu.jpg',
+          },
+        ],
+      }),
+    } as Response);
+
+    try {
+      const response = await new CatalogService().listPersisted({ city: 'Đà Nẵng', type: 'ACCOMMODATION' });
+      expect(response.data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            bookability: 'DISCOVERY_ONLY',
+            provenance: expect.objectContaining({
+              ownership: 'EXTERNAL_DISCOVERY',
+            }),
+          }),
+        ]),
+      );
+    } finally {
+      fetchMock.mockRestore();
+      if (previousKey === undefined) delete process.env.SERPAPI_API_KEY;
+      else process.env.SERPAPI_API_KEY = previousKey;
+    }
+  });
+
+  it('maps explicit SerpApi prices to reference pricing without converting', async () => {
+    const previousKey = process.env.SERPAPI_API_KEY;
+    process.env.SERPAPI_API_KEY = 'test-key';
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        local_results: [
+          {
+            place_id: 'priced-hotel-1',
+            title: 'Priced Hotel Da Nang',
+            type: 'Hotel',
+            address: 'Da Nang, Vietnam',
+            price: '$184',
+            thumbnail: 'https://example.com/priced.jpg',
+          },
+          {
+            place_id: 'ranged-hotel-1',
+            title: 'Ranged Hotel Da Nang',
+            type: 'Hotel',
+            address: 'Da Nang, Vietnam',
+            price: '$100–$200',
+          },
+        ],
+      }),
+    } as Response);
+
+    try {
+      const response = await new CatalogService().listPersisted({ city: 'Đà Nẵng', type: 'ACCOMMODATION' });
+      const priced = response.data.find((item) => item.slug.includes('priced-hotel-1'));
+      expect(priced?.pricing).toEqual({ currency: 'USD', priceFrom: 184 });
+      const ranged = response.data.find((item) => item.slug.includes('ranged-hotel-1'));
+      expect(ranged?.pricing).toBeUndefined();
     } finally {
       fetchMock.mockRestore();
       if (previousKey === undefined) delete process.env.SERPAPI_API_KEY;

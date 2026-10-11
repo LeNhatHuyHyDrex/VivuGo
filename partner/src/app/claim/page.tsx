@@ -291,10 +291,10 @@ export default function PartnerClaimPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <p className="text-sm font-semibold text-vivugo-teal-700">Partner verification</p>
-        <h1 className="mt-2 text-3xl font-bold text-vivugo-neutral-900">Claim một địa điểm</h1>
+        <p className="label text-vivugo-teal-700">Xác minh chủ sở hữu</p>
+        <h1 className="page-title mt-1">Nhận quản lý một địa điểm</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-vivugo-neutral-500">
-          Chọn đúng Place ID, tải lên evidence riêng tư và gửi yêu cầu để đội ngũ VivuGo review.
+          Địa điểm của bạn đã có sẵn trên VivuGo? Chọn đúng địa điểm, tải lên giấy tờ chứng minh (chỉ quản trị viên xem được) và gửi yêu cầu để đội ngũ VivuGo xác minh.
         </p>
       </header>
 

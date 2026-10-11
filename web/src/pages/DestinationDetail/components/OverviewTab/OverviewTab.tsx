@@ -1,13 +1,22 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import styles from "./OverviewTab.module.scss";
 import type { Destination } from "../../../../services/destinationService";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 
 const OverviewTab: React.FC<{ data: Destination }> = ({ data }) => {
-  const galleryList = (data.gallery && data.gallery.length > 0) ? data.gallery : [data.heroImage];
-  const [mainImage, setMainImage] = useState(galleryList[0] || data.heroImage);
+  // Only real public media. Never substitute heroImage or a placeholder when
+  // the catalog has no public gallery — that state stays explicit.
+  const galleryList = (data.gallery ?? []).filter((url) => Boolean(url?.trim()));
+  const hasGallery = galleryList.length > 0;
+  const [mainImage, setMainImage] = useState(galleryList[0] ?? "");
   const [startIndex, setStartIndex] = useState(0);
   const visibleCount = 4;
+
+  // Navigating between detail records must not retain stale media.
+  useEffect(() => {
+    setMainImage(galleryList[0] ?? "");
+    setStartIndex(0);
+  }, [data.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleNext = () => {
     if (startIndex + visibleCount < galleryList.length) {
@@ -40,9 +49,11 @@ const OverviewTab: React.FC<{ data: Destination }> = ({ data }) => {
           ))}
           {!isExpanded && <div className={styles.descriptionFade}></div>}
         </div>
-        <button 
-          className={styles.readMoreBtn} 
+        <button
+          type="button"
+          className={styles.readMoreBtn}
           onClick={() => setIsExpanded(!isExpanded)}
+          aria-expanded={isExpanded}
         >
           {isExpanded ? "Thu gọn" : "Xem thêm"}
         </button>
@@ -50,50 +61,64 @@ const OverviewTab: React.FC<{ data: Destination }> = ({ data }) => {
 
       <section className={styles.destSection}>
         <h2 className={styles.destSectionTitle}>Hình ảnh</h2>
-        <div className={styles.photoGallery}>
-          <div className={styles.galleryMain}>
-            <img 
-              src={mainImage || data.heroImage} 
-              alt={data.name} 
-              onError={(e) => {
-                e.currentTarget.src = "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=1200&q=80";
-              }}
-            />
-          </div>
-          
-          <div className={styles.galleryNavWrapper}>
-            <button 
-              className={styles.navBtn} 
-              onClick={handlePrev}
-              disabled={startIndex === 0}
-            >
-              <CaretLeft size={24} weight="bold" />
-            </button>
-
-            <div className={styles.galleryThumbs}>
-              {galleryList.slice(startIndex, startIndex + visibleCount).map((img: string, idx: number) => (
-                <img
-                  key={startIndex + idx}
-                  src={img}
-                  alt={`Thumb ${startIndex + idx}`}
-                  className={mainImage === img ? styles.activeThumb : ""}
-                  onClick={() => setMainImage(img)}
-                  onError={(e) => {
-                    e.currentTarget.src = "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=400&q=80";
-                  }}
-                />
-              ))}
+        {!hasGallery ? (
+          <p className={styles.noMedia}>Chưa có ảnh công khai</p>
+        ) : (
+          <div className={styles.photoGallery}>
+            <div className={styles.galleryMain}>
+              <img
+                src={mainImage}
+                alt={data.name}
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
             </div>
 
-            <button 
-              className={styles.navBtn} 
-              onClick={handleNext}
-              disabled={startIndex + visibleCount >= data.gallery.length}
-            >
-              <CaretRight size={24} weight="bold" />
-            </button>
+            <div className={styles.galleryNavWrapper}>
+              <button
+                type="button"
+                className={styles.navBtn}
+                onClick={handlePrev}
+                disabled={startIndex === 0}
+                aria-label="Ảnh trước"
+              >
+                <CaretLeft size={24} weight="bold" />
+              </button>
+
+              <div className={styles.galleryThumbs}>
+                {galleryList.slice(startIndex, startIndex + visibleCount).map((img: string, idx: number) => (
+                  <button
+                    type="button"
+                    key={startIndex + idx}
+                    className={mainImage === img ? styles.activeThumb : ""}
+                    aria-selected={mainImage === img}
+                    aria-label={`Xem ảnh ${startIndex + idx + 1}`}
+                    onClick={() => setMainImage(img)}
+                  >
+                    <img
+                      src={img}
+                      alt={`Ảnh ${startIndex + idx + 1} của ${data.name}`}
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                    />
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className={styles.navBtn}
+                onClick={handleNext}
+                disabled={startIndex + visibleCount >= galleryList.length}
+                aria-label="Ảnh tiếp theo"
+              >
+                <CaretRight size={24} weight="bold" />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </section>
     </div>
   );

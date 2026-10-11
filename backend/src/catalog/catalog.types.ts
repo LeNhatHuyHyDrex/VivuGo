@@ -6,10 +6,11 @@ export type CatalogBookability =
   | 'VIVUGO_BOOKABLE'
   | 'UNAVAILABLE';
 export type CatalogVerification = 'UNVERIFIED' | 'PENDING' | 'VERIFIED';
-export type CatalogSourceKind = 'GOOGLE_PLACES' | 'VIVUGO' | 'PARTNER';
+export type CatalogSourceKind = 'GOOGLE_PLACES' | 'VIVUGO' | 'MANUAL_IMPORT';
 
 export interface CatalogSource {
   kind: CatalogSourceKind;
+  provider?: 'SERPAPI' | 'GOOGLE_PLACES';
   providerRef?: string;
   fetchedAt: string;
   freshness: CatalogFreshness;
@@ -28,8 +29,8 @@ export interface CatalogTrust {
 }
 
 export interface CatalogLocation {
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
   addressLine: string;
   city: string;
 }
@@ -55,8 +56,8 @@ export interface CatalogPricing {
 }
 
 export interface CatalogReviewSummary {
-  avg: number;
-  count: number;
+  avg: number | null;
+  count: number | null;
   provenance: string;
   highlights: string[];
 }
@@ -65,6 +66,15 @@ export interface CatalogPolicy {
   key: string;
   label: string;
   value: string;
+}
+
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+/** Only what the provider actually returned — never inferred. */
+export interface CatalogOpeningHours {
+  /** Provider's short status text, e.g. "Open ⋅ Closes 10 PM". */
+  summary?: string;
+  weekly?: Partial<Record<Weekday, string>>;
 }
 
 export interface CatalogItem {
@@ -76,13 +86,16 @@ export interface CatalogItem {
   description: string;
   location: CatalogLocation;
   media: CatalogMedia[];
-  rating: { avg: number; count: number; provenance: string };
+  rating: { avg: number | null; count: number | null; provenance: string };
   amenities: string[];
   provenance: CatalogProvenance;
   trust: CatalogTrust;
   bookability: CatalogBookability;
   cta: CatalogCta;
   pricing?: CatalogPricing;
+  openingHours?: CatalogOpeningHours;
+  /** Provider categories (lower-case), used for indoor/outdoor reasoning. */
+  categories?: string[];
   ranking: { score: number; reasons: string[] };
   reviewSummary: CatalogReviewSummary;
   policies: CatalogPolicy[];

@@ -1,78 +1,106 @@
-import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useRef, useState, useEffect } from "react";
+import { useLocation, useParams } from "react-router-dom";
 import AOS from "aos";
-import { 
-  getAttractionDetail, 
-  type Destination, 
-  getAllNearbyServices, 
-  type NearbyService 
+import {
+  getAttractionDetail,
+  getCatalogItemDetail,
+  mapCatalogItemToDestination,
+  type Destination,
+  getAllNearbyServices,
+  type NearbyService,
 } from "../../../services/destinationService";
 import { getHotelDetail } from "../../../services/hotelService";
 import { getRestaurantDetail } from "../../../services/restaurantService";
 
+type DetailType = "hotel" | "restaurant" | "attraction";
+
 export const useDestinationDetail = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id, slug } = useParams<{ id: string; slug: string }>();
+  const location = useLocation();
   const [data, setData] = useState<Destination | null>(null);
-  const [nearbyServices, setNearbyServices] = useState<NearbyService[]>([]); 
+  const [nearbyServices, setNearbyServices] = useState<NearbyService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string>("overview");
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
+    const requestId = ++requestIdRef.current;
+    const isCatalogRoute = Boolean(slug);
+    const identifier = slug ?? id;
+
     const fetchAllData = async () => {
-      if (!id) return;
-      
-      const isHotel = window.location.pathname.includes('/hotel/');
-      const isRestaurant = window.location.pathname.includes('/restaurant/');
-      const targetType: "hotel" | "restaurant" | "attraction" = isHotel 
-        ? "hotel" 
-        : isRestaurant 
-        ? "restaurant" 
-        : "attraction";
+      if (!identifier) {
+        if (requestIdRef.current !== requestId) return;
+        setIsLoading(false);
+        return;
+      }
+
+      const isHotel = location.pathname.includes("/hotel/");
+      const isRestaurant = location.pathname.includes("/restaurant/");
+      const targetType: DetailType = isHotel
+        ? "hotel"
+        : isRestaurant
+          ? "restaurant"
+          : "attraction";
 
       try {
+        if (requestIdRef.current !== requestId) return;
         setIsLoading(true);
-
-        let detailRes;
-        if (isHotel) detailRes = await getHotelDetail(id);
-        else if (isRestaurant) detailRes = await getRestaurantDetail(id);
-        else detailRes = await getAttractionDetail(id);
-
-        if (detailRes.data && detailRes.data.status === 200 && detailRes.data.data) {
-          const mainData = detailRes.data.data;
-          setData(mainData);
-          document.title = `${mainData.name} - TravelAi`;
-          
-          try {
-            const nearbyRes = await getAllNearbyServices(id, targetType);
-            if (nearbyRes.status === 200 && nearbyRes.data && nearbyRes.data.length > 0) {
-              const rawServices = nearbyRes.data.filter(s => s.status === 'ACTIVE');
-              const uniqueServices = rawServices.filter((v, i, a) => a.findIndex(t => t.id === v.id) === i);
-              setNearbyServices(uniqueServices);
-            } else {
-              setNearbyServices([]);
-            }
-          } catch (err) {
-            console.warn("Unable to load nearby services from backend:", err);
-            setNearbyServices([]);
-          }
-        } else {
-          throw new Error("Destination detail response is empty");
-        }
-      } catch (err) {
-        console.warn("Unable to load destination detail from backend:", err);
         setData(null);
         setNearbyServices([]);
+        setActiveTab("overview");
+
+        if (isCatalogRoute) {
+          const detailRes = await getCatalogItemDetail(identifier);
+          if (requestIdRef.current !== requestId) return;
+          const item = detailRes.data.data;
+          if (!item) throw new Error("Catalog detail response is empty");
+          const mainData = mapCatalogItemToDestination(item);
+          setData(mainData);
+          document.title = `${mainData.name} - VivuGo`;
+          return;
+        }
+
+        let detailRes;
+        if (isHotel) detailRes = await getHotelDetail(identifier);
+        else if (isRestaurant) detailRes = await getRestaurantDetail(identifier);
+        else detailRes = await getAttractionDetail(identifier);
+
+        if (requestIdRef.current !== requestId) return;
+        if (detailRes.data?.status !== 200 || !detailRes.data.data) {
+          throw new Error("Destination detail response is empty");
+        }
+
+        const mainData = detailRes.data.data;
+        setData(mainData);
+        document.title = `${mainData.name} - VivuGo`;
+
+        try {
+          const nearbyRes = await getAllNearbyServices(identifier, targetType);
+          if (requestIdRef.current !== requestId) return;
+          if (nearbyRes.status === 200 && nearbyRes.data && nearbyRes.data.length > 0) {
+            const rawServices = nearbyRes.data.filter((service) => service.status === "ACTIVE");
+            setNearbyServices(rawServices.filter((service, index, all) =>
+              all.findIndex((candidate) => candidate.id === service.id) === index,
+            ));
+          }
+        } catch {
+          if (requestIdRef.current === requestId) setNearbyServices([]);
+        }
+      } catch {
+        if (requestIdRef.current === requestId) {
+          setData(null);
+          setNearbyServices([]);
+        }
       } finally {
-        setIsLoading(false);
+        if (requestIdRef.current === requestId) setIsLoading(false);
       }
     };
 
-    fetchAllData();
+    void fetchAllData();
     AOS.init({ duration: 800, once: true });
     window.scrollTo(0, 0);
-  }, [id]);
-
-  const normalizedServices: NearbyService[] = nearbyServices;
+  }, [id, slug, location.pathname]);
 
   return {
     data,
@@ -80,6 +108,7 @@ export const useDestinationDetail = () => {
     isLoading,
     activeTab,
     setActiveTab,
-    normalizedServices
+    normalizedServices: nearbyServices,
+    isCatalogRoute: Boolean(slug),
   };
 };

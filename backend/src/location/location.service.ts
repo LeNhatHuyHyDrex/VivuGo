@@ -59,7 +59,9 @@ export class LocationService {
     });
     const items = catalog.data
       .filter((item) => {
-        const point: Coordinates = { lat: item.location.lat, lng: item.location.lng };
+        const { lat, lng } = item.location;
+        if (lat === null || lng === null || !Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+        const point: Coordinates = { lat, lng };
         return bbox ? this.withinBbox(point, bbox) : this.distanceKm(center, point) <= radiusKm!;
       })
       .slice(0, limit);
@@ -68,7 +70,7 @@ export class LocationService {
       id: item.id,
       slug: item.slug,
       type: item.type,
-      position: { lat: item.location.lat, lng: item.location.lng },
+      position: { lat: item.location.lat!, lng: item.location.lng! },
       title: item.name,
       bookable: item.cta.canBook,
       sourceFreshness: item.provenance.source.freshness,

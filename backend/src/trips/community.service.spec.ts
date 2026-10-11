@@ -32,6 +32,9 @@ function createPrismaMock() {
     follow: { findUnique: jest.fn(), create: jest.fn(), delete: jest.fn(), count: jest.fn() },
     comment: { create: jest.fn(), findMany: jest.fn(), count: jest.fn() },
     moderationReport: { create: jest.fn() },
+    user: { findUnique: jest.fn() },
+    tripRating: { upsert: jest.fn(), aggregate: jest.fn(), findUnique: jest.fn() },
+    trip: { update: jest.fn() },
   };
 }
 
@@ -49,6 +52,9 @@ describe('CommunityService (Prisma-backed community actions)', () => {
     prisma.follow.count.mockResolvedValue(0);
     prisma.comment.count.mockResolvedValue(0);
     prisma.comment.findMany.mockResolvedValue([]);
+    prisma.user.findUnique.mockResolvedValue({ displayName: 'Lan', avatarUrl: null });
+    prisma.tripRating.aggregate.mockResolvedValue({ _avg: { score: null }, _count: { _all: 0 } });
+    prisma.tripRating.findUnique.mockResolvedValue(null);
     community = new CommunityService(trips as unknown as TripService, prisma as unknown as PrismaService);
   });
 
@@ -81,11 +87,24 @@ describe('CommunityService (Prisma-backed community actions)', () => {
     expect(unliked).toMatchObject({ likeCount: 0, viewerLiked: false });
     expect(prisma.tripLike.delete).toHaveBeenCalledWith({ where: { tripId_userId: { tripId: TRIP_ID, userId: VIEWER_ID } } });
 
-    await community.rate(TRIP_ID, VIEWER_ID, 4);
-    await community.rate(TRIP_ID, VIEWER_ID, 5);
-    await community.rate(TRIP_ID, OTHER_ID, 3);
-    // viewer's last rating is 5, other's is 3 → avg = (5+3)/2 = 4
-    await expect(community.detail(TRIP_ID, VIEWER_ID)).resolves.toMatchObject({ averageRating: 4 });
+  });
+
+  it('persists one rating per user, refreshes the trip aggregate and blocks self-rating', async () => {
+    trips.get.mockResolvedValue(makeTrip());
+    prisma.tripRating.aggregate.mockResolvedValue({ _avg: { score: 4 }, _count: { _all: 2 } });
+    prisma.tripRating.findUnique.mockResolvedValue({ score: 5 });
+
+    const entry = await community.rate(TRIP_ID, VIEWER_ID, 5);
+    expect(prisma.tripRating.upsert).toHaveBeenCalledWith({
+      where: { tripId_userId: { tripId: TRIP_ID, userId: VIEWER_ID } },
+      create: { tripId: TRIP_ID, userId: VIEWER_ID, score: 5 },
+      update: { score: 5 },
+    });
+    expect(prisma.trip.update).toHaveBeenCalledWith({ where: { id: TRIP_ID }, data: { ratingAvg: 4, ratingCount: 2 } });
+    expect(entry).toMatchObject({ averageRating: 4, ratingCount: 2, viewerRating: 5, authorName: 'Lan' });
+
+    await expect(community.rate(TRIP_ID, VIEWER_ID, 6)).rejects.toThrow(BadRequestException);
+    await expect(community.rate(TRIP_ID, OWNER_ID, 5)).rejects.toThrow(ForbiddenException);
   });
 
   it('persists follows against the trip author and skips self-follow', async () => {

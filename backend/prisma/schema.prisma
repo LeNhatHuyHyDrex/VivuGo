@@ -304,6 +304,8 @@ model User {
   paymentsRequested Refund[]                @relation("refundRequestedBy")
   trips             Trip[]
   tripLikes         TripLike[]
+  siteFeedback      SiteFeedback?  @relation("siteFeedbackAuthor")
+  tripRatings       TripRating[]   @relation("tripRatingAuthor")
   comments          Comment[]
   favorites         Favorite[]
   followers         Follow[]                @relation("follower")
@@ -525,6 +527,28 @@ model MediaAsset {
   @@map("media_assets")
 }
 
+model NewsArticle {
+  id         Int       @id @default(autoincrement())
+  slug       String    @unique
+  title      String
+  excerpt    String
+  content    String    @db.Text
+  image      String?
+  category   String
+  readTime   String?   @map("read_time")
+  isFeatured Boolean   @default(false) @map("is_featured")
+  authorName String?   @map("author_name")
+  viewCount  Int       @default(0) @map("view_count")
+  status     String    @default("PUBLISHED")
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([category, publishedAt])
+  @@index([isFeatured, publishedAt])
+  @@map("news_articles")
+}
+
 model WeatherCache {
   id           String   @id @default(uuid()) @db.Uuid
   latRounded   Decimal  @map("lat_rounded") @db.Decimal(6, 3)
@@ -577,6 +601,7 @@ model Accommodation {
 
   place           Place?                  @relation(fields: [placeId], references: [id])
   partner         PartnerProfile?         @relation(fields: [partnerId], references: [id])
+  reviewEvents    ListingReviewEvent[]
   approvedClaims  AccommodationClaim[]    @relation("approvedAccommodation")
   roomTypes       RoomType[]
   policies        AccommodationPolicy[]
@@ -725,6 +750,17 @@ model PartnerProfile {
   contactPhone String?   @map("contact_phone")
   status       String    @default("PENDING")
   verifiedAt   DateTime? @map("verified_at") @db.Timestamptz(6)
+  /// Application details captured by the web "Trở thành đối tác" form.
+  businessType    String?   @map("business_type")
+  city            String?
+  address         String?
+  website         String?
+  applicationNote String?   @map("application_note")
+  submittedAt     DateTime? @map("submitted_at") @db.Timestamptz(6)
+  /// Admin decision on the application (approve/reject/suspend).
+  decisionReason  String?   @map("decision_reason")
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz(6)
+  decidedBy       String?   @map("decided_by") @db.Uuid
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -733,6 +769,21 @@ model PartnerProfile {
   claims         AccommodationClaim[]
 
   @@map("partner_profiles")
+}
+
+/// Admin review trail for a partner listing (submit, approve, reject, suspend, reopen).
+model ListingReviewEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  accommodationId String   @map("accommodation_id") @db.Uuid
+  action          String
+  reason          String?
+  actorId         String?  @map("actor_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  accommodation Accommodation @relation(fields: [accommodationId], references: [id], onDelete: Cascade)
+
+  @@index([accommodationId, createdAt(sort: Desc)])
+  @@map("listing_review_events")
 }
 
 model AccommodationClaim {
@@ -1018,6 +1069,7 @@ model Trip {
   coverMedia      MediaAsset?          @relation("tripCoverMedia", fields: [coverMediaId], references: [id])
   days            TripDay[]
   likes           TripLike[]
+  ratings         TripRating[]         @relation("tripRatings")
   comments        Comment[]
   usesAsSource    TripUse[]            @relation("tripUseSource")
   usesAsDerived   TripUse?             @relation("tripUseDerived")
@@ -1065,6 +1117,9 @@ model TripItem {
   distanceMetersFromPrevious Int?           @map("distance_meters_from_previous")
   note                       String?
   aiRationale                String?        @map("ai_rationale")
+  /// Display snapshot (image, coordinates, address, cost source, lodging stay data) so a saved
+  /// trip renders exactly like the plan even for discovery items without a catalog row.
+  snapshot                   Json?
   createdAt                  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -1167,6 +1222,40 @@ model Follow {
 
   @@id([followerId, followeeId])
   @@map("follows")
+}
+
+/// One website-wide feedback per user (editable). Separate from stay reviews, which need a completed booking.
+model SiteFeedback {
+  id             String       @id @default(uuid()) @db.Uuid
+  userId         String       @unique @map("user_id") @db.Uuid
+  rating         Int          @db.SmallInt
+  body           String
+  status         ReviewStatus @default(PUBLISHED)
+  moderatedBy    String?      @map("moderated_by") @db.Uuid
+  moderatedAt    DateTime?    @map("moderated_at") @db.Timestamptz(6)
+  moderationNote String?      @map("moderation_note")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation("siteFeedbackAuthor", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("site_feedback")
+}
+
+/// A user's 1-5 score for a public trip (one per user per trip).
+model TripRating {
+  tripId    String   @map("trip_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  score     Int      @db.SmallInt
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  trip Trip @relation("tripRatings", fields: [tripId], references: [id], onDelete: Cascade)
+  user User @relation("tripRatingAuthor", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([tripId, userId])
+  @@map("trip_ratings")
 }
 
 model Review {
@@ -1434,6 +1523,30 @@ model AiRun {
   @@index([userId, createdAt(sort: Desc)])
   @@index([status, createdAt(sort: Desc)])
   @@map("ai_runs")
+}
+
+/// One row per model call made by an AI feature (web traffic or admin playground).
+/// Inputs/outputs are stored as short redacted previews, never full conversations.
+model AiCallLog {
+  id               String   @id @default(uuid()) @db.Uuid
+  feature          String
+  source           String   @default("WEB")
+  providerId       String?  @map("provider_id")
+  model            String?
+  status           String
+  userId           String?  @map("user_id") @db.Uuid
+  inputPreview     String?  @map("input_preview")
+  outputPreview    String?  @map("output_preview")
+  promptTokens     Int      @default(0) @map("prompt_tokens")
+  completionTokens Int      @default(0) @map("completion_tokens")
+  tokensEstimated  Boolean  @default(false) @map("tokens_estimated")
+  latencyMs        Int      @default(0) @map("latency_ms")
+  error            String?
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([feature, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("ai_call_logs")
 }
 
 model AiUsageDaily {

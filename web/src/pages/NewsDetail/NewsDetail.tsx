@@ -36,7 +36,7 @@ const NewsDetail: React.FC = () => {
       setIsLoading(true);
       try {
         const res = await getNewsDetail(id);
-        if (res.data && res.data.status === 200 && res.data.data) {
+        if (res.data?.data) {
           const detail = res.data.data as NewsItem;
           setNewsItem(detail);
           
@@ -72,8 +72,14 @@ const NewsDetail: React.FC = () => {
     toast.success("Đã sao chép liên kết bài viết vào bộ nhớ tạm!");
   };
 
-  const handleMockShare = (platform: string) => {
-    toast.info(`Tính năng chia sẻ qua ${platform} sẽ sớm được cập nhật!`);
+  const handleShare = (platform: "facebook" | "twitter" | "linkedin") => {
+    const url = encodeURIComponent(window.location.href);
+    const links = {
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${url}`,
+      twitter: `https://twitter.com/intent/tweet?url=${url}`,
+      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+    } as const;
+    window.open(links[platform], "_blank", "noopener,noreferrer,width=640,height=560");
   };
 
   // Định dạng lại nội dung dạng text thô có xuống dòng thành thẻ HTML <br />
@@ -220,21 +226,21 @@ const NewsDetail: React.FC = () => {
               <div className={styles.shareActions}>
                 <button 
                   className={`${styles.shareBtn} ${styles.btnFacebook}`} 
-                  onClick={() => handleMockShare("Facebook")}
+                  onClick={() => handleShare("facebook")}
                   title="Chia sẻ Facebook"
                 >
                   <FacebookLogo size={20} weight="fill" />
                 </button>
                 <button 
                   className={`${styles.shareBtn} ${styles.btnTwitter}`} 
-                  onClick={() => handleMockShare("Twitter")}
+                  onClick={() => handleShare("twitter")}
                   title="Chia sẻ Twitter"
                 >
                   <TwitterLogo size={20} weight="fill" />
                 </button>
                 <button 
                   className={`${styles.shareBtn} ${styles.btnLinkedin}`} 
-                  onClick={() => handleMockShare("LinkedIn")}
+                  onClick={() => handleShare("linkedin")}
                   title="Chia sẻ LinkedIn"
                 >
                   <LinkedinLogo size={20} weight="fill" />

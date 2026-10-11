@@ -15,6 +15,19 @@ const MAX_BUDGET_LEVEL = 32;
 const MAX_LIST_ITEMS = 20;
 const MAX_LIST_ITEM_LENGTH = 40;
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Legacy UI labels mapped to catalog entity types. */
+const FAVORITE_TYPE_ALIASES: Record<string, string> = {
+  ATTRACTION: 'PLACE',
+  HOTEL: 'ACCOMMODATION',
+};
+
+export interface FavoriteRef {
+  entityType: string;
+  entityId: string;
+  createdAt: string;
+}
+
 /** `en-US`, `vi`, `vi-VN` — BCP-47 style language tags only. */
 const LOCALE_PATTERN = /^[a-z]{2}(-[A-Z]{2})?$/;
 
@@ -92,6 +105,51 @@ export class ProfileService {
       update: data,
     });
     return this.toPreferences(saved);
+  }
+
+  // ─── Saved places (favorites) ───
+
+  /** Only persisted catalog rows can be favorited — never synthetic slugs. */
+  private favoriteRef(entityType: string, entityId: string): { entityType: string; entityId: string } {
+    const type = FAVORITE_TYPE_ALIASES[entityType?.trim().toUpperCase()] ?? entityType?.trim().toUpperCase();
+    if (type !== 'PLACE' && type !== 'RESTAURANT' && type !== 'ACCOMMODATION') {
+      throw new BadRequestException('entityType must be PLACE, RESTAURANT or ACCOMMODATION.');
+    }
+    if (typeof entityId !== 'string' || !UUID_PATTERN.test(entityId)) {
+      throw new BadRequestException('entityId must be a catalog record id.');
+    }
+    return { entityType: type, entityId };
+  }
+
+  async listFavorites(userId: string): Promise<FavoriteRef[]> {
+    const rows = await this.prisma.favorite.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: { entityType: true, entityId: true, createdAt: true },
+    });
+    return rows.map((row) => ({
+      entityType: row.entityType,
+      entityId: row.entityId,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  async addFavorite(userId: string, entityType: string, entityId: string): Promise<FavoriteRef> {
+    const ref = this.favoriteRef(entityType, entityId);
+    const row = await this.prisma.favorite.upsert({
+      where: { userId_entityType_entityId: { userId, entityType: ref.entityType, entityId: ref.entityId } },
+      create: { userId, entityType: ref.entityType, entityId: ref.entityId },
+      update: {},
+    });
+    return { entityType: row.entityType, entityId: row.entityId, createdAt: row.createdAt.toISOString() };
+  }
+
+  async removeFavorite(userId: string, entityType: string, entityId: string): Promise<{ deleted: boolean }> {
+    const ref = this.favoriteRef(entityType, entityId);
+    const result = await this.prisma.favorite.deleteMany({
+      where: { userId, entityType: ref.entityType, entityId: ref.entityId },
+    });
+    return { deleted: result.count > 0 };
   }
 
   // ─── Validation helpers ───

@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import "aos/dist/aos.css";
 
 // Import các Component con
@@ -20,16 +20,23 @@ import { useSession } from "../../context/SessionContext";
 import { useDestinationDetail } from "./hooks/useDestinationDetail";
 
 const DestinationDetail: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const {
     data,
     isLoading,
     activeTab,
     setActiveTab,
-    normalizedServices
+    normalizedServices,
+    isCatalogRoute,
   } = useDestinationDetail();
   const { status } = useSession();
   const navigate = useNavigate();
-  const isHotelPage = window.location.pathname.includes("/hotel/");
+  const targetType = data?.catalog?.type === "ACCOMMODATION"
+    ? "hotel"
+    : data?.catalog?.type === "RESTAURANT"
+      ? "restaurant"
+      : "attraction";
+  const canBook = data?.catalog?.type === "ACCOMMODATION" && data.catalog.cta.canBook === true;
 
   if (isLoading) return (
     <div className={styles.loadingWrapper}>
@@ -62,20 +69,40 @@ const DestinationDetail: React.FC = () => {
             <ServicesTab 
               services={normalizedServices} 
               targetId={data.id}
-              targetType={window.location.pathname.includes('/hotel/') ? 'hotel' : window.location.pathname.includes('/restaurant/') ? 'restaurant' : 'attraction'}
+              targetType={targetType}
             />
           )}
-          {activeTab === "reviews" && <ReviewsTab reviews={data.reviewsData} />}
+          {activeTab === "reviews" && (
+            <ReviewsTab reviews={data.reviewsData} rating={data.rating} reviewsText={data.reviews} catalog={data.catalog} />
+          )}
           {activeTab === "tips" && <TipsTab tips={data.travelTips} />}
         </div>
         
         <div className={styles.sidebarStack}>
           <Sidebar data={data} />
-          {isHotelPage && data?.id && (
+          {data.catalog && !canBook && (
+            <div className={styles.catalogNotice} role="status">
+              {data.catalog.provenance.attributionRequired && (
+                <strong>Nguồn khám phá bên ngoài · </strong>
+              )}
+              {data.catalog.cta.reason === "STALE"
+                ? "Thông tin cần được làm mới trước khi sử dụng."
+                : data.catalog.cta.reason === "INVENTORY_UNAVAILABLE"
+                  ? "Hiện chưa có phòng khả dụng để đặt trên VivuGo."
+                  : "Đây là thông tin khám phá, chưa hỗ trợ đặt trực tiếp trên VivuGo."}
+            </div>
+          )}
+          {canBook && data?.id && (
             <BookingWidget
-              accommodationId={data.id}
+              accommodationId={String(data.id)}
               isAuthenticated={status === "authenticated"}
               onRequireLogin={() => navigate("/auth")}
+              initial={{
+                checkIn: searchParams.get("checkIn") ?? undefined,
+                checkOut: searchParams.get("checkOut") ?? undefined,
+                guests: Number(searchParams.get("guests")) || undefined,
+                rooms: Number(searchParams.get("rooms")) || undefined,
+              }}
             />
           )}
         </div>

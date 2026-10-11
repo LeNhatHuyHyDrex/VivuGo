@@ -9,22 +9,53 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 @Injectable()
 export class CommunityService {
-  /**
-   * Per-user trip ratings are kept in memory: the schema has no trip-rating entity
-   * (`reviews` is accommodation-scoped and `trips` only stores aggregates), so this is
-   * the one community action that is not yet persisted. Likes, follows, comments and
-   * reports all go through Prisma.
-   */
-  private readonly ratings = new Map<string, Map<string, number>>();
-
   constructor(
     private readonly trips: TripService,
     private readonly prisma: PrismaService
   ) {}
 
+  /** Feed entries are built with a fixed number of batched queries, independent of feed size. */
   async feed(viewerId: string): Promise<CommunityEntry[]> {
     const trips = await this.trips.listPublic();
-    return Promise.all(trips.map((trip) => this.toEntry(trip, viewerId)));
+    if (trips.length === 0) return [];
+    const tripIds = trips.map((trip) => trip.id);
+    const ownerIds = [...new Set(trips.map((trip) => trip.ownerId))];
+    const viewer = UUID_PATTERN.test(viewerId) ? viewerId : null;
+    const [likes, comments, followers, owners, ratings, viewerLikes, viewerFollows, viewerRatings] = await Promise.all([
+      this.prisma.tripLike.groupBy({ by: ['tripId'], where: { tripId: { in: tripIds } }, _count: { _all: true } }),
+      this.prisma.comment.groupBy({ by: ['tripId'], where: { tripId: { in: tripIds }, status: 'PUBLISHED', deletedAt: null }, _count: { _all: true } }),
+      this.prisma.follow.groupBy({ by: ['followeeId'], where: { followeeId: { in: ownerIds } }, _count: { _all: true } }),
+      this.prisma.user.findMany({ where: { id: { in: ownerIds } }, select: { id: true, displayName: true, avatarUrl: true } }),
+      this.prisma.tripRating.groupBy({ by: ['tripId'], where: { tripId: { in: tripIds } }, _avg: { score: true }, _count: { _all: true } }),
+      viewer ? this.prisma.tripLike.findMany({ where: { userId: viewer, tripId: { in: tripIds } }, select: { tripId: true } }) : Promise.resolve([]),
+      viewer ? this.prisma.follow.findMany({ where: { followerId: viewer, followeeId: { in: ownerIds } }, select: { followeeId: true } }) : Promise.resolve([]),
+      viewer ? this.prisma.tripRating.findMany({ where: { userId: viewer, tripId: { in: tripIds } }, select: { tripId: true, score: true } }) : Promise.resolve([]),
+    ]);
+    const likeBy = new Map(likes.map((row) => [row.tripId, row._count._all]));
+    const commentBy = new Map(comments.map((row) => [row.tripId, row._count._all]));
+    const followerBy = new Map(followers.map((row) => [row.followeeId, row._count._all]));
+    const ownerBy = new Map(owners.map((row) => [row.id, row]));
+    const ratingBy = new Map(ratings.map((row) => [row.tripId, row]));
+    const liked = new Set(viewerLikes.map((row) => row.tripId));
+    const following = new Set(viewerFollows.map((row) => row.followeeId));
+    const myRating = new Map(viewerRatings.map((row) => [row.tripId, row.score]));
+    return trips.map((trip) => {
+      const rating = ratingBy.get(trip.id);
+      const owner = ownerBy.get(trip.ownerId);
+      return {
+        trip,
+        likeCount: likeBy.get(trip.id) ?? 0,
+        commentCount: commentBy.get(trip.id) ?? 0,
+        followerCount: followerBy.get(trip.ownerId) ?? 0,
+        viewerLiked: liked.has(trip.id),
+        viewerFollowing: viewer !== trip.ownerId && following.has(trip.ownerId),
+        averageRating: rating?._avg.score == null ? undefined : Math.round(rating._avg.score * 10) / 10,
+        ratingCount: rating?._count._all ?? 0,
+        viewerRating: myRating.get(trip.id),
+        authorName: owner?.displayName ?? undefined,
+        authorAvatar: owner?.avatarUrl ?? undefined,
+      };
+    });
   }
 
   async detail(tripId: string, viewerId: string): Promise<CommunityEntry> {
@@ -56,8 +87,21 @@ export class CommunityService {
   async rate(tripId: string, userId: string, score: number): Promise<CommunityEntry> {
     await this.trips.get(tripId, userId);
     if (!Number.isInteger(score) || score < 1 || score > 5) throw new BadRequestException('Rating must be an integer from 1 to 5.');
-    if (!this.ratings.has(tripId)) this.ratings.set(tripId, new Map());
-    this.ratings.get(tripId)!.set(userId, score);
+    const trip = await this.trips.get(tripId, userId);
+    if (trip.ownerId === userId) throw new ForbiddenException('You cannot rate your own trip.');
+    await this.prisma.tripRating.upsert({
+      where: { tripId_userId: { tripId, userId } },
+      create: { tripId, userId, score },
+      update: { score },
+    });
+    const aggregate = await this.prisma.tripRating.aggregate({ where: { tripId }, _avg: { score: true }, _count: { _all: true } });
+    await this.prisma.trip.update({
+      where: { id: tripId },
+      data: {
+        ratingAvg: aggregate._avg.score === null ? null : Math.round(aggregate._avg.score * 10) / 10,
+        ratingCount: aggregate._count._all,
+      },
+    });
     return this.detail(tripId, userId);
   }
 
@@ -75,8 +119,9 @@ export class CommunityService {
     const comments = await this.prisma.comment.findMany({
       where: { tripId, status: 'PUBLISHED', deletedAt: null },
       orderBy: { createdAt: 'asc' },
+      include: { user: { select: { displayName: true, avatarUrl: true } } },
     });
-    return comments.map((comment) => this.toComment(comment));
+    return comments.map((comment) => this.toComment(comment, comment.user));
   }
 
   async report(reporterId: string, target: 'TRIP' | 'COMMENT' | 'REVIEW' | 'USER', targetId: string, reason: string): Promise<CommunityReport> {
@@ -91,15 +136,18 @@ export class CommunityService {
 
   private async toEntry(trip: Trip, viewerId: string): Promise<CommunityEntry> {
     const tripId = trip.id;
-    const [likeCount, commentCount, followerCount, viewerLiked, viewerFollowing] = await Promise.all([
+    const [likeCount, commentCount, followerCount, viewerLiked, viewerFollowing, owner, ratingAgg, viewerRating] = await Promise.all([
       this.prisma.tripLike.count({ where: { tripId } }),
       this.prisma.comment.count({ where: { tripId, status: 'PUBLISHED', deletedAt: null } }),
       this.prisma.follow.count({ where: { followeeId: trip.ownerId } }),
       this.hasLiked(tripId, viewerId),
       this.isFollowing(trip.ownerId, viewerId),
+      this.prisma.user.findUnique({ where: { id: trip.ownerId }, select: { displayName: true, avatarUrl: true } }),
+      this.prisma.tripRating.aggregate({ where: { tripId }, _avg: { score: true }, _count: { _all: true } }),
+      UUID_PATTERN.test(viewerId)
+        ? this.prisma.tripRating.findUnique({ where: { tripId_userId: { tripId, userId: viewerId } }, select: { score: true } })
+        : Promise.resolve(null),
     ]);
-    const ratingMap = this.ratings.get(tripId) ?? new Map<string, number>();
-    const ratingValues = [...ratingMap.values()];
     return {
       trip,
       likeCount,
@@ -107,7 +155,11 @@ export class CommunityService {
       followerCount,
       viewerLiked,
       viewerFollowing,
-      averageRating: ratingValues.length > 0 ? Math.round((ratingValues.reduce((a, b) => a + b, 0) / ratingValues.length) * 10) / 10 : undefined,
+      averageRating: ratingAgg._avg.score === null ? undefined : Math.round(ratingAgg._avg.score * 10) / 10,
+      ratingCount: ratingAgg._count._all,
+      viewerRating: viewerRating?.score,
+      authorName: owner?.displayName ?? undefined,
+      authorAvatar: owner?.avatarUrl ?? undefined,
     };
   }
 
@@ -124,8 +176,13 @@ export class CommunityService {
     return follow !== null;
   }
 
-  private toComment(row: { id: string; tripId: string | null; userId: string; body: string; status: string; createdAt: Date }): CommunityComment {
+  private toComment(
+    row: { id: string; tripId: string | null; userId: string; body: string; status: string; createdAt: Date },
+    author?: { displayName: string | null; avatarUrl: string | null } | null
+  ): CommunityComment {
     return {
+      authorName: author?.displayName ?? undefined,
+      authorAvatar: author?.avatarUrl ?? undefined,
       id: row.id,
       tripId: row.tripId ?? '',
       authorId: row.userId,

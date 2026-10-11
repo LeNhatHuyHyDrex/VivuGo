@@ -1,384 +1,230 @@
-import React, { useState, useRef, useEffect } from "react";
-import {
-  CaretLeft,
-  CaretRight,
-} from "@phosphor-icons/react";
-import styles from "./HighlightLocations.module.scss";
-import AnimatedButton from "../../../../components/Ui/AnimatedButton/AnimatedButton";
-import {
-  getFeaturedAttractions,
-  type HighlightItem,
-} from "../../../../services/highlightService";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Link } from "react-router-dom";
+import { CaretLeft, CaretRight, MapPin, Star } from "@phosphor-icons/react";
+import { motion, useReducedMotion } from "framer-motion";
 import SkeletonCard from "../../../../components/Ui/SkeletonCard/SkeletonCard";
-import LocationCard from "../../../../components/Ui/LocationCard/LocationCard";
 import StatusState from "../../../../components/Ui/StatusState/StatusState";
-import { motion, AnimatePresence } from "framer-motion";
-import bgVideo from "../../../../assets/video/Da_Nang.mp4";
+import { getFeaturedLocations, type FeaturedLocation } from "./catalogService";
+import styles from "./HighlightLocations.module.scss";
 
-// Thêm Interface cho Props
 interface HighlightLocationsProps {
-  titlePrimary: string; // Ví dụ: "Gợi ý"
-  titleHighlight: string; // Ví dụ: "nổi bật"
-  description?: string; // Mô tả nhỏ bên dưới tiêu đề
-  locationFilter?: string; // Tên khu vực/tỉnh thành để lọc lân cận
-  currentId?: string | number; // ID của địa điểm đang xem để loại bỏ khỏi danh sách gợi ý
+  titlePrimary: string;
+  titleHighlight: string;
+  description?: string;
+  locationFilter?: string;
+  currentId?: string | number;
 }
-const HighlightLocations: React.FC<HighlightLocationsProps> = ({
-  titlePrimary,
-  titleHighlight,
-  description,
-  locationFilter,
-  currentId
-}) => {
-  const [items, setItems] = useState<HighlightItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<boolean>(false);
-  const [isExpanded, setIsExpanded] = useState<boolean>(false);
-  const [activeIndex, setActiveIndex] = useState<number>(0);
-  const sliderRef = useRef<HTMLDivElement>(null);
-  
-  // Cơ chế Cache cho trang chủ
-  const cacheRef = useRef<Record<string, HighlightItem[]>>({});
 
-  // Chỉ tải dữ liệu khi component xuất hiện trên màn hình (Intersection Observer)
+const TYPE_LABEL: Record<FeaturedLocation["type"], string> = {
+  PLACE: "Địa điểm",
+  RESTAURANT: "Ẩm thực",
+  ACCOMMODATION: "Lưu trú",
+};
+
+function detailPath(item: FeaturedLocation) {
+  return `/catalog/${encodeURIComponent(item.slug)}`;
+}
+
+function FeaturedCard({ item, interactive }: { item: FeaturedLocation; interactive: boolean }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const image = item.imageUrl && !imageFailed ? (
+    <img src={item.imageUrl} alt={item.name} loading="lazy" onError={() => setImageFailed(true)} />
+  ) : (
+    <div className={styles.imageMissing} aria-label="Chưa có ảnh cho địa điểm này">
+      <MapPin size={32} aria-hidden="true" />
+      <span>Chưa có ảnh</span>
+    </div>
+  );
+  const location = [item.addressLine, item.city].filter(Boolean).join(", ");
+  const card = (
+    <article className={styles.locationCard}>
+      <div className={styles.imageContainer}>{image}</div>
+      <div className={styles.cardInfo}>
+        <div className={styles.infoHead}>
+          <span className={styles.typeBadge}>{TYPE_LABEL[item.type]}</span>
+          {item.rating !== undefined && item.reviewCount !== undefined && (
+            <span className={styles.ratingBadge}>
+              <Star size={14} weight="fill" aria-hidden="true" /> {item.rating.toLocaleString("vi-VN")}
+              <span className={styles.reviewCount}>({item.reviewCount.toLocaleString("vi-VN")})</span>
+            </span>
+          )}
+        </div>
+        <h3>{item.name}</h3>
+        {item.description && <p>{item.description}</p>}
+        {location && <div className={styles.locationName}><MapPin size={16} aria-hidden="true" /> {location}</div>}
+        <div className={styles.cardFooter}>
+          <span>{item.bookability === "VIVUGO_BOOKABLE" ? "Có thể đặt trên VivuGo" : item.bookability === "DISCOVERY_ONLY" ? "Chỉ khám phá" : "Chưa thể đặt"}</span>
+          {item.freshness === "STALE" && <span>Dữ liệu cần cập nhật</span>}
+          {interactive && <span className={styles.viewDetail}>Xem chi tiết →</span>}
+        </div>
+      </div>
+    </article>
+  );
+  return interactive ? <Link className={styles.cardLink} to={detailPath(item)} aria-label={`Xem chi tiết ${item.name}`}>{card}</Link> : card;
+}
+
+export default function HighlightLocations({
+  titlePrimary, titleHighlight, description, locationFilter, currentId,
+}: HighlightLocationsProps) {
+  const [items, setItems] = useState<FeaturedLocation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [hasInView, setHasInView] = useState(false);
-  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const [windowWidth, setWindowWidth] = useState(() => typeof window === "undefined" ? 1200 : window.innerWidth);
   const sectionRef = useRef<HTMLElement>(null);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    const handleResize = () => setWindowWidth(window.innerWidth);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    const onResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setHasInView(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    if (sectionRef.current) observer.observe(sectionRef.current);
+    if (!sectionRef.current) return;
+    if (!("IntersectionObserver" in window)) {
+      setHasInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setHasInView(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.1 });
+    observer.observe(sectionRef.current);
     return () => observer.disconnect();
   }, []);
 
-
-
   useEffect(() => {
     if (!hasInView) return;
-
     const controller = new AbortController();
-    
-    const fetchData = async () => {
-      setLoading(true);
-      setError(false);
-      setItems([]); 
-
-      if (cacheRef.current["featured"]) {
-        setItems(cacheRef.current["featured"]);
-        setLoading(false);
-        return;
-      }
-      
-      try {
-        const res = await getFeaturedAttractions(10);
-        const allFetchedItems = res.data?.data || [];
-
+    setLoading(true);
+    setError(false);
+    getFeaturedLocations({ city: locationFilter, limit: 10, signal: controller.signal })
+      .then((fetched) => {
         if (controller.signal.aborted) return;
-
-        let filtered = (allFetchedItems || []).filter(item => item.status === 'ACTIVE');
-
-        if (currentId) {
-          filtered = filtered.filter(item => item.id.toString() !== currentId.toString());
-        }
-
-        cacheRef.current["featured"] = filtered;
-        setItems(filtered);
-      } catch (error) {
-        if (error instanceof Error && error.name !== 'AbortError') {
-          console.error("Lỗi khi tải dữ liệu Highlight:", error);
-          
-          const fakeData: HighlightItem[] = [
-            {
-              id: 9991,
-              name: "Cầu Vàng",
-              location: "Đà Nẵng",
-              rating: 4.8,
-              reviewCount: 1250,
-              imageUrl: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=1200&q=80",
-              description: "Tác phẩm kiến trúc kỳ vĩ lơ lửng giữa mây ngàn của đỉnh Bà Nà Hills, được nâng đỡ bởi đôi bàn tay khổng lồ rêu phong cổ kính, mở ra một tầm nhìn bao quát toàn cảnh núi non hùng vĩ và dải bờ biển Đà Nẵng xinh đẹp tuyệt trần.",
-              type: "pin",
-              category: "Địa điểm tham quan",
-              averagePrice: 0,
-              provinceId: 2,
-              status: "ACTIVE"
-            },
-            {
-              id: 9992,
-              name: "Đại Nội Huế",
-              location: "Thừa Thiên Huế",
-              rating: 4.7,
-              reviewCount: 980,
-              imageUrl: "https://images.unsplash.com/photo-1544077960-604201fe74bc?auto=format&fit=crop&w=1200&q=80",
-              description: "Quần thể di tích lịch sử và kiến trúc nghệ thuật cung đình đỉnh cao của triều Nguyễn - vương triều cuối cùng của Việt Nam. Nơi đây lưu giữ trọn vẹn những nét văn hóa cung đình cổ kính và những giá trị di sản thế giới độc đáo được UNESCO công nhận.",
-              type: "pin",
-              category: "Di tích lịch sử",
-              averagePrice: 150000,
-              provinceId: 1,
-              status: "ACTIVE"
-            },
-            {
-              id: 9993,
-              name: "Phố cổ Hội An",
-              location: "Quảng Nam",
-              rating: 4.9,
-              reviewCount: 2100,
-              imageUrl: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=1200&q=80",
-              description: "Đô thị cổ bên bờ sông Hoài hiền hòa, lung linh huyền ảo với muôn sắc đèn lồng thủ công rực rỡ khi đêm về. Nơi đây quyến rũ du khách bởi những mái ngói rêu phong cổ kính, ẩm thực phong phú và những con người vô cùng thân thiện mến khách.",
-              type: "pin",
-              category: "Phố cổ",
-              averagePrice: 0,
-              provinceId: 3,
-              status: "ACTIVE"
-            },
-            {
-              id: 9994,
-              name: "Bà Nà Hills",
-              location: "Đà Nẵng",
-              rating: 4.6,
-              reviewCount: 1500,
-              imageUrl: "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=1200&q=80",
-              description: "Thiên đường nghỉ dưỡng và vui chơi giải trí hàng đầu Đông Nam Á tọa lạc trên đỉnh Núi Chúa. Nơi đây sở hữu khí hậu 4 mùa trong một ngày độc đáo, khu phố Pháp lãng mạn hoài cổ cùng tuyến cáp treo đạt nhiều kỷ lục thế giới.",
-              type: "pin",
-              category: "Khu du lịch sinh thái",
-              averagePrice: 850000,
-              provinceId: 2,
-              status: "ACTIVE"
-            },
-            {
-              id: 9995,
-              name: "Thánh địa Mỹ Sơn",
-              location: "Quảng Nam",
-              rating: 4.5,
-              reviewCount: 650,
-              imageUrl: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80",
-              description: "Thung lũng linh thiêng lưu giữ quần thể đền tháp Chămpa cổ kính rêu phong cổ kính được bao bọc bởi đồi núi trùng điệp. Nơi đây là kiệt tác nghệ thuật kiến trúc gạch nung độc đáo và là minh chứng lịch sử về một nền văn minh huy hoàng từng rực rỡ.",
-              type: "pin",
-              category: "Di tích lịch sử",
-              averagePrice: 150000,
-              provinceId: 3,
-              status: "ACTIVE"
-            }
-          ];
-
-          let filtered = fakeData.filter(item => item.status === 'ACTIVE');
-          if (currentId) {
-            filtered = filtered.filter(item => item.id.toString() !== currentId.toString());
-          }
-          
-          cacheRef.current["featured"] = filtered;
-          setItems(filtered);
-          setError(false);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchData();
-    setIsExpanded(false);
-
+        setItems(fetched.filter((item) => item.id !== String(currentId ?? "") && item.slug !== String(currentId ?? "")));
+        setActiveIndex(0);
+        setIsExpanded(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
-  }, [locationFilter, currentId, hasInView]);
+  }, [hasInView, locationFilter, currentId, retry]);
 
-
-
-  const nextSlide = () => {
-    setActiveIndex((prev) => (prev + 1) % items.length);
-  };
-
-  const prevSlide = () => {
-    setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
-  };
-
-  // Tự động xoay nếu muốn, nhưng ở đây để người dùng chủ động
-  useEffect(() => {
-    if (!loading && items.length > 0 && !isExpanded) {
-      const timer = setInterval(nextSlide, 3000); // Set back to 3 seconds
-      return () => clearInterval(timer);
+  const selectOffset = (offset: number) => setActiveIndex((index) => (index + offset + items.length) % items.length);
+  const prevSlide = () => selectOffset(-1);
+  const nextSlide = () => selectOffset(1);
+  const handleCarouselKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (items.length < 2) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      selectOffset(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      selectOffset(1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setActiveIndex(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setActiveIndex(items.length - 1);
     }
-  }, [loading, items.length, isExpanded]);
+  };
 
   return (
-    <section className={styles.locations} ref={sectionRef}>
+    <section className={styles.locations} ref={sectionRef} aria-label={`${titlePrimary} ${titleHighlight}`}>
       <div className={styles.locationsContainer}>
-        <div className={styles.headerWrapper} data-aos="fade-up">
+        <div className={styles.headerWrapper}>
           <div className={styles.header}>
-            <div className={styles.headerTitle}>
-              <h2 className={styles.sectionTitle}>
-                <span>{titlePrimary}</span>
-                <span className={styles.highlightUnderline}>
-                  {titleHighlight}
-                </span>
-              </h2>
-            </div>
-            <p className={styles.sectionDescription}>{description}</p>
-          </div>
-
-          <div className={styles.controls}>
-            {/* Controls now empty as buttons moved to sides */}
+            <h2 className={styles.sectionTitle}><span>{titlePrimary}</span> <span className={styles.highlightUnderline}>{titleHighlight}</span></h2>
+            {description && <p className={styles.sectionDescription}>{description}</p>}
           </div>
         </div>
 
-        <div className={`${styles.sliderWrap} ${isExpanded ? styles.expandedMode : styles.circularMode}`}>
-          {!isExpanded && items.length > 0 && (
-            <div className={styles.sliderNav}>
-              <button
-                className={`${styles.sliderBtn} ${styles.prevBtn}`}
-                title="Trước"
-                onClick={prevSlide}
-              >
-                <CaretLeft weight="bold" />
-              </button>
-              <button
-                className={`${styles.sliderBtn} ${styles.nextBtn}`}
-                title="Sau"
-                onClick={nextSlide}
-              >
-                <CaretRight weight="bold" />
-              </button>
-            </div>
-          )}
-
-          <div
-            className={`${styles.sliderContent} ${isExpanded ? styles.gridContent : styles.carousel3D}`}
-            ref={sliderRef}
-          >
-            {loading ? (
-              Array.from({ length: 3 }).map((_, i) => (
-                <div key={`skeleton-home-${i}`} className={styles.card3D}>
-                  <SkeletonCard />
+        {loading ? (
+          <div className={styles.loadingCards} aria-busy="true" aria-label="Đang tải gợi ý">
+            {Array.from({ length: 3 }, (_, i) => <SkeletonCard key={i} />)}
+          </div>
+        ) : error ? (
+          <StatusState type="error" title="Không thể tải gợi ý" onRetry={() => setRetry((value) => value + 1)} />
+        ) : items.length === 0 ? (
+          <StatusState type="empty" title="Chưa có dữ liệu nổi bật" description="Hiện chưa có địa điểm phù hợp để gợi ý. Hãy quay lại sau." />
+        ) : (
+          <>
+            <div className={`${styles.sliderWrap} ${isExpanded ? styles.expandedMode : styles.circularMode}`}>
+              {!isExpanded && items.length > 1 && (
+                <div className={styles.sliderNav}>
+                  <button type="button" className={styles.sliderBtn} aria-label="Gợi ý trước" onClick={() => selectOffset(-1)}><CaretLeft size={24} weight="bold" /></button>
+                  <button type="button" className={styles.sliderBtn} aria-label="Gợi ý tiếp theo" onClick={() => selectOffset(1)}><CaretRight size={24} weight="bold" /></button>
                 </div>
-              ))
-            ) : error ? (
-              <StatusState 
-                type="error" 
-                onRetry={() => setHasInView(false)} 
-              />
-            ) : items && items.length > 0 ? (
-              isExpanded ? (
-                items.map((item, idx) => (
-                  <div key={`${item.type}-${item.id}`} className={styles.gridItem}>
-                    <LocationCard item={item} idx={idx} />
-                  </div>
-                ))
+              )}
+              {isExpanded ? (
+                <div className={styles.gridContent}>
+                  {items.map((item) => <div className={styles.gridItem} key={item.id}><FeaturedCard item={item} interactive /></div>)}
+                </div>
               ) : (
-                <div className={styles.perspectiveWrapper}>
-                  {items.map((item, idx) => {
-                    const total = items.length;
-                    
-                    // Calculate the shortest distance in a circular array
-                    let diff = idx - activeIndex;
-                    if (diff > total / 2) diff -= total;
-                    if (diff < -total / 2) diff += total;
-
-                    // Only render items within a certain range to keep the "circle" clean
-                    // But enough to see them coming from the back
+                <div className={styles.perspectiveWrapper} role="region" tabIndex={0} onKeyDown={handleCarouselKeyDown} aria-roledescription="carousel" aria-label="Địa điểm được gợi ý">
+                  {items.map((item, index) => {
+                    const count = items.length;
+                    let diff = index - activeIndex;
+                    if (diff > count / 2) diff -= count;
+                    if (diff < -count / 2) diff += count;
                     if (Math.abs(diff) > 3) return null;
-
-                    const isActive = diff === 0;
-                    const zIndex = 10 - Math.abs(diff);
-                    
-                    // Circular math for a stunning "vòng tròn" effect
-                    // cards move on an ellipse: x = radiusX * sin, z = radiusZ * cos
-                    const angle = diff * (Math.PI / 4); // 45 degrees apart
-                    
-                    // Desktop Spacing
-                    let baseRadiusX = windowWidth < 768 ? 140 : windowWidth < 1200 ? 220 : 300;
-                    const translateX = Math.sin(angle) * baseRadiusX;
-                    const translateZ = (Math.cos(angle) - 1) * 200; // Less depth for smaller cards
-                    const rotateY = diff * -35; // Slightly less rotation
-                    const scale = 1 - Math.abs(diff) * 0.1;
-                    const opacity = 1 - Math.abs(diff) * 0.3;
-
+                    const active = diff === 0;
+                    const radius = windowWidth < 600 ? 140 : windowWidth < 1024 ? 220 : 300;
+                    const angle = diff * Math.PI / 4;
                     return (
                       <motion.div
-                        key={`${item.type}-${item.id}`}
-                        className={`${styles.card3D} ${isActive ? styles.activeCard : ""}`}
+                        key={item.id}
+                        className={`${styles.card3D} ${active ? styles.activeCard : ""}`}
+                        aria-hidden={!active}
                         initial={false}
-                        animate={{
-                          x: translateX,
-                          z: translateZ,
-                          rotateY: rotateY,
-                          scale: scale,
-                          opacity: opacity,
-                          zIndex: zIndex,
-                        }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 250, // Balanced speed
-                          damping: 25, 
-                          mass: 1
-                        }}
-                        style={{
-                          position: "absolute",
-                          left: windowWidth < 768 ? "calc(50% - 140px)" : "calc(50% - 160px)", 
-                          top: 0,
-                          transformStyle: "preserve-3d",
-                        }}
-                        onClick={() => setActiveIndex(idx)}
-                        drag="x"
+                        animate={{ x: Math.sin(angle) * radius, z: (Math.cos(angle) - 1) * 200, rotateY: diff * -35, scale: 1 - Math.abs(diff) * 0.1, opacity: 1 - Math.abs(diff) * 0.3 }}
+                        transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 250, damping: 25, mass: 1 }}
+                        style={{ zIndex: 10 - Math.abs(diff) }}
+                        onClick={() => setActiveIndex(index)}
+                        drag={reducedMotion ? false : "x"}
                         dragConstraints={{ left: 0, right: 0 }}
                         onDragEnd={(_, info) => {
                           if (info.offset.x > 100) prevSlide();
                           else if (info.offset.x < -100) nextSlide();
                         }}
                       >
-                        <LocationCard item={item} idx={idx} />
+                        <FeaturedCard item={item} interactive={active} />
                       </motion.div>
                     );
                   })}
                 </div>
-              )
-            ) : (
-              <StatusState 
-                type="empty" 
-                title="Chưa có dữ liệu nổi bật"
-                description="Hiện tại hệ thống chưa có địa điểm nào để gợi ý cho bạn. Hãy quay lại sau nhé!"
-              />
-            )}
-          </div>
-
-          {!isExpanded && items.length > 1 && (
-            <div className={styles.paginationDots}>
-              {items.map((_, i) => (
-                <div 
-                  key={i} 
-                  className={`${styles.dot} ${i === activeIndex ? styles.activeDot : ""}`}
-                  onClick={() => setActiveIndex(i)}
-                />
-              ))}
+              )}
             </div>
-          )}
-        </div>
-
-        {items.length > 0 && (
-          <div className={styles.locationsAction} data-aos="fade-up">
-            <AnimatedButton 
-              onClick={() => setIsExpanded(!isExpanded)}
-              text={isExpanded ? "THU GỌN" : "XEM TẤT CẢ GỢI Ý"}
-            />
-          </div>
+            {!isExpanded && items.length > 1 && (
+              <div className={styles.paginationDots} role="group" aria-label="Chọn gợi ý">
+                {items.map((item, index) => (
+                  <button key={item.id} type="button" className={`${styles.dot} ${index === activeIndex ? styles.activeDot : ""}`}
+                    aria-label={`Gợi ý ${index + 1}: ${item.name}`} aria-current={index === activeIndex ? "true" : undefined}
+                    onClick={() => setActiveIndex(index)} />
+                ))}
+              </div>
+            )}
+            {items.length > 1 && (
+              <div className={styles.locationsAction}>
+                <button type="button" className={styles.expandButton} aria-expanded={isExpanded} onClick={() => setIsExpanded((value) => !value)}>
+                  {isExpanded ? "Thu gọn" : "Xem tất cả gợi ý"}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>
   );
-};
-
-export default HighlightLocations;
+}

@@ -13,13 +13,24 @@ export default defineConfig(({ mode }) => {
       },
       proxy: {
         "/api": {
-          target: env.VITE_API_URL || "http://localhost:3000",
+          target: env.VITE_API_BASE_URL || env.VITE_API_URL || "http://localhost:3000",
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/api/, ""),
           secure: false,
           configure: (proxy) => {
             proxy.on("proxyReq", (proxyReq) => {
               // Xóa header origin để backend không check CORS
+              proxyReq.removeHeader("origin");
+              proxyReq.removeHeader("referer");
+            });
+          },
+        },
+        "/v1": {
+          target: env.VITE_API_BASE_URL || env.VITE_API_URL || "http://localhost:3000",
+          changeOrigin: true,
+          secure: false,
+          configure: (proxy) => {
+            proxy.on("proxyReq", (proxyReq) => {
               proxyReq.removeHeader("origin");
               proxyReq.removeHeader("referer");
             });

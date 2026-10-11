@@ -36,3 +36,20 @@ export class ReviewModerationDto {
   @MaxLength(2000)
   note?: string;
 }
+
+/** Body for `POST /v1/admin/trips/:id/moderate`. */
+export class TripModerationDto {
+  @IsIn(['APPROVE', 'REJECT', 'HIDE'])
+  action!: 'APPROVE' | 'REJECT' | 'HIDE';
+}
+
+/** Body for `POST /v1/admin/feedback/:id/moderate`. */
+export class FeedbackModerationDto {
+  @IsIn(['PUBLISH', 'HIDE'])
+  action!: 'PUBLISH' | 'HIDE';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  note?: string;
+}

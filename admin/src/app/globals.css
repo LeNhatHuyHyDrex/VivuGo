@@ -3,120 +3,145 @@
 @tailwind utilities;
 
 /*
- * VivuGo Design Tokens — shared CSS Custom Properties
- * Source: docs/design/DESIGN_TOKENS.md
- * Admin-specific overrides at bottom.
+ * VivuGo Admin — design tokens (LocalGo admin language).
+ * Deep space-violet sidebar · violet navigation/AI accent · sky-cyan primary actions · slate neutrals.
  */
-
 :root {
-  /* === Brand / Teal === */
-  --vivugo-teal-50: #EAF4F1;  --vivugo-teal-100: #D3E8E1;  --vivugo-teal-200: #A8D1C4;
-  --vivugo-teal-300: #7DB8A6;  --vivugo-teal-400: #529E88;  --vivugo-teal-500: #2E8569;
-  --vivugo-teal-600: #17705A;  --vivugo-teal-700: #0B5C46;  --vivugo-teal-800: #084534;
-  --vivugo-teal-900: #063025;
-
-  /* === Purple (AI) === */
-  --vivugo-purple-50: #F5F0FB;  --vivugo-purple-100: #E9DFF6;  --vivugo-purple-200: #D3BFEA;
-  --vivugo-purple-300: #B79FDB;  --vivugo-purple-400: #9A7FC9;  --vivugo-purple-500: #7C5CB4;
-  --vivugo-purple-600: #64479B;  --vivugo-purple-700: #4E3579;  --vivugo-purple-800: #38265A;
-  --vivugo-purple-900: #26183C;
-
-  /* === Sky === */
-  --vivugo-sky-50: #EFF7FD;    --vivugo-sky-100: #DFEFFA;   --vivugo-sky-200: #BFE0F3;
-  --vivugo-sky-300: #8FC7E8;    --vivugo-sky-400: #5FA9D8;   --vivugo-sky-500: #3B8CC2;
-  --vivugo-sky-600: #2A6F9E;    --vivugo-sky-700: #1F5678;   --vivugo-sky-800: #163E55;
-  --vivugo-sky-900: #0F2C3C;
-
-  /* === Mint, Gold, Amber, Red === */
-  --vivugo-mint-50: #E7F5EF;    --vivugo-mint-100: #CFEBDE;  --vivugo-mint-500: #1E8A5E;
-  --vivugo-mint-700: #126B45;
-  --vivugo-gold-50: #FBF5E6;    --vivugo-gold-100: #F5E9C9;  --vivugo-gold-500: #C9A227;
-  --vivugo-gold-700: #8F7118;
-  --vivugo-amber-50: #FFF6E5;   --vivugo-amber-100: #FFE9C2; --vivugo-amber-500: #E8A317;
-  --vivugo-amber-700: #9C6B08;
-  --vivugo-red-50: #FDECEC;     --vivugo-red-100: #F9D4D4;   --vivugo-red-500: #D64545;
-  --vivugo-red-700: #A32E2E;
-
-  /* === Neutral === */
-  --vivugo-neutral-0: #FFFFFF;   --vivugo-neutral-50: #F7F7F5; --vivugo-neutral-100: #EFEFEC;
-  --vivugo-neutral-200: #E0E0DB; --vivugo-neutral-300: #C8C8C1; --vivugo-neutral-400: #9A9A91;
-  --vivugo-neutral-500: #6E6E66; --vivugo-neutral-700: #3A3A35; --vivugo-neutral-900: #1C1E1C;
-
-  /* === Gradient === */
-  --vivugo-gradient-hero: linear-gradient(135deg, var(--vivugo-purple-600), var(--vivugo-sky-500));
-
-  /* === Typography & Motion === */
-  --vivugo-font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --vivugo-duration-instant: 80ms;  --vivugo-duration-fast: 160ms;
-  --vivugo-duration-standard: 240ms; --vivugo-duration-emphasis: 380ms;
-  --vivugo-easing-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --vivugo-easing-exit: cubic-bezier(0.4, 0, 1, 1);
-
-  /* === Radius & Shadows === */
-  --vivugo-radius-sm: 0.375rem;  --vivugo-radius-md: 0.5rem;
-  --vivugo-radius-lg: 0.75rem;   --vivugo-radius-xl: 1rem;
+  --admin-bg: #f8fafc;
+  --admin-sidebar: #110e24;
+  --admin-violet: #7c3aed;
+  --admin-violet-soft: #a78bfa;
+  --admin-sky: #0ea5e9;
+  --admin-sky-light: #38bdf8;
+  --admin-text: #1e293b;
+  --admin-muted: #64748b;
+  --admin-line: #e2e8f0;
+  --vivugo-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --vivugo-duration-fast: 160ms;
 }
 
 @layer base {
-  html { font-family: var(--vivugo-font-sans); -webkit-font-smoothing: antialiased; }
-  body { background-color: var(--vivugo-neutral-100); color: var(--vivugo-neutral-900); }
-  :focus-visible { outline: 2px solid var(--vivugo-teal-500); outline-offset: 2px; border-radius: 2px; }
+  html { font-family: var(--vivugo-font-sans); -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
+  body { background-color: var(--admin-bg); color: var(--admin-text); }
+  :focus-visible { outline: 2px solid var(--admin-sky); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: rgba(124, 58, 237, 0.18); }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important; transition-duration: 0.01ms !important;
-    }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 }
 
 @layer components {
+  /* ── Buttons ── */
   .btn-primary {
-    display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem;
-    padding: 0.625rem 1.25rem; border-radius: 0.75rem; font-weight: 600;
-    color: #fff; background-color: var(--vivugo-teal-700);
-    transition: background-color var(--vivugo-duration-fast) ease-out, opacity 160ms ease-out;
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white transition;
+    background-image: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+    box-shadow: 0 8px 18px rgba(14, 165, 233, 0.25);
   }
-  .btn-primary:hover { background-color: var(--vivugo-teal-800); }
-  .btn-primary:focus-visible { outline: 2px solid var(--vivugo-teal-500); outline-offset: 2px; }
-  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 24px rgba(14, 165, 233, 0.32); }
+  .btn-primary:disabled { @apply cursor-not-allowed opacity-50; transform: none; box-shadow: none; }
+
+  .btn-violet {
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white transition;
+    background-image: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+    box-shadow: 0 8px 18px rgba(124, 58, 237, 0.28);
+  }
+  .btn-violet:hover { transform: translateY(-1px); }
+  .btn-violet:disabled { @apply cursor-not-allowed opacity-50; transform: none; }
 
   .btn-secondary {
-    display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem;
-    padding: 0.625rem 1.25rem; border-radius: 0.75rem; font-weight: 600;
-    color: var(--vivugo-neutral-700); border: 1px solid var(--vivugo-neutral-300);
-    background: transparent;
-    transition: background-color var(--vivugo-duration-fast) ease-out, color 160ms ease-out;
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl border border-vivugo-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold text-vivugo-neutral-700 transition;
   }
-  .btn-secondary:hover { background-color: var(--vivugo-neutral-100); }
-  .btn-secondary:focus-visible { outline: 2px solid var(--vivugo-teal-500); outline-offset: 2px; }
+  .btn-secondary:hover { @apply border-vivugo-neutral-300 bg-vivugo-neutral-50 text-vivugo-neutral-900; }
+  .btn-secondary:disabled { @apply cursor-not-allowed opacity-50; }
 
   .btn-danger {
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0.625rem 1.25rem; border-radius: 0.5rem; font-weight: 600;
-    color: #fff; background-color: var(--vivugo-red-500);
-    transition: background-color var(--vivugo-duration-fast) ease-out, opacity 160ms ease-out;
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white transition;
+    background-color: #ef4444;
   }
-  .btn-danger:hover { background-color: var(--vivugo-red-700); }
-  .btn-danger:focus-visible { outline: 2px solid var(--vivugo-red-500); outline-offset: 2px; }
-  .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-danger:hover { background-color: #dc2626; }
+  .btn-danger:disabled { @apply cursor-not-allowed opacity-50; }
 
-  .card {
-    background-color: #fff; border-radius: 1rem;
-    border: 1px solid var(--vivugo-neutral-200); box-shadow: var(--vivugo-shadow-sm);
-    overflow: hidden; transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
+  .btn-icon {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-full border border-vivugo-neutral-200 bg-white text-vivugo-neutral-500 transition;
   }
-  .card:hover { border-color: var(--vivugo-teal-200); box-shadow: var(--vivugo-shadow-md); }
+  .btn-icon:hover { @apply border-vivugo-teal-300 text-vivugo-teal-600; }
+  .btn-icon.danger:hover { @apply border-vivugo-red-200 text-vivugo-red-500; }
+
+  /* ── Surfaces ── */
+  .card {
+    @apply overflow-hidden rounded-3xl border border-vivugo-neutral-200 bg-white;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px rgba(15, 23, 42, 0.035);
+    transition: box-shadow 200ms ease, border-color 200ms ease;
+  }
+  .card-hover:hover { @apply border-vivugo-neutral-300; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07); }
 
   .input-field {
-    width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.5rem;
-    border: 1px solid var(--vivugo-neutral-300); background-color: #fff; font-size: 0.875rem;
-    transition: border-color var(--vivugo-duration-fast) ease-out, box-shadow 160ms ease-out;
+    @apply w-full rounded-xl border border-vivugo-neutral-200 bg-vivugo-neutral-50 px-3.5 py-2.5 text-sm text-vivugo-neutral-800 transition placeholder:text-vivugo-neutral-400;
   }
-  .input-field:focus { border-color: var(--vivugo-teal-500); box-shadow: 0 0 0 3px rgba(11,92,70,0.15); outline: none; }
+  .input-field:focus { @apply border-vivugo-sky-400 bg-white outline-none; box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15); }
+  .input-field:disabled { @apply cursor-not-allowed opacity-60; }
 
-  .section-admin { margin-left: auto; margin-right: auto; max-width: 80rem; padding: 1.5rem 1rem; }
-  @media (min-width: 640px) { .section-admin { padding-left: 1.5rem; padding-right: 1.5rem; } }
-  @media (min-width: 1024px) { .section-admin { padding-left: 2rem; padding-right: 2rem; } }
+  .label { @apply text-[0.625rem] font-extrabold uppercase tracking-[0.15em] text-vivugo-neutral-500; }
+  .field-label { @apply mb-1.5 block text-sm font-bold text-vivugo-neutral-800; }
+  .field-hint { @apply mt-1 text-xs text-vivugo-neutral-500; }
+
+  /* ── Page header ── */
+  .page-title { @apply text-[1.75rem] font-extrabold leading-tight tracking-tight text-vivugo-neutral-900; }
+  .page-subtitle { @apply mt-1 text-sm text-vivugo-sky-600; }
+
+  /* ── Tabs (underline style, like the AI manager reference) ── */
+  .tab-bar { @apply flex gap-1 overflow-x-auto border-b border-vivugo-neutral-200; scrollbar-width: none; }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab {
+    @apply -mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-vivugo-neutral-500 transition;
+  }
+  .tab:hover { @apply text-vivugo-neutral-800; }
+  .tab[aria-selected='true'] { @apply border-vivugo-purple-600 text-vivugo-purple-700; }
+
+  /* Pill segmented filters (like "Tất cả / Đang hoạt động") */
+  .seg { @apply inline-flex flex-wrap gap-1 rounded-2xl bg-vivugo-neutral-100 p-1; }
+  .seg-item { @apply rounded-xl px-3.5 py-1.5 text-xs font-bold text-vivugo-neutral-500 transition; }
+  .seg-item[aria-pressed='true'] { @apply bg-white text-vivugo-sky-600 shadow-sm ring-1 ring-vivugo-sky-200; }
+
+  /* ── Badges ── */
+  .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.6875rem] font-extrabold uppercase tracking-wide; }
+  .badge-dot::before { content: ''; @apply h-1.5 w-1.5 rounded-full bg-current; }
+  .badge-green { @apply bg-vivugo-mint-50 text-vivugo-mint-700; }
+  .badge-amber { @apply bg-vivugo-amber-50 text-vivugo-amber-700; }
+  .badge-red { @apply bg-vivugo-red-50 text-vivugo-red-700; }
+  .badge-sky { @apply bg-vivugo-sky-50 text-vivugo-sky-700; }
+  .badge-violet { @apply bg-vivugo-purple-50 text-vivugo-purple-700; }
+  .badge-slate { @apply bg-vivugo-neutral-100 text-vivugo-neutral-600; }
+
+  /* ── Table ── */
+  .table-admin { @apply w-full text-left text-sm; }
+  .table-admin thead th { @apply border-b border-vivugo-neutral-200 px-5 py-3.5 text-[0.625rem] font-extrabold uppercase tracking-[0.15em] text-vivugo-neutral-500; }
+  .table-admin tbody td { @apply border-b border-vivugo-neutral-100 px-5 py-4 align-middle text-vivugo-neutral-700; }
+  .table-admin tbody tr { transition: background-color 150ms ease; }
+  .table-admin tbody tr:hover { @apply bg-vivugo-neutral-50; }
+
+  /* ── Toggle switch ── */
+  .switch { @apply relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full bg-vivugo-neutral-300 transition; }
+  .switch::after { content: ''; @apply absolute left-1 h-5 w-5 rounded-full bg-white shadow transition; }
+  .switch[aria-checked='true'] { background: linear-gradient(135deg, #10b981, #059669); }
+  .switch[aria-checked='true']::after { transform: translateX(1.25rem); }
+  .switch:disabled { @apply cursor-not-allowed opacity-50; }
+
+  /* ── Code / prompt editor ── */
+  .code-area {
+    @apply w-full rounded-2xl border border-vivugo-neutral-200 bg-vivugo-neutral-50 p-4 font-mono text-[0.8125rem] leading-6 text-vivugo-neutral-800;
+  }
+  .code-area:focus { @apply border-vivugo-purple-300 bg-white outline-none; box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.1); }
+  .code-dark { @apply rounded-2xl bg-[#0B1020] p-5 font-mono text-[0.8125rem] leading-6 text-slate-200; }
+
+  .alert { @apply flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm; }
+  .alert-error { @apply border-vivugo-red-100 bg-vivugo-red-50 text-vivugo-red-700; }
+  .alert-ok { @apply border-vivugo-mint-100 bg-vivugo-mint-50 text-vivugo-mint-700; }
+  .alert-info { @apply border-vivugo-sky-100 bg-vivugo-sky-50 text-vivugo-sky-800; }
+  .alert-warn { @apply border-vivugo-amber-100 bg-vivugo-amber-50 text-vivugo-amber-700; }
+
+  .section-admin { @apply mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-8 lg:px-12 lg:py-10; }
 
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

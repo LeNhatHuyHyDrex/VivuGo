@@ -12,7 +12,13 @@
  */
 
 import { FirebaseError } from 'firebase/app';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 import {
   createContext,
   useCallback,
@@ -43,6 +49,7 @@ export interface SessionContextValue {
   profile: SessionProfile | null;
   error: string | null;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   reload: () => Promise<void>;
 }
@@ -63,6 +70,15 @@ function describeSignInError(caught: unknown): string {
   }
   return 'Không thể đăng nhập. Vui lòng thử lại.';
 }
+
+const GOOGLE_SIGN_IN_MESSAGES: Record<string, string> = {
+  'auth/popup-closed-by-user': 'Bạn đã đóng cửa sổ đăng nhập Google trước khi hoàn tất.',
+  'auth/cancelled-popup-request': 'Yêu cầu đăng nhập bị hủy. Vui lòng thử lại.',
+  'auth/popup-blocked': 'Trình duyệt đã chặn popup. Hãy cho phép popup rồi thử lại.',
+  'auth/unauthorized-domain': 'Domain này chưa được cho phép. Liên hệ quản trị viên.',
+  'auth/operation-not-allowed': 'Đăng nhập Google chưa được bật. Liên hệ quản trị viên.',
+  'auth/network-request-failed': 'Không thể kết nối Firebase. Hãy kiểm tra kết nối mạng.',
+};
 
 function describeSessionError(caught: unknown): string {
   if (caught instanceof ApiError) {
@@ -122,6 +138,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signInWithGoogle = useCallback(async () => {
+    try {
+      await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+    } catch (caught) {
+      if (caught instanceof FirebaseError) {
+        throw new Error(
+          GOOGLE_SIGN_IN_MESSAGES[caught.code] ?? 'Đăng nhập Google thất bại. Vui lòng thử lại.',
+        );
+      }
+      throw new Error('Đăng nhập Google thất bại. Vui lòng thử lại.');
+    }
+  }, []);
+
   const signOutNow = useCallback(async () => {
     await signOut(firebaseAuth);
   }, []);
@@ -139,8 +168,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [establishSession]);
 
   const value = useMemo<SessionContextValue>(
-    () => ({ status, profile, error, signIn, signOut: signOutNow, reload }),
-    [status, profile, error, signIn, signOutNow, reload]
+    () => ({ status, profile, error, signIn, signInWithGoogle, signOut: signOutNow, reload }),
+    [status, profile, error, signIn, signInWithGoogle, signOutNow, reload]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -10,9 +10,46 @@ import StatusState from "../../../../components/Ui/StatusState/StatusState";
 
 interface ReviewsTabProps {
   reviews: Destination["reviewsData"];
+  /** Điểm Google gốc từ object Destination (ví dụ "4.8"). Không bắt buộc. */
+  rating?: Destination["rating"];
+  /** Tổng lượt đánh giá Google gốc (ví dụ "1280" / "1.280"). Không bắt buộc. */
+  reviewsText?: Destination["reviews"];
+  /** Metadata catalog để kiểm chứng nguồn Google. Không bắt buộc. */
+  catalog?: Destination["catalog"];
 }
 
-const ReviewsTab: React.FC<ReviewsTabProps> = ({ reviews: initialReviews }) => {
+const parseGoogleRating = (value: unknown): number | null => {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value > 0 && value <= 5 ? value : null;
+  }
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().replace(",", ".").replace(/[^0-9.]/g, "");
+  if (!normalized) return null;
+  const parsed = Number.parseFloat(normalized);
+  return Number.isFinite(parsed) && parsed > 0 && parsed <= 5 ? parsed : null;
+};
+
+const parseGoogleReviewCount = (value: unknown): number | null => {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+  }
+  if (typeof value !== "string") return null;
+  const digitsOnly = value.replace(/[^0-9]/g, "");
+  if (!digitsOnly) return null;
+  const parsed = Number.parseInt(digitsOnly, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+};
+
+/** true = nguồn Google, false = nguồn khác đã rõ, null = không xác định được. */
+const isGoogleProvenance = (catalog?: Destination["catalog"]): boolean | null => {
+  const sourceKind = catalog?.provenance?.sourceKind ?? "";
+  const provider = catalog?.provenance?.provider ?? "";
+  if (!`${sourceKind}${provider}`.trim()) return null;
+  const haystack = `${sourceKind} ${provider}`.toLowerCase();
+  return haystack.includes("google") || haystack.includes("serp");
+};
+
+const ReviewsTab: React.FC<ReviewsTabProps> = ({ reviews: initialReviews, rating, reviewsText, catalog }) => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [realReviews, setRealReviews] = React.useState<BackendReview[]>([]);
@@ -199,6 +236,16 @@ const ReviewsTab: React.FC<ReviewsTabProps> = ({ reviews: initialReviews }) => {
     }
   };
 
+  const googleSummary = React.useMemo(() => {
+    const avg = parseGoogleRating(rating) ?? parseGoogleRating(initialReviews?.average);
+    const total = parseGoogleReviewCount(reviewsText) ?? parseGoogleReviewCount(initialReviews?.total);
+    if (avg === null || total === null) return null;
+    if (isGoogleProvenance(catalog) === false) return null;
+    const formattedRating = avg.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const formattedTotal = total.toLocaleString("vi-VN");
+    return `${formattedRating}/5 · ${formattedTotal} đánh giá trên Google`;
+  }, [rating, reviewsText, catalog, initialReviews]);
+
   return (
     <div className={styles.reviewsContainer} data-aos="fade-up">
       <div className={styles.reviewBtn}>
@@ -294,11 +341,21 @@ const ReviewsTab: React.FC<ReviewsTabProps> = ({ reviews: initialReviews }) => {
 
             {/* 2. Hiển thị thông báo nếu không có đánh giá nào */}
             {realReviews.length === 0 && !loading && !error && (
-              <StatusState 
-                type="empty"
-                title="Chưa có đánh giá nào"
-                description="Hãy là người đầu tiên chia sẻ trải nghiệm về địa điểm này nhé!"
-              />
+              <>
+                {googleSummary && (
+                  <div data-testid="google-rating-summary" style={{ textAlign: "center", marginBottom: 16 }}>
+                    <p style={{ margin: 0, fontWeight: 700, color: "#334155" }}>{googleSummary}</p>
+                    <p style={{ margin: "4px 0 0", fontSize: "0.8rem", color: "#94a3b8" }}>
+                      Đây là điểm số Google, chưa có đánh giá nào trong VivuGo
+                    </p>
+                  </div>
+                )}
+                <StatusState
+                  type="empty"
+                  title="Chưa có đánh giá nào"
+                  description="Hãy là người đầu tiên chia sẻ trải nghiệm về địa điểm này nhé!"
+                />
+              </>
             )}
           </>
         )}

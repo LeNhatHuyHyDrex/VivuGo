@@ -14,40 +14,9 @@ const ExploreNewsSection: React.FC = () => {
         const data = response.data?.data;
         const content = Array.isArray(data) ? data : (data as any)?.content || [];
         setNews(content.slice(0, 3));
-      } catch (error) {
-        console.error("Failed to fetch news for explore page:", error);
-        setNews([
-          {
-            id: 9801,
-            title: "10 Địa Điểm Không Thể Bỏ Qua Khi Đến Đà Nẵng Mùa Hè Này",
-            excerpt: "Đà Nẵng không chỉ nổi tiếng với những bãi biển xanh cát trắng mà còn bởi những công trình kiến trúc kỳ vĩ bậc nhất thế giới.",
-            image: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=800&q=80",
-            category: "Điểm đến",
-            readTime: "5 phút đọc",
-            isFeatured: true,
-            createdAt: "2026-05-10T08:00:00Z"
-          },
-          {
-            id: 9802,
-            title: "Khám Phá Bản Sắc Ẩm Thực Cung Đình Huế Xưa Và Nay",
-            excerpt: "Ẩm thực cung đình Huế không chỉ là món ăn ngon, đó là cả một nghệ thuật tinh túy phản ánh chiều sâu văn hóa lịch sử triều đại Nguyễn.",
-            image: "https://images.unsplash.com/photo-1544077960-604201fe74bc?auto=format&fit=crop&w=800&q=80",
-            category: "Ẩm thực",
-            readTime: "4 phút đọc",
-            isFeatured: false,
-            createdAt: "2026-05-12T09:30:00Z"
-          },
-          {
-            id: 9803,
-            title: "Mẹo Nhỏ Để Có Chuyến Du Lịch Hội An Tiết Kiệm Và Trọn Vẹn",
-            excerpt: "Hội An luôn mang vẻ đẹp hoài cổ lãng mạn. Hãy cùng bỏ túi những kinh nghiệm du lịch tự túc tiết kiệm mà vẫn cực kỳ lý thú dưới đây.",
-            image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=800&q=80",
-            category: "Mẹo du lịch",
-            readTime: "6 phút đọc",
-            isFeatured: false,
-            createdAt: "2026-05-14T10:15:00Z"
-          }
-        ]);
+      } catch {
+        // Không có tin dự phòng bịa sẵn — backend /v1/news cung cấp dữ liệu thật.
+        setNews([]);
       }
     };
     fetchNews();

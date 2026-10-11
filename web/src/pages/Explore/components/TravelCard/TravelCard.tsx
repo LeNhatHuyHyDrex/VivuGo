@@ -3,12 +3,10 @@ import { Heart, Plus, Star, MapPin, Play, X } from "@phosphor-icons/react";
 import styles from "./TravelCard.module.scss";
 import AnimatedButton from "../../../../components/Ui/AnimatedButton/AnimatedButton";
 
-import { anhmatdinh } from "../../../../assets/images/img";
-
 interface Props {
   image: string;
   title: string;
-  rating: number;
+  rating: number | null;
   location?: string;
   description: string;
   isHot?: boolean;
@@ -17,7 +15,10 @@ interface Props {
   onToggleLike?: () => void;
   onDetail?: () => void;
   status?: string;
-  price?: number;
+  price?: number | null;
+  /** Original currency of `price`. Non-VND values render as reference prices. */
+  priceCurrency?: string;
+  priceNote?: string;
   /** Hide the standard detail action when a page provides its own action hierarchy. */
   hideDetailAction?: boolean;
   onAddToItinerary?: () => void;
@@ -40,6 +41,8 @@ const TravelCard: React.FC<Props> = React.memo(
     onDetail,
     status,
     price,
+    priceCurrency,
+    priceNote,
     hideDetailAction = false,
     onAddToItinerary,
     isInItinerary = false,
@@ -47,10 +50,10 @@ const TravelCard: React.FC<Props> = React.memo(
   }) => {
     const [localLiked, setLocalLiked] = React.useState(isLiked);
     const [isHovered, setIsHovered] = React.useState(false);
-    const [imgSrc, setImgSrc] = React.useState(image || anhmatdinh);
+    const [imageFailed, setImageFailed] = React.useState(false);
 
     React.useEffect(() => {
-      setImgSrc(image || anhmatdinh);
+      setImageFailed(false);
     }, [image]);
 
     React.useEffect(() => {
@@ -86,17 +89,20 @@ const TravelCard: React.FC<Props> = React.memo(
         data-is-playing={isPlaying}
       >
         <div className={styles.imageContainer}>
-          <img
-            src={imgSrc}
-            alt={title}
-            loading="lazy"
-            className={isPlaying ? styles.hideImage : ""}
-            onError={() => {
-              if (imgSrc !== anhmatdinh) {
-                setImgSrc(anhmatdinh);
-              }
-            }}
-          />
+          {image && !imageFailed ? (
+            <img
+              src={image}
+              alt={title}
+              loading="lazy"
+              className={isPlaying ? styles.hideImage : ""}
+              onError={() => setImageFailed(true)}
+            />
+          ) : (
+            <div className={styles.imageMissing} role="img" aria-label={`Chưa có ảnh cho ${title}`}>
+              <MapPin size={32} weight="regular" aria-hidden="true" />
+              <span>Chưa có ảnh</span>
+            </div>
+          )}
 
           {previewVideo && (isPlaying || isHovered) && (
             <video
@@ -150,10 +156,14 @@ const TravelCard: React.FC<Props> = React.memo(
             </button>
           </div>
 
-          {price !== undefined && price >= 0 && (
-            <div className={styles.floatingPrice}>
+          {price !== undefined && price !== null && Number.isFinite(price) && price >= 0 && (
+            <div className={styles.floatingPrice} title={priceNote}>
               <span className={styles.priceLabel}>Chỉ từ</span>
-              <span className={styles.priceValue}>{price.toLocaleString("vi-VN")}đ</span>
+              <span className={styles.priceValue}>
+                {priceCurrency && priceCurrency !== "VND"
+                  ? `≈ ${priceCurrency === "USD" ? "$" : priceCurrency === "EUR" ? "€" : `${priceCurrency} `}${price.toLocaleString("vi-VN")}`
+                  : `${price.toLocaleString("vi-VN")}đ`}
+              </span>
             </div>
           )}
 
@@ -173,10 +183,12 @@ const TravelCard: React.FC<Props> = React.memo(
 
         <div className={styles.cardInfo}>
           <div className={styles.infoHead}>
-            <div className={styles.ratingBadge}>
-              <Star size={16} weight="fill" className={styles.starIcon} />{" "}
-              {rating}
-            </div>
+            {rating !== null && Number.isFinite(rating) && (
+              <div className={styles.ratingBadge}>
+                <Star size={16} weight="fill" className={styles.starIcon} />{" "}
+                {rating.toLocaleString("vi-VN")}
+              </div>
+            )}
             {location && (
               <span className={styles.locationTag}>
                 <MapPin size={18} weight="bold" /> {location}

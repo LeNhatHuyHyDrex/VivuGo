@@ -1,27 +1,19 @@
 'use client';
 
 /**
- * VivuGo Admin — Booking & payment operations (AD-14).
+ * VivuGo Admin — Bookings & payments (AD-14).
  *
- * Reads `GET /v1/admin/bookings` and `GET /v1/admin/payments`, and writes a
- * manual reconciliation through `POST /v1/admin/payments/:id/reconcile`.
- * Reconcile only records an audit decision — it never replaces provider
- * signature verification, so the copy stays explicit about that.
+ * Reads `GET /v1/admin/bookings` + `GET /v1/admin/payments`; the only write is
+ * `POST /v1/admin/payments/:id/reconcile`, which records an audited manual decision and never
+ * replaces the payment provider's signature verification.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowClockwise, CalendarCheck, CheckCircle, Clock, Coins, MagnifyingGlass, Receipt, Warning, X } from '@phosphor-icons/react';
 import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
+import { EmptyState, PageHeader, Skeleton, StatCard, formatVnd, timeAgo } from '@/components/ui/admin-ui';
 
-type BookingStatus =
-  | 'PENDING_PAYMENT'
-  | 'PAID'
-  | 'CONFIRMED'
-  | 'COMPLETED'
-  | 'EXPIRED'
-  | 'PAYMENT_FAILED'
-  | 'CANCEL_REQUESTED'
-  | 'CANCELLED';
-
+type BookingStatus = 'PENDING_PAYMENT' | 'PAID' | 'CONFIRMED' | 'COMPLETED' | 'EXPIRED' | 'PAYMENT_FAILED' | 'CANCEL_REQUESTED' | 'CANCELLED';
 type PaymentStatus = 'PENDING' | 'PROCESSING' | 'SUCCESS' | 'FAILED' | 'EXPIRED';
 
 type AdminBooking = {
@@ -33,15 +25,21 @@ type AdminBooking = {
   checkOutDate: string;
   nights: number;
   roomsCount: number;
+  adults?: number;
+  children?: number;
   totalMinor: number;
   guestName: string;
-  createdAt: string;
+  guestEmail?: string;
+  specialRequest?: string;
+  createdAt?: string;
+  expiresAt?: string;
+  cancelReason?: string;
 };
 
 type AdminPayment = {
   id: string;
   bookingId: string;
-  provider: 'PAYOS' | 'MOCK';
+  provider: string;
   status: PaymentStatus;
   amountMinor: number;
   providerOrderCode: string;
@@ -50,119 +48,94 @@ type AdminPayment = {
   updatedAt: string;
 };
 
-const BOOKINGS_ENDPOINT = '/admin/bookings';
-const PAYMENTS_ENDPOINT = '/admin/payments';
-
-const bookingStatusLabels: Record<BookingStatus, string> = {
-  PENDING_PAYMENT: 'Chờ thanh toán',
-  PAID: 'Đã thanh toán',
-  CONFIRMED: 'Đã xác nhận',
-  COMPLETED: 'Đã hoàn thành',
-  EXPIRED: 'Hết hạn',
-  PAYMENT_FAILED: 'Thanh toán lỗi',
-  CANCEL_REQUESTED: 'Chờ xử lý huỷ',
-  CANCELLED: 'Đã huỷ',
+const BOOKING: Record<BookingStatus, { text: string; badge: string }> = {
+  PENDING_PAYMENT: { text: 'Chờ thanh toán', badge: 'badge-amber' },
+  PAID: { text: 'Đã thanh toán', badge: 'badge-sky' },
+  CONFIRMED: { text: 'Đã xác nhận', badge: 'badge-green' },
+  COMPLETED: { text: 'Hoàn thành', badge: 'badge-slate' },
+  EXPIRED: { text: 'Hết hạn', badge: 'badge-slate' },
+  PAYMENT_FAILED: { text: 'Thanh toán lỗi', badge: 'badge-red' },
+  CANCEL_REQUESTED: { text: 'Yêu cầu huỷ', badge: 'badge-red' },
+  CANCELLED: { text: 'Đã huỷ', badge: 'badge-slate' },
 };
-
-const paymentTone: Record<PaymentStatus, string> = {
-  SUCCESS: 'bg-vivugo-mint-50 text-vivugo-mint-700',
-  PENDING: 'bg-vivugo-amber-50 text-vivugo-amber-700',
-  PROCESSING: 'bg-vivugo-sky-50 text-vivugo-sky-700',
-  FAILED: 'bg-vivugo-red-50 text-vivugo-red-700',
-  EXPIRED: 'bg-vivugo-neutral-100 text-vivugo-neutral-500',
+const PAYMENT: Record<PaymentStatus, { text: string; badge: string }> = {
+  SUCCESS: { text: 'Thành công', badge: 'badge-green' },
+  PENDING: { text: 'Đang chờ', badge: 'badge-amber' },
+  PROCESSING: { text: 'Đang xử lý', badge: 'badge-sky' },
+  FAILED: { text: 'Thất bại', badge: 'badge-red' },
+  EXPIRED: { text: 'Hết hạn', badge: 'badge-slate' },
 };
+const PAID = new Set<BookingStatus>(['PAID', 'CONFIRMED', 'COMPLETED']);
 
-function formatMoney(value: number): string {
-  return `${new Intl.NumberFormat('vi-VN').format(value)} ₫`;
-}
-
-function describeError(caught: unknown, fallback: string): string {
+function describe(caught: unknown, fallback: string) {
   if (caught instanceof ApiError) {
-    if (caught.status === 401) return 'Phiên Admin đã hết hạn. Hãy đăng nhập lại.';
-    if (caught.status === 403)
-      return 'Tài khoản Admin chưa có quyền đọc booking/payment toàn hệ thống.';
-    if (caught.status === 409 || caught.status === 422) return caught.message;
-    if (isAuthRequiredError(caught)) return fallback;
+    if (isAuthRequiredError(caught)) return 'Tài khoản chưa có quyền xem đặt phòng/thanh toán toàn hệ thống.';
     return caught.message || fallback;
   }
   return fallback;
 }
 
 export default function AdminBookingsPage() {
-  const [bookings, setBookings] = useState<AdminBooking[]>([]);
+  const [bookings, setBookings] = useState<AdminBooking[] | null>(null);
   const [payments, setPayments] = useState<AdminPayment[]>([]);
-  const [selectedId, setSelectedId] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [names, setNames] = useState<Map<string, string>>(new Map());
+  const [filter, setFilter] = useState<'ALL' | BookingStatus>('ALL');
+  const [q, setQ] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
     setError('');
-    const [bookingsResult, paymentsResult] = await Promise.allSettled([
-      apiClient.get<{ data: AdminBooking[] }>(BOOKINGS_ENDPOINT),
-      apiClient.get<{ data: AdminPayment[] }>(PAYMENTS_ENDPOINT),
+    const [b, p, l] = await Promise.allSettled([
+      apiClient.get<{ data: AdminBooking[] }>('/admin/bookings'),
+      apiClient.get<{ data: AdminPayment[] }>('/admin/payments'),
+      apiClient.get<{ data: { data: Array<{ id: string; name: string }> } }>('/admin/listings', { params: { limit: 500 } }),
     ]);
-
-    if (bookingsResult.status === 'fulfilled') {
-      setBookings(bookingsResult.value.data);
-      setSelectedId((current) =>
-        bookingsResult.value.data.some((item) => item.id === current)
-          ? current
-          : (bookingsResult.value.data[0]?.id ?? '')
-      );
-    } else {
+    if (b.status === 'fulfilled') setBookings(b.value.data);
+    else {
       setBookings([]);
-      setSelectedId('');
-      setError(describeError(bookingsResult.reason, 'Không tải được booking từ backend.'));
+      setError(describe(b.reason, 'Không tải được đơn đặt phòng.'));
     }
-
-    if (paymentsResult.status === 'fulfilled') {
-      setPayments(paymentsResult.value.data);
-    } else if (bookingsResult.status === 'fulfilled') {
-      // Bookings loaded but payments did not — surface it without hiding the list.
-      setPayments([]);
-      setError(describeError(paymentsResult.reason, 'Không tải được payment từ backend.'));
-    }
-
-    setLoading(false);
+    if (p.status === 'fulfilled') setPayments(p.value.data);
+    if (l.status === 'fulfilled') setNames(new Map(l.value.data.data.map((r) => [r.id, r.name])));
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const selected = bookings.find((item) => item.id === selectedId) ?? null;
-  const selectedPayment = selected
-    ? (payments.find((payment) => payment.bookingId === selected.id) ?? null)
-    : null;
-
-  const summary = useMemo(
+  const all = bookings ?? [];
+  const payBy = useMemo(() => new Map(payments.map((p) => [p.bookingId, p])), [payments]);
+  const stats = useMemo(
     () => ({
-      total: bookings.length,
-      paid: bookings.filter((item) => ['PAID', 'CONFIRMED', 'COMPLETED'].includes(item.status))
-        .length,
-      pending: bookings.filter((item) => item.status === 'PENDING_PAYMENT').length,
+      total: all.length,
+      paid: all.filter((b) => PAID.has(b.status)).length,
+      pending: all.filter((b) => b.status === 'PENDING_PAYMENT').length,
+      issues: all.filter((b) => b.status === 'PAYMENT_FAILED' || b.status === 'CANCEL_REQUESTED').length,
+      revenue: all.filter((b) => PAID.has(b.status)).reduce((s, b) => s + b.totalMinor, 0),
     }),
-    [bookings]
+    [all]
   );
+  const query = q.trim().toLowerCase();
+  const visible = all.filter((b) => (filter === 'ALL' || b.status === filter) && (!query || b.bookingCode.toLowerCase().includes(query) || b.guestName.toLowerCase().includes(query) || (names.get(b.accommodationId) ?? '').toLowerCase().includes(query)));
+  const selected = all.find((b) => b.id === selectedId) ?? null;
+  const payment = selected ? payBy.get(selected.id) ?? null : null;
 
   async function reconcile() {
-    if (!selectedPayment) return;
+    if (!payment) return;
+    const reason = window.prompt('Ghi chú đối soát (lưu vào nhật ký kiểm toán):', 'Đã đối chiếu sao kê ngân hàng');
+    if (reason === null) return;
     setBusy(true);
     setError('');
-    setNotice('');
     try {
-      const response = await apiClient.post<{ data: AdminPayment }>(
-        `${PAYMENTS_ENDPOINT}/${selectedPayment.id}/reconcile`
-      );
-      setPayments((current) =>
-        current.map((payment) => (payment.id === response.data.id ? response.data : payment))
-      );
-      setNotice('Đã ghi nhận reconcile thủ công và tạo audit record ở backend.');
+      const res = await apiClient.post<{ data: AdminPayment }>(`/admin/payments/${payment.id}/reconcile`, { reason: reason.trim() || undefined });
+      setPayments((cur) => cur.map((p) => (p.id === res.data.id ? res.data : p)));
+      setNotice('Đã ghi nhận đối soát thủ công vào nhật ký kiểm toán.');
+      await load();
     } catch (caught) {
-      setError(describeError(caught, 'Không thể ghi nhận reconcile.'));
+      setError(describe(caught, 'Không ghi nhận được đối soát.'));
     } finally {
       setBusy(false);
     }
@@ -170,181 +143,121 @@ export default function AdminBookingsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-vivugo-purple-600">
-            AD-14 · PAYMENTS
-          </p>
-          <h1 className="mt-2 text-2xl font-bold text-vivugo-neutral-900">
-            Booking &amp; payment operations
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-vivugo-neutral-500">
-            Quan sát booking và reconciliation. Admin không thay thế signature verification bằng
-            thao tác UI.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="btn-secondary text-sm"
-          disabled={loading}
-          onClick={() => void load()}
-        >
-          {loading ? 'Đang tải…' : 'Tải lại'}
-        </button>
-      </header>
+      <PageHeader title="Đặt phòng & thanh toán" subtitle="Theo dõi mọi đơn trên hệ thống và đối soát giao dịch. Trạng thái thanh toán do cổng thanh toán xác minh." actions={<button type="button" className="btn-secondary" onClick={() => void load()}><ArrowClockwise size={16} /> Tải lại</button>} />
 
-      {notice && (
-        <p role="status" className="rounded-xl bg-vivugo-mint-50 p-4 text-sm text-vivugo-mint-700">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <div role="alert" className="rounded-xl bg-vivugo-red-50 p-4 text-sm text-vivugo-red-700">
-          <p>{error}</p>
-          <button type="button" className="btn-secondary mt-3 text-sm" onClick={() => void load()}>
-            Thử lại
-          </button>
-        </div>
-      )}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Tổng đơn" value={bookings ? stats.total : '—'} icon={<CalendarCheck size={18} weight="fill" />} onClick={() => setFilter('ALL')} active={filter === 'ALL'} />
+        <StatCard label="Chờ thanh toán" value={bookings ? stats.pending : '—'} icon={<Clock size={18} weight="fill" />} tone="amber" onClick={() => setFilter('PENDING_PAYMENT')} active={filter === 'PENDING_PAYMENT'} />
+        <StatCard label="Cần xử lý" value={bookings ? stats.issues : '—'} icon={<Warning size={18} weight="fill" />} tone="red" hint="Lỗi thanh toán / yêu cầu huỷ" onClick={() => setFilter('CANCEL_REQUESTED')} active={filter === 'CANCEL_REQUESTED'} />
+        <StatCard label="Doanh thu đã thu" value={formatVnd(stats.revenue)} icon={<Coins size={18} weight="fill" />} tone="green" hint={`${stats.paid} đơn đã thanh toán`} />
+      </div>
 
-      {loading && bookings.length === 0 ? (
-        <p role="status" className="text-sm text-vivugo-neutral-500">
-          Đang tải booking &amp; payment…
-        </p>
-      ) : !error && bookings.length === 0 ? (
-        <section className="card p-8 text-center" role="status">
-          <h2 className="text-xl font-semibold text-vivugo-neutral-900">Chưa có booking</h2>
-          <p className="mt-2 text-sm text-vivugo-neutral-500">
-            Khi có booking từ traveler, danh sách và trạng thái payment sẽ hiển thị tại đây.
-          </p>
-        </section>
-      ) : bookings.length > 0 ? (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <section className="card overflow-hidden" aria-label="Booking list">
-            <div className="grid grid-cols-3 border-b border-vivugo-neutral-200 text-center">
-              {[
-                ['Booking', summary.total],
-                ['Đã thanh toán', summary.paid],
-                ['Chờ thanh toán', summary.pending],
-              ].map(([label, value]) => (
-                <div key={String(label)} className="p-4">
-                  <p className="text-xs text-vivugo-neutral-500">{label}</p>
-                  <p className="mt-1 text-xl font-bold text-vivugo-neutral-900">{value}</p>
-                </div>
-              ))}
-            </div>
-            <div className="divide-y divide-vivugo-neutral-200">
-              {bookings.map((item) => {
-                const payment = payments.find((entry) => entry.bookingId === item.id);
+      <section className="card flex flex-wrap items-center gap-3 p-4">
+        <div className="seg">
+          <button type="button" className="seg-item" aria-pressed={filter === 'ALL'} onClick={() => setFilter('ALL')}>Tất cả</button>
+          {(['PENDING_PAYMENT', 'PAID', 'CONFIRMED', 'COMPLETED', 'PAYMENT_FAILED', 'CANCEL_REQUESTED', 'CANCELLED', 'EXPIRED'] as BookingStatus[]).map((s) => (
+            <button key={s} type="button" className="seg-item" aria-pressed={filter === s} onClick={() => setFilter(s)}>{BOOKING[s].text}</button>
+          ))}
+        </div>
+        <label className="relative min-w-[240px] flex-1">
+          <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
+          <input className="input-field pl-10" placeholder="Mã đơn, tên khách hoặc cơ sở…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+      </section>
+
+      {notice && <div className="alert alert-ok" role="status">{notice}</div>}
+      {error && <div className="alert alert-error" role="alert">{error}</div>}
+
+      {bookings === null ? (
+        <Skeleton className="h-80" />
+      ) : visible.length === 0 ? (
+        <EmptyState icon={<Receipt size={26} weight="duotone" />} title={all.length === 0 ? 'Chưa có đơn đặt phòng nào' : 'Không có đơn phù hợp'} text={all.length === 0 ? 'Khi du khách đặt phòng ở một cơ sở đang mở bán, đơn sẽ xuất hiện ở đây.' : 'Thử bộ lọc khác.'} />
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="table-admin min-w-[980px]">
+            <thead>
+              <tr>
+                <th>Mã đơn</th>
+                <th>Khách</th>
+                <th>Cơ sở</th>
+                <th>Lưu trú</th>
+                <th>Tổng tiền</th>
+                <th>Đơn</th>
+                <th>Thanh toán</th>
+                <th className="text-right"> </th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((b) => {
+                const p = payBy.get(b.id);
                 return (
-                  <button
-                    type="button"
-                    key={item.id}
-                    onClick={() => {
-                      setSelectedId(item.id);
-                      setNotice('');
-                    }}
-                    className={`w-full p-4 text-left hover:bg-vivugo-neutral-50 ${
-                      selected?.id === item.id
-                        ? 'border-l-4 border-vivugo-purple-500 bg-vivugo-purple-50'
-                        : 'border-l-4 border-transparent'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-vivugo-neutral-900">{item.bookingCode}</p>
-                        <p className="mt-1 text-sm text-vivugo-neutral-500">{item.guestName}</p>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${
-                          payment
-                            ? paymentTone[payment.status]
-                            : 'bg-vivugo-neutral-100 text-vivugo-neutral-500'
-                        }`}
-                      >
-                        {payment?.status ?? 'NO PAYMENT'}
-                      </span>
-                    </div>
-                    <div className="mt-3 flex justify-between text-xs text-vivugo-neutral-500">
-                      <span>{bookingStatusLabels[item.status] ?? item.status}</span>
-                      <strong className="text-vivugo-neutral-800">
-                        {formatMoney(item.totalMinor)}
-                      </strong>
-                    </div>
-                  </button>
+                  <tr key={b.id}>
+                    <td className="font-mono text-xs font-bold text-vivugo-neutral-800">{b.bookingCode}</td>
+                    <td><p className="font-semibold text-vivugo-neutral-900">{b.guestName || '—'}</p>{b.createdAt && <p className="text-[11px] text-vivugo-neutral-400">{timeAgo(b.createdAt)}</p>}</td>
+                    <td className="max-w-[220px] truncate text-xs">{names.get(b.accommodationId) ?? '—'}</td>
+                    <td className="text-xs">{b.checkInDate} → {b.checkOutDate}<br /><span className="text-vivugo-neutral-400">{b.nights} đêm · {b.roomsCount} phòng</span></td>
+                    <td className="font-bold text-vivugo-neutral-900">{formatVnd(b.totalMinor)}</td>
+                    <td><span className={`badge badge-dot ${BOOKING[b.status]?.badge ?? 'badge-slate'}`}>{BOOKING[b.status]?.text ?? b.status}</span></td>
+                    <td>{p ? <span className={`badge ${PAYMENT[p.status]?.badge ?? 'badge-slate'}`}>{PAYMENT[p.status]?.text ?? p.status}</span> : <span className="text-xs text-vivugo-neutral-400">—</span>}</td>
+                    <td className="text-right"><button type="button" className="btn-secondary text-xs" onClick={() => { setSelectedId(b.id); setNotice(''); }}>Chi tiết</button></td>
+                  </tr>
                 );
               })}
-            </div>
-          </section>
-
-          {selected && (
-            <aside className="card p-5" aria-label="Payment detail">
-              <p className="text-xs text-vivugo-neutral-400">Payment detail</p>
-              <h2 className="mt-1 text-lg font-bold text-vivugo-neutral-900">
-                {selected.bookingCode}
-              </h2>
-              <dl className="mt-5 space-y-3 text-sm">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-vivugo-neutral-500">Guest</dt>
-                  <dd className="font-medium">{selected.guestName}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-vivugo-neutral-500">Booking</dt>
-                  <dd className="font-semibold">
-                    {bookingStatusLabels[selected.status] ?? selected.status}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-vivugo-neutral-500">Lưu trú</dt>
-                  <dd className="font-medium">
-                    {selected.checkInDate} → {selected.checkOutDate} · {selected.nights} đêm
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-vivugo-neutral-500">Payment</dt>
-                  <dd className="font-semibold">
-                    {selectedPayment ? selectedPayment.status : 'Chưa có'}
-                  </dd>
-                </div>
-                <div className="border-t border-vivugo-neutral-200 pt-3">
-                  <dt className="text-vivugo-neutral-500">Provider order</dt>
-                  <dd className="mt-1 font-mono text-xs text-vivugo-neutral-700">
-                    {selectedPayment
-                      ? `${selectedPayment.provider} · ${selectedPayment.providerOrderCode}`
-                      : 'Chưa có payment record'}
-                  </dd>
-                </div>
-              </dl>
-
-              {selectedPayment && selectedPayment.status !== 'SUCCESS' && (
-                <>
-                  <div className="mt-5 rounded-lg bg-vivugo-amber-50 p-3 text-sm text-vivugo-amber-700">
-                    Chưa được tự động xác nhận. Kiểm tra provider dashboard trước khi reconcile.
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void reconcile()}
-                    disabled={busy}
-                    className="btn-secondary mt-4 w-full"
-                  >
-                    {busy ? 'Đang ghi nhận…' : 'Ghi nhận reconcile thủ công'}
-                  </button>
-                </>
-              )}
-              {selectedPayment?.failureReason && (
-                <p className="mt-4 text-xs text-vivugo-red-700">
-                  Lý do lỗi provider: {selectedPayment.failureReason}
-                </p>
-              )}
-
-              <p className="mt-5 text-xs leading-5 text-vivugo-neutral-400">
-                Reconcile tạo audit record; không sửa raw provider payload và không bỏ qua kiểm tra
-                chữ ký.
-              </p>
-            </aside>
-          )}
+            </tbody>
+          </table>
         </div>
-      ) : null}
+      )}
+
+      {selected && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-sm" role="dialog" aria-modal="true" onClick={() => setSelectedId(null)}>
+          <aside className="h-full w-full max-w-lg overflow-y-auto bg-white shadow-2xl animate-fade-up" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-vivugo-neutral-100 bg-white/95 p-6 backdrop-blur">
+              <div>
+                <span className={`badge badge-dot ${BOOKING[selected.status]?.badge ?? 'badge-slate'}`}>{BOOKING[selected.status]?.text ?? selected.status}</span>
+                <h2 className="mt-2 font-mono text-xl font-extrabold text-vivugo-neutral-900">{selected.bookingCode}</h2>
+                <p className="text-sm text-vivugo-neutral-500">{names.get(selected.accommodationId) ?? selected.accommodationId}</p>
+              </div>
+              <button type="button" className="btn-icon" onClick={() => setSelectedId(null)} aria-label="Đóng"><X size={16} /></button>
+            </div>
+            <div className="space-y-6 p-6">
+              <section className="grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-2xl bg-vivugo-neutral-50 p-4"><p className="label">Nhận phòng</p><p className="mt-1 font-bold">{selected.checkInDate}</p></div>
+                <div className="rounded-2xl bg-vivugo-neutral-50 p-4"><p className="label">Trả phòng</p><p className="mt-1 font-bold">{selected.checkOutDate}</p></div>
+              </section>
+              <dl className="space-y-3 text-sm">
+                <div className="flex justify-between gap-3"><dt className="text-vivugo-neutral-500">Khách</dt><dd className="font-semibold">{selected.guestName || '—'}</dd></div>
+                {selected.guestEmail && <div className="flex justify-between gap-3"><dt className="text-vivugo-neutral-500">Email</dt><dd className="font-semibold">{selected.guestEmail}</dd></div>}
+                <div className="flex justify-between gap-3"><dt className="text-vivugo-neutral-500">Số đêm · phòng</dt><dd className="font-semibold">{selected.nights} đêm · {selected.roomsCount} phòng</dd></div>
+                {selected.adults != null && <div className="flex justify-between gap-3"><dt className="text-vivugo-neutral-500">Số khách</dt><dd className="font-semibold">{selected.adults} người lớn{selected.children ? `, ${selected.children} trẻ em` : ''}</dd></div>}
+                <div className="flex justify-between gap-3 border-t border-vivugo-neutral-100 pt-3"><dt className="font-bold">Tổng tiền</dt><dd className="text-lg font-extrabold text-vivugo-purple-700">{formatVnd(selected.totalMinor)}</dd></div>
+              </dl>
+              {selected.specialRequest && <p className="alert alert-warn">Yêu cầu: {selected.specialRequest}</p>}
+              {selected.cancelReason && <p className="alert alert-error">Lý do huỷ: {selected.cancelReason}</p>}
+
+              <section className="rounded-2xl border border-vivugo-neutral-200 p-5">
+                <p className="label mb-3">Thanh toán</p>
+                {payment ? (
+                  <>
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-vivugo-neutral-900">{payment.provider} · {formatVnd(payment.amountMinor)}</p>
+                        <p className="font-mono text-xs text-vivugo-neutral-500">Mã GD {payment.providerOrderCode}</p>
+                      </div>
+                      <span className={`badge ${PAYMENT[payment.status]?.badge ?? 'badge-slate'}`}>{PAYMENT[payment.status]?.text ?? payment.status}</span>
+                    </div>
+                    {payment.paidAt && <p className="mt-2 text-xs text-vivugo-neutral-500">Thanh toán lúc {new Date(payment.paidAt).toLocaleString('vi-VN')}</p>}
+                    {payment.failureReason && <p className="alert alert-error mt-3">{payment.failureReason}</p>}
+                    <button type="button" className="btn-secondary mt-4 w-full" disabled={busy} onClick={() => void reconcile()}><CheckCircle size={16} /> Ghi nhận đối soát thủ công</button>
+                    <p className="mt-2 text-[11px] leading-4 text-vivugo-neutral-400">Chỉ lưu quyết định có kiểm toán; không thay thế xác minh chữ ký của cổng thanh toán.</p>
+                  </>
+                ) : (
+                  <p className="text-sm text-vivugo-neutral-500">Chưa có giao dịch thanh toán cho đơn này.</p>
+                )}
+              </section>
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

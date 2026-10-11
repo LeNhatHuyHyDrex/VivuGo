@@ -8,6 +8,7 @@ import {
   sendPasswordResetEmail,
   signInWithCredential,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updatePassword,
   updateProfile,
@@ -82,6 +83,15 @@ export async function registerEmail(displayName: string, email: string, password
 export async function signInGoogleCredential(credential: string): Promise<User> {
   const provider = GoogleAuthProvider.credential(credential);
   const result = await signInWithCredential(getFirebaseAuth(), provider);
+  return result.user;
+}
+
+/**
+ * Firebase-native Google sign-in (popup). Uses Firebase's own managed OAuth
+ * client, so no third-party Google Client ID configuration is required.
+ */
+export async function signInWithGooglePopup(): Promise<User> {
+  const result = await signInWithPopup(getFirebaseAuth(), new GoogleAuthProvider());
   return result.user;
 }
 

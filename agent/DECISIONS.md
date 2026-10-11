@@ -2,6 +2,66 @@
 
 > This is a coordination record, not a replacement for official ADRs. Official architecture decisions remain in `docs/architecture/adr/`.
 
+## Decision D-020 — Explore must not call unavailable news endpoint
+
+- **Date:** 2026-10-09
+- **Decision:** The canonical Explore page does not mount the legacy `ExploreNewsSection` while the backend has no `/v1/news/featured` route. Explore remains catalog-only; it must not generate a persistent 404/error just to render an optional inspiration section.
+- **Reason:** Fresh browser smoke showed `/v1/news/featured` returned 404 and emitted console errors. The section also used hardcoded legacy news fixtures and remote fallback imagery, which is outside the canonical catalog truthfulness boundary.
+- **Scope:** `web/src/pages/Explore/Explore.tsx` only for this cleanup. News remains available through its dedicated route until a supported backend contract is added.
+
+## Decision D-021 — Missing catalog media uses an honest inline placeholder
+
+- **Date:** 2026-10-09
+- **Decision:** Catalog detail pages render an inline neutral placeholder when catalog media is absent; they do not use a fabricated remote travel photo or imply approved media exists.
+- **Reason:** `son-tra-retreat` intentionally has no approved public media, so detail must preserve the unknown state while remaining visually usable.
+- **Scope:** Catalog-to-destination mapping and detail gallery only. Provider-owned media and booking evidence remain backend-authoritative.
+
+## Decision D-022 — Demo catalog data must never look bookable
+
+- **Date:** 2026-10-09
+- **Decision:** The `son-tra-retreat` demo is `DISCOVERY_ONLY` in every layer (in-memory `DEMO_ITEMS`, Prisma seed, CTA guard, ownership mapping). `bookableOnly` filters legitimately return empty for demo-only datasets, and the catalog/location specs assert that. A future "1 bookable item" expectation is a regression signal, not a fix request.
+- **Reason:** The demo has no partner, inventory, verified policies, or approved public media; any booking affordance or fabricated amenity/policy/rating evidence misleads users and violates `PROJECT_CONTEXT_VivuGo.md` non-partner rules.
+- **Scope:** `backend/src/catalog/`, `backend/src/location/location.service.spec.ts`, `backend/prisma/seed.mjs`. Real partner/bookable ownership behavior is unchanged (`isPartner` → `VIVUGO_OWNED`).
+
+## Decision D-023 — Catalog photos must be verifiable, never fabricated
+
+- **Date:** 2026-10-09
+- **Decision:** Catalog media comes only from (a) provider APIs with attribution (Google Places, SerpApi discovery) re-hosted on Cloudinary as `APPROVED` `MediaAsset`, or (b) partner uploads through the media moderation flow. AI-generated images, hotlinked web images, and mismatched-establishment photos are rejected — a mismatched photo is worse than the honest `Chưa có ảnh công khai` placeholder (D-021). The `son-tra-retreat` demo stays media-free by design.
+- **Reason:** Backfill run 2026-10-09: Google Places keys invalid (400), SerpApi worked; 9/13 rows covered, 2 mismatches reverted, 2 demo names left placeholder rather than faked.
+- **Scope:** `backend/prisma/seed.mjs`, `media_assets`, catalog gallery. No schema change.
+
+## Decision D-024 — Owner overrides D-020: Explore news section remounted
+
+- **Date:** 2026-10-09
+- **Decision:** `ExploreNewsSection` is remounted exactly as in the clone (`import` + `{viewMode === 'grid' && <ExploreNewsSection />}`) because the owner ordered that no clone UI be removed. D-020's 404 concern stands: without a `/v1/news/featured` backend contract the section falls back to fixtures and may log 404s.
+- **Reason:** Owner directive outranks the earlier agent decision; recorded here instead of silent reversal.
+- **Scope:** `web/src/pages/Explore/Explore.tsx` only. Backend news contract remains a follow-up.
+
+## Decision D-025 — Catalog limit follows the API contract (1–100), not the plan's 1–50
+
+- **Date:** 2026-10-09
+- **Decision:** `GET /v1/catalog/items` accepts `limit` 1–100 per API contract §1.2. The six-fix plan said 1–50, but existing callers send 40 (Stays) and 100 (Explore); the 50 cap 400'd every Explore/Stays request and hid the Explore hero. `filterAndRank` keeps its internal clamp.
+- **Reason:** Browser-verified: 400 `INVALID_FILTER` on `limit=100` → empty Explore; after fix, 3 PLACE rows + hero render.
+- **Scope:** `catalog.controller.ts` only.
+
+## Decision D-027 — AI itinerary persistence foreign key resilience & local development CORS
+
+- **Date:** 2026-10-10
+- **Context:** Resolving "Lỗi khi lưu lịch trình" (trip save failure) and "Nhờ AI đánh giá ngân sách" (Network Error) on the itinerary detail screen.
+- **Decision:**
+  1. **Foreign key resilience in TripService:** Client points or AI recommendations may contain entity IDs (UUID format) from external sources (such as Google Places, custom discoveries, or stale ids) that do not exist in the local `places`, `restaurants`, or `accommodations` tables. `TripService.toDaysCreate` validates candidate UUIDs against database records and only sets `placeId`/`restaurantId`/`accommodationId` if the target row actually exists. Otherwise foreign keys default to `null` while preserving the item's title snapshot, coordinates, source, and estimated cost, avoiding foreign key constraint crashes (`trip_items_*_fkey`).
+  2. **ItineraryDetail publish and sync routing:** In `web/src/pages/ItineraryDetail/ItineraryDetail.tsx`, unpersisted AI plans (`id === 'ai-generated'`) resolve fallback destination from `fullItinerary.provinceName || fullItinerary.destination || planData.destination || "Việt Nam"` and title accordingly, preventing empty required destination errors on `POST /v1/trips`. Existing trips sync points via `PATCH /v1/trips/:id/customize` rather than unmounted legacy `/itineraries/:id` endpoints, and publish calls `POST /v1/trips/:id/publish`.
+  3. **Local development CORS origin tolerance:** In non-production environments, `backend/src/main.ts` permits all `localhost` and `127.0.0.1` origins on any port, and `backend/.env.local` CORS_ORIGINS explicitly includes common Vite/React dev ports (`3000, 3001, 3002, 3003, 3010, 5173`). Vite proxy configuration in `web/vite.config.ts` checks both `VITE_API_BASE_URL` and `VITE_API_URL`.
+- **Reason:** Prevent runtime exceptions when saving plans containing uncataloged or externally discovered spots, while ensuring smooth API connectivity between frontend dev servers and backend.
+- **Scope:** `backend/src/trips/trip.service.ts`, `backend/src/main.ts`, `backend/.env.local`, `web/src/pages/ItineraryDetail/`, `web/src/services/itineraryService.tsx`, `web/vite.config.ts`.
+
+## Decision D-026 — AI plans ground first, LLM orders second, UI never invents
+
+- **Date:** 2026-10-10
+- **Decision:** The planner pipeline is fixed-order: (1) catalog grounding (only real records), (2) optional LLM re-ordering via the `ai.planner` assignment with numeric refs, (3) strict validation — unknown entity ids, bad dates/times, or coverage gaps fall back to the deterministic plan with an honest warning. Malformed router envelopes are tolerated at parse time but never at grounding time. Unpersisted AI plans save through `POST /v1/trips` (create-first); display keys are never trusted as database UUIDs.
+- **Reason:** Keeps product rule "LLM proposes, backend disposes" — the model can arrange but never invent places, prices, or coordinates.
+- **Scope:** `backend/src/ai/`, `backend/src/trips/trip.service.ts`, planner/detail web flow.
+
 ## Decision D-001 — Roles are repository-defined
 
 - **Date:** 2026-09-19
@@ -166,6 +226,30 @@
 - **Impact:** Fallback marquee cards are visual-only discovery inspiration. They preserve the full Framer Motion hover-scale and infinite-marquee animation. Non-navigable affordance is communicated via cursor style; no text label is added to avoid cluttering the cinematic UI.
 - **Known limitation:** Until the backend attraction catalog is populated with real data, all trending cards will be non-navigable fallbacks.
 
+## Decision D-021 — Localgo upgrade preserves one catalog authority boundary
+
+- **Date:** 2026-10-08
+- **Decision:** The Localgo-derived Vite client remains the canonical public UI, but Home, Explore, Stays, and destination detail must consume normalized `/v1/catalog/items` data and canonical string slugs. Provider discovery is normalized server-side and remains discovery-only; persisted VivuGo records, readiness, freshness, verification, and inventory remain authoritative for booking.
+- **Reason:** The existing Localgo interactions are valuable, but legacy fan-out APIs, fabricated IDs/coordinates, mixed detail routes, and generic provenance labels can mislead users or bypass catalog filtering. The upgrade is an integration/correctness slice, not an architecture rewrite.
+- **Impact:** Backend provider results will be merged and filtered before response; frontend fallback cards are visual-only; missing geographic/media/commercial data stays unknown rather than being synthesized; direct booking CTAs appear only for explicit backend-approved inventory.
+- **Required resolver:** Any future provider, map, media, or booking contract change requires a separate recorded decision and must preserve this authority boundary.
+
+## Decision D-022 — Demo accommodation seed remains discovery-only until evidence is complete
+
+- **Date:** 2026-10-09
+- **Decision:** The `son-tra-retreat` demo accommodation remains `ACTIVE` but `DISCOVERY_ONLY` and `UNVERIFIED` in both Prisma seed create and update paths. Its demo room rates, inventory, and cancellation policy may support catalog/UI rendering, but the seed readiness check explicitly fails for `PARTNER_MISSING` and `PUBLIC_APPROVED_MEDIA_MISSING`.
+- **Reason:** Direct booking must require a real partner, verified listing state, fresh evidence, a passing latest readiness check, usable rate/inventory, policy, and approved public media. The repository has no authorized partner/media evidence for this demo record, so marking it bookable would misrepresent booking capability.
+- **Impact:** `CatalogService` will not expose a direct booking CTA for the seeded demo accommodation. A future authorized data task may promote it only after creating the missing partner/media evidence and updating the readiness check with real provenance.
+- **Verification:** Backend catalog tests, full backend tests, typecheck, build, and seed syntax checks pass. Prisma validation/seed execution remains pending because `DATABASE_URL` and `DIRECT_URL` are absent in the current environment.
+
+## Decision D-020 — Explore/Stays runtime repair preserves the catalog authority boundary
+
+- **Date:** 2026-10-08
+- **Decision:** The canonical Vite client keeps `AxiosCustomize` as the single `/v1` base authority. Catalog services call `/catalog/items` relative to that base, while Vite proxies `/v1` to the backend. Catalog responses are normalized from the backend `{ data: CatalogItem[], meta }` contract; missing media/location/pricing are handled as empty display fields, not fabricated records.
+- **Reason:** The blank Explore page came from a React hook-order violation during changing fallback/API arrays, compounded by Anime.js 4 namespace-call incompatibilities and a stray runtime token. Stays failed because requests doubled the prefix (`/v1/v1/catalog/items`) and the browser lacked a `/v1` proxy. The repair must fix those concrete runtime causes without changing backend catalog authority or booking semantics.
+- **Impact:** Explore renders visible content without the hook-order crash; Stays catalog requests return 200 and `Liên Chiểu, Đà Nẵng` produces a truthful empty state when no accommodation matches. `DISCOVERY_ONLY`, `VIVUGO_BOOKABLE`, and `UNAVAILABLE` remain authoritative, and discovery-only items do not receive direct booking CTAs.
+- **Known limitations:** `/v1/news/featured` still returns 404 in the local backend; Explore catches it and renders fallback news rather than blanking. Full web lint remains non-clean because of inherited unrelated Localgo errors. Sass `@import`, asset, and chunk warnings remain outside this focused repair.
+
 ## Decision D-015 — Claim evidence uses the private proxy upload; metadata registration replaces provider upload
 
 - **Date:** 2026-09-20
@@ -180,3 +264,14 @@
 - **Impact:** `POST /v1/partner/claims/:id/evidence` is now implemented; the partner claim wizard uploads real evidence and the "endpoint not available" copy is gone. `UPLOAD_MAX_SIZE_MB` now governs both the generic media ticket and claim evidence. Evidence is private and partner-scoped.
 - **Known limitations (not patched in this slice):** Cloudinary upload/confirm and short-TTL signed evidence URLs remain provider-wiring work; the transport layer caps a single multipart body at 25 MB regardless of `UPLOAD_MAX_SIZE_MB`; no malware/AV scan (magic bytes + size + private storage + claim status are the current mitigations); `ClaimEvidence.note` carries the filename/MIME/SHA-256 because there is no dedicated column.
 - **Required resolver:** Project owner/roadmap maintainer decides when the Cloudinary provider wiring (private upload + signed TTL URL) and an optional AV scan are scheduled; no credential was added or changed.
+
+### D-2026-10-11-LODGING — One lodging per trip, priced once; VND is whole đồng
+- Lodging is a trip-level entity (stored as one `ACCOMMODATION` trip item with `snapshot.lodging`), never a per-day row; total = price/night × nights × rooms (rooms = ceil(travelers/2)), nights = days − 1.
+- Day items are scheduled by the backend (D-026); item prices are catalog per-person × travelers; unknown price stays 0/UNKNOWN ("Chưa có giá"), never invented.
+- All money is whole VND; no ÷100 conversion anywhere.
+- Booking CTA only when `cta.canBook` (partner with inventory), otherwise "Xem chi tiết".
+
+### D-2026-10-12-COMMUNITY — Three separate review surfaces, all moderated
+- Website feedback (`site_feedback`), stay reviews (`reviews`, completed booking only) and trip ratings (`trip_ratings`) are separate entities; none is copied into another's aggregate.
+- Shared trips never appear until an admin approves them; stay reviews start PENDING; website feedback publishes immediately and is hide-able. Ratings are never invented client-side.
+- Owner override recorded: the earlier "demo stays are DISCOVERY_ONLY" rule was relaxed on the owner's instruction (2026-10-11) for the `demo-partner-*` seed (see C-2026-10-11-PARTNERSEED); they are demo data, to be removed before a real launch.

@@ -43,6 +43,7 @@ function createPrismaMock() {
   return {
     user: { findUnique: jest.fn(), update: jest.fn() },
     userPreference: { findUnique: jest.fn(), upsert: jest.fn() },
+    favorite: { findMany: jest.fn(), upsert: jest.fn(), deleteMany: jest.fn() },
   };
 }
 
@@ -53,6 +54,61 @@ describe('ProfileService', () => {
   beforeEach(() => {
     prisma = createPrismaMock();
     profile = new ProfileService(prisma as unknown as PrismaService);
+  });
+
+  describe('favorites', () => {
+    const PLACE_ID = '22222222-2222-4222-8222-222222222222';
+
+    it('lists saved places newest first', async () => {
+      prisma.favorite.findMany.mockResolvedValue([
+        { entityType: 'PLACE', entityId: PLACE_ID, createdAt: NOW },
+      ]);
+
+      const rows = await profile.listFavorites(USER_ID);
+
+      expect(prisma.favorite.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: USER_ID } }),
+      );
+      expect(rows).toEqual([{ entityType: 'PLACE', entityId: PLACE_ID, createdAt: NOW.toISOString() }]);
+    });
+
+    it('adds a favorite idempotently and normalizes legacy types', async () => {
+      prisma.favorite.upsert.mockResolvedValue({
+        entityType: 'PLACE',
+        entityId: PLACE_ID,
+        createdAt: NOW,
+      });
+
+      const row = await profile.addFavorite(USER_ID, 'ATTRACTION', PLACE_ID);
+
+      expect(prisma.favorite.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId_entityType_entityId: { userId: USER_ID, entityType: 'PLACE', entityId: PLACE_ID } },
+        }),
+      );
+      expect(row.entityType).toBe('PLACE');
+    });
+
+    it('rejects non-catalog references', async () => {
+      prisma.favorite.upsert.mockResolvedValue({ entityType: 'ACCOMMODATION', entityId: PLACE_ID, createdAt: NOW });
+      await expect(profile.addFavorite(USER_ID, 'PLACE', 'not-a-uuid')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(profile.addFavorite(USER_ID, 'HOTEL', PLACE_ID)).resolves.toBeDefined();
+      await expect(profile.addFavorite(USER_ID, 'VIDEO', PLACE_ID)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.favorite.upsert).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes a favorite idempotently', async () => {
+      prisma.favorite.deleteMany.mockResolvedValue({ count: 1 });
+
+      await expect(profile.removeFavorite(USER_ID, 'PLACE', PLACE_ID)).resolves.toEqual({ deleted: true });
+      await expect(
+        profile.removeFavorite(USER_ID, 'PLACE', '00000000-0000-4000-8000-000000000000'),
+      ).resolves.toBeDefined();
+    });
   });
 
   describe('getProfile', () => {

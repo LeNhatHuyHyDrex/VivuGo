@@ -353,7 +353,12 @@ const AddSpotModal: React.FC<Props> = ({ onClose, onAdd, onPreviewSpot, maxDays 
             };
           });
 
-          setSuggestions([...localAtts, ...localHotels, ...localRests]);
+          // Bỏ gợi ý thiếu id hoặc tọa độ (tránh ghim Null Island 0,0 lên bản đồ).
+          const hasUsableLocation = (s: Suggestion) =>
+            s.id !== undefined && s.id !== null && s.id !== "" &&
+            Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lon)) &&
+            !(Number(s.lat) === 0 && Number(s.lon) === 0);
+          setSuggestions([...localAtts, ...localHotels, ...localRests].filter(hasUsableLocation));
         } catch (e) {
           console.error("Search error:", e);
         } finally {
@@ -418,6 +423,8 @@ const AddSpotModal: React.FC<Props> = ({ onClose, onAdd, onPreviewSpot, maxDays 
         type: type,
         imageUrl: imageUrl,
         estimatedCost: estimatedCost,
+        costSource: estimatedCost > 0 ? ('MANUAL' as const) : ('UNKNOWN' as const),
+        costNote: estimatedCost > 0 ? undefined : 'Chưa có giá',
         address: address || undefined,
         description: description || "",
         note: note.trim() || undefined,
@@ -493,11 +500,23 @@ const AddSpotModal: React.FC<Props> = ({ onClose, onAdd, onPreviewSpot, maxDays 
                           }
                         }}
                       >
+                        {item.imageUrl ? (
+                        <img
+                          className={styles.sugThumb}
+                          src={item.imageUrl}
+                          alt=""
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
+                      ) : (
                         <div className={styles.sugIcon}>
                           {item.source === 'hotel' && <House size={18} weight="fill" color="#8b5cf6" />}
                           {item.source === 'restaurant' && <ForkKnife size={18} weight="fill" color="#f59e0b" />}
                           {item.source === 'attraction' && <Sparkle size={18} weight="fill" color="#ec4899" />}
                         </div>
+                      )}
                         <div className={styles.sugText}>
                           <div className={styles.sugName}>
                             {item.name}
@@ -521,11 +540,31 @@ const AddSpotModal: React.FC<Props> = ({ onClose, onAdd, onPreviewSpot, maxDays 
                     <input
                       type="text"
                       value={name}
-                      readOnly
-                      placeholder="Chọn địa điểm từ danh sách gợi ý..."
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        // Typing clears stale coords so a manual name never reuses
+                        // another place's pin; user must pick a suggestion or map pin.
+                        if (latLng) setLatLng(null);
+                      }}
+                      placeholder="Chọn từ gợi ý hoặc nhập tên rồi bấm bản đồ..."
                       required
                     />
+                    {name && (
+                      <button
+                        type="button"
+                        onClick={() => { setName(""); setLatLng(null); setEntityId(0); setAddress(""); }}
+                        title="Xóa địa điểm đã chọn"
+                        style={{ border: "none", background: "transparent", cursor: "pointer", color: "#94a3b8", fontWeight: 800 }}
+                      >
+                        <X size={16} weight="bold" />
+                      </button>
+                    )}
                   </div>
+                  {!latLng && name.trim() && (
+                    <p style={{ fontSize: '0.75rem', color: '#f59e0b', margin: '6px 4px 0' }}>
+                      Chưa ghim tọa độ — hãy chọn 1 gợi ý bên trên hoặc bấm 1 điểm trên bản đồ.
+                    </p>
+                  )}
                 </div>
 
                 <div className={styles.formGroup}>
@@ -548,6 +587,11 @@ const AddSpotModal: React.FC<Props> = ({ onClose, onAdd, onPreviewSpot, maxDays 
               {latLng && (
                 <p style={{ fontSize: '0.75rem', color: '#10b981', marginLeft: '4px', marginTop: '-12px', marginBottom: '12px' }}>
                   ✓ Đã xác định vị trí trên bản đồ
+                </p>
+              )}
+              {!isSearching && searchQuery.trim().length >= 2 && suggestions.length === 0 && (
+                <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0 4px 12px' }}>
+                  Không tìm thấy trong hệ thống — thử từ khóa khác, hoặc bấm 1 điểm trên bản đồ rồi nhập tên tay.
                 </p>
               )}
 

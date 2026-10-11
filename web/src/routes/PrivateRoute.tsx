@@ -7,11 +7,27 @@ interface Props {
 }
 
 const PrivateRoute: React.FC<Props> = ({ children }) => {
-  const { status } = useSession();
+  const { status, error, refresh } = useSession();
   const location = useLocation();
 
   if (status === "loading") {
     return <div aria-live="polite">Đang khôi phục phiên đăng nhập…</div>;
+  }
+
+  if (status === "error") {
+    return (
+      <div aria-live="assertive">
+        <p>Không thể khôi phục phiên đăng nhập{error ? `: ${error}` : "."}</p>
+        <div>
+          <button type="button" onClick={() => void refresh()}>
+            Thử lại
+          </button>{" "}
+          <button type="button" onClick={() => (window.location.href = "/auth")}>
+            Về trang đăng nhập
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (status !== "authenticated") {

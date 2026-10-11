@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser, RequirePermissions } from '../auth/decorators';
@@ -39,7 +39,9 @@ export class ListingController {
       /** Deprecated compatibility field. Real media must be uploaded and confirmed after creation. */
       media_count?: number;
       amenities?: string[];
-      verification_status?: 'PENDING' | 'VERIFIED' | 'UNVERIFIED';
+      type?: string;
+      lat?: number;
+      lng?: number;
     }
   ) {
     return {
@@ -51,7 +53,9 @@ export class ListingController {
         address: body.address,
         mediaCount: body.media_count,
         amenities: body.amenities,
-        verificationStatus: body.verification_status,
+        type: body.type,
+        lat: body.lat === undefined ? undefined : Number(body.lat),
+        lng: body.lng === undefined ? undefined : Number(body.lng),
       }),
     };
   }
@@ -66,6 +70,18 @@ export class ListingController {
   @RequirePermissions('accommodation.activate.own_property')
   async activate(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return { data: await this.listingService.activate(id, user.id) };
+  }
+
+  @Post('accommodations/:id/submit')
+  @RequirePermissions('accommodation.manage.own_property')
+  async submit(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return { data: await this.listingService.submitForReview(id, user.id) };
+  }
+
+  @Get('accommodations/:id/review-events')
+  @RequirePermissions('accommodation.manage.own_property')
+  async reviewEvents(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return { data: await this.listingService.reviewEvents(id, user.id) };
   }
 
   @Post('accommodations/:id/suspend')
@@ -93,6 +109,7 @@ export class ListingController {
       max_adults: number;
       max_children: number;
       total_units: number;
+      base_price_minor?: number;
     }
   ) {
     return {
@@ -105,9 +122,58 @@ export class ListingController {
           maxAdults: body.max_adults,
           maxChildren: body.max_children,
           totalUnits: body.total_units,
+          basePriceMinor: body.base_price_minor,
         },
         user.id
       ),
+    };
+  }
+
+  @Patch('accommodations/:id')
+  @RequirePermissions('accommodation.manage.own_property')
+  async updateProfile(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() body: Record<string, unknown>) {
+    return { data: await this.listingService.updateProfile(id, user.id, body ?? {}) };
+  }
+
+  @Get('accommodations/:id')
+  @RequirePermissions('accommodation.manage.own_property')
+  async detail(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return { data: await this.listingService.getListing(id, user.id) };
+  }
+
+  @Get('accommodations/:id/policies')
+  @RequirePermissions('accommodation.manage.own_property')
+  async policies(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return { data: await this.listingService.listPolicies(id, user.id) };
+  }
+
+  @Get('room-types/:id/calendar')
+  @RequirePermissions('rate.manage.own_property')
+  async readCalendar(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Query('from') from?: string,
+    @Query('days') days?: string
+  ) {
+    return { data: await this.listingService.getCalendar(id, user.id, from, days ? Number(days) : 60) };
+  }
+
+  /** Price and availability for a whole date range in one call. */
+  @Post('room-types/:id/calendar')
+  @RequirePermissions('rate.manage.own_property', 'inventory.manage.own_property')
+  async calendar(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() body: { from: string; to: string; price_minor?: number; total_units?: number; status?: 'OPEN' | 'CLOSED' | 'STOP_SELL' }
+  ) {
+    return {
+      data: await this.listingService.setCalendar(id, user.id, {
+        from: body.from,
+        to: body.to,
+        priceMinor: body.price_minor,
+        totalUnits: body.total_units,
+        status: body.status,
+      }),
     };
   }
 

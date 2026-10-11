@@ -31,6 +31,12 @@ export class ReviewController {
     };
   }
 
+  @Get('reviews/recent')
+  async recent(@Query('limit') limit?: string) {
+    const parsed = limit === undefined ? undefined : Number(limit);
+    return { data: await this.reviews.listRecent(parsed === undefined || Number.isNaN(parsed) ? undefined : parsed) };
+  }
+
   @Get('me/reviews/eligibility')
   @ApiBearerAuth()
   @UseGuards(FirebaseAuthGuard)

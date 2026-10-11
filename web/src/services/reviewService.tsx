@@ -100,7 +100,7 @@ export const updateReview = async (
       });
     }
 
-    const response = await instance.put<BackendResponse<BackendReview>>(`/reviews/${id}`, formData, {
+    const response = await instance.patch<BackendResponse<BackendReview>>(`/reviews/${id}`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
     return response;

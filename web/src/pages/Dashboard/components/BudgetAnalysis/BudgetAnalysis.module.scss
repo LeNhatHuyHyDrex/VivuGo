@@ -8,6 +8,11 @@ $navy: #1e293b;
   border: 1px solid #f1f5f9;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.04);
   height: 100%;
+
+  [data-theme="dark"] & {
+    background: var(--bg-card);
+    border-color: var(--border-color);
+  }
 }
 
 .cardHeader {
@@ -31,6 +36,11 @@ $navy: #1e293b;
     .headerText {
       h3 { font-size: 1.1rem; font-weight: 800; color: $navy; margin: 0; }
       p { font-size: 0.75rem; color: #94a3b8; font-weight: 600; margin: 2px 0 0; }
+
+      [data-theme="dark"] & {
+        h3 { color: var(--text-main); }
+        p { color: var(--text-muted); }
+      }
     }
   }
 
@@ -45,6 +55,11 @@ $navy: #1e293b;
     font-weight: 800;
     color: $navy;
     svg { color: $primary; }
+
+    [data-theme="dark"] & {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+    }
   }
 }
 
@@ -75,6 +90,11 @@ $navy: #1e293b;
 
     .labelNum { font-size: 1.25rem; font-weight: 900; color: $navy; }
     .labelText { font-size: 0.6rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; }
+
+    [data-theme="dark"] & {
+      .labelNum { color: var(--text-main); }
+      .labelText { color: var(--text-muted); }
+    }
   }
 }
 
@@ -95,5 +115,10 @@ $navy: #1e293b;
     .dot { width: 8px; height: 8px; border-radius: 50%; }
     .name { flex: 1; }
     .value { color: $navy; font-weight: 800; }
+
+    [data-theme="dark"] & {
+      color: var(--text-muted);
+      .value { color: var(--text-main); }
+    }
   }
 }

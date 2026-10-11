@@ -213,6 +213,9 @@
 }
 
 .card3D {
+  position: absolute;
+  left: calc(50% - 160px);
+  top: 0;
   width: 320px;
   cursor: pointer;
   transform-style: preserve-3d;
@@ -538,6 +541,77 @@
     letter-spacing: 1px;
     box-shadow: 0 15px 35px rgba(51, 215, 209, 0.3);
   }
+}
+
+.cardLink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.imageMissing {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #6e6e66;
+  background: #efefec;
+  font-size: 0.8125rem;
+}
+
+.reviewCount {
+  color: #6e6e66;
+  font-weight: 500;
+}
+
+.cardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 14px;
+  border-top: 1px solid #efefec;
+  color: #6e6e66;
+  font-size: 0.75rem;
+}
+
+.viewDetail {
+  margin-left: auto;
+  color: #0b5c46;
+  font-weight: 700;
+}
+
+.loadingCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.expandButton {
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 28px;
+  background: #0b5c46;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.expandButton:hover { background: #084534; }
+.expandButton:focus-visible,
+.sliderBtn:focus-visible,
+.dot:focus-visible,
+.perspectiveWrapper:focus-visible {
+  outline: 3px solid #3b8cc2;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locationCard, .locationCard img, .sliderBtn, .dot { transition: none; }
 }
 
 @include mobile.mobile-styles;

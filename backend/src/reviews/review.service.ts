@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
+import { distributionOf } from './site-feedback.service';
 import {
   CreateReviewInput,
   ModeratedReviewView,
@@ -16,6 +17,7 @@ import {
   ReviewListResult,
   ReviewModerationAction,
   ReviewStatus,
+  ReviewSummary,
   ReviewView,
   UpdateReviewInput,
 } from './review.types';
@@ -86,6 +88,33 @@ export class ReviewService {
         count: aggregate._count._all ?? 0,
       },
       meta: { limit: take, generatedAt: new Date().toISOString() },
+    };
+  }
+
+  /** Latest published stay reviews across the catalog (community "Đánh giá chỗ ở" tab). */
+  async listRecent(limit?: number): Promise<{ data: Array<ReviewView & { accommodationName: string | null; accommodationSlug: string | null }>; summary: ReviewSummary & { distribution: Record<1 | 2 | 3 | 4 | 5, number> } }> {
+    const where: Prisma.ReviewWhereInput = { status: 'PUBLISHED', deletedAt: null };
+    const [rows, aggregate, groups] = await Promise.all([
+      this.prisma.review.findMany({
+        where,
+        include: { ...REVIEW_INCLUDE, accommodation: { select: { name: true, slug: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: this.normalizeLimit(limit),
+      }),
+      this.prisma.review.aggregate({ where, _avg: { rating: true }, _count: { _all: true } }),
+      this.prisma.review.groupBy({ by: ['rating'], where, _count: { _all: true } }),
+    ]);
+    return {
+      data: rows.map((row) => ({
+        ...this.toView(row),
+        accommodationName: row.accommodation?.name ?? null,
+        accommodationSlug: row.accommodation?.slug ?? null,
+      })),
+      summary: {
+        avg: this.round(aggregate._avg.rating ?? 0),
+        count: aggregate._count._all ?? 0,
+        distribution: distributionOf(groups),
+      },
     };
   }
 

@@ -53,7 +53,7 @@ const News: React.FC = () => {
     const fetchFeaturedNews = async () => {
       try {
         const featuredRes = await getFeaturedNewsList();
-        if (featuredRes.data && featuredRes.data.status === 200 && featuredRes.data.data) {
+        if (featuredRes.data?.data) {
           if ('content' in featuredRes.data.data) {
             setFeaturedNewsData(featuredRes.data.data.content as NewsItem[]);
           } else {
@@ -62,22 +62,7 @@ const News: React.FC = () => {
         }
       } catch (error) {
         console.error("Lỗi khi tải tin nổi bật:", error);
-        const fakeFeatured = [
-          {
-            id: 9801,
-            title: "10 Địa Điểm Không Thể Bỏ Qua Khi Đến Đà Nẵng Mùa Hè Này",
-            excerpt: "Đà Nẵng không chỉ nổi tiếng với những bãi biển xanh cát trắng mà còn bởi những công trình kiến trúc kỳ vĩ bậc nhất thế giới.",
-            content: "Đà Nẵng không chỉ nổi tiếng với những bãi biển xanh cát trắng mà còn bởi những công trình kiến trúc kỳ vĩ bậc nhất thế giới. Từ Cầu Vàng lơ lửng giữa mây ngàn tại Bà Nà Hills đến các hang động huyền bí tại Ngũ Hành Sơn, đây là danh sách 10 địa điểm du lịch Đà Nẵng tuyệt vời nhất mà bạn nhất định phải ghé thăm.",
-            image: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=800&q=80",
-            category: "Điểm đến",
-            readTime: "5 phút đọc",
-            isFeatured: true,
-            authorName: "Nguyễn Văn Hoàng",
-            createdAt: "2026-05-10T08:00:00Z",
-            date: "10/05/2026"
-          }
-        ];
-        setFeaturedNewsData(fakeFeatured);
+        setFeaturedNewsData([]);
       }
     };
 
@@ -90,8 +75,8 @@ const News: React.FC = () => {
       setError(false);
       try {
         const res = await getNewsList(0, 100, activeTab, debouncedSearchQuery);
-        
-        if (res.data && res.data.status === 200 && res.data.data) {
+
+        if (res.data?.data) {
           if ('content' in res.data.data) {
             setNewsData(res.data.data.content as NewsItem[]);
           } else {
@@ -100,87 +85,8 @@ const News: React.FC = () => {
         }
       } catch (error) {
         console.error("Lỗi khi tải tin tức:", error);
-        
-        const fakeNewsList: NewsItem[] = [
-          {
-            id: 9801,
-            title: "10 Địa Điểm Không Thể Bỏ Qua Khi Đến Đà Nẵng Mùa Hè Này",
-            excerpt: "Đà Nẵng không chỉ nổi tiếng với những bãi biển xanh cát trắng mà còn bởi những công trình kiến trúc kỳ vĩ bậc nhất thế giới.",
-            content: "Đà Nẵng không chỉ nổi tiếng với những bãi biển xanh cát trắng mà còn bởi những công trình kiến trúc kỳ vĩ bậc nhất thế giới. Từ Cầu Vàng lơ lửng giữa mây ngàn tại Bà Nà Hills đến các hang động huyền bí tại Ngũ Hành Sơn, đây là danh sách 10 địa điểm du lịch Đà Nẵng tuyệt vời nhất mà bạn nhất định phải ghé thăm.",
-            image: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=800&q=80",
-            category: "Điểm đến",
-            readTime: "5 phút đọc",
-            isFeatured: true,
-            authorName: "Nguyễn Văn Hoàng",
-            createdAt: "2026-05-10T08:00:00Z",
-            date: "10/05/2026"
-          },
-          {
-            id: 9802,
-            title: "Khám Phá Bản Sắc Ẩm Thực Cung Đình Huế Xưa Và Nay",
-            excerpt: "Ẩm thực cung đình Huế không chỉ là món ăn ngon, đó là cả một nghệ thuật tinh túy phản ánh chiều sâu văn hóa lịch sử triều đại Nguyễn.",
-            content: "Ẩm thực cung đình Huế không chỉ là món ăn ngon, đó là cả một nghệ thuật tinh túy phản ánh chiều sâu văn hóa lịch sử triều đại Nguyễn. Từ những món ăn được bày biện công phu như nem công chả phượng đến các chén chè sen thanh mát, mỗi hương vị đều là sự giao thoa hoàn hảo giữa nguyên liệu tự nhiên và tài hoa người đầu bếp.",
-            image: "https://images.unsplash.com/photo-1544077960-604201fe74bc?auto=format&fit=crop&w=800&q=80",
-            category: "Ẩm thực",
-            readTime: "4 phút đọc",
-            isFeatured: false,
-            authorName: "Trần Thị Lan",
-            createdAt: "2026-05-12T09:30:00Z",
-            date: "12/05/2026"
-          },
-          {
-            id: 9803,
-            title: "Mẹo Nhỏ Để Có Chuyến Du Lịch Hội An Tiết Kiệm Và Trọn Vẹn",
-            excerpt: "Hội An luôn mang vẻ đẹp hoài cổ lãng mạn. Hãy cùng bỏ túi những kinh nghiệm du lịch tự túc tiết kiệm mà vẫn cực kỳ lý thú dưới đây.",
-            content: "Hội An luôn mang vẻ đẹp hoài cổ lãng mạn. Hãy cùng bỏ túi những kinh nghiệm du lịch tự túc tiết kiệm mà vẫn cực kỳ lý thú dưới đây. Hướng dẫn chọn thời gian ghé thăm lý tưởng, cách thuê xe đạp khám phá ngõ nhỏ, thưởng thức bánh mì Phượng nổi tiếng mà không phải xếp hàng lâu.",
-            image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=800&q=80",
-            category: "Mẹo du lịch",
-            readTime: "6 phút đọc",
-            isFeatured: false,
-            authorName: "Lê Minh Triết",
-            createdAt: "2026-05-14T10:15:00Z",
-            date: "14/05/2026"
-          },
-          {
-            id: 9804,
-            title: "Lễ Hội Pháo Hoa Quốc Tế Đà Nẵng DIFF 2026 Có Gì Hot?",
-            excerpt: "Sự kiện được mong chờ nhất mùa hè 2026 tại thành phố sông Hàn hứa hẹn đem đến những màn trình diễn ánh sáng đỉnh cao từ nhiều quốc gia.",
-            content: "Sự kiện được mong chờ nhất mùa hè 2026 tại thành phố sông Hàn hứa hẹn đem đến những màn trình diễn ánh sáng đỉnh cao từ nhiều quốc gia. Lễ hội pháo hoa quốc tế DIFF chính thức quay trở lại hoành tráng hơn, hội tụ các đội bắn pháo hoa hàng đầu thế giới từ Ý, Pháp, Mỹ hứa hẹn thắp sáng bầu trời Đà Nẵng.",
-            image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?q=80&w=800",
-            category: "Sự kiện",
-            readTime: "4 phút đọc",
-            isFeatured: false,
-            authorName: "Phạm Hồng Phước",
-            createdAt: "2026-05-15T14:20:00Z",
-            date: "15/05/2026"
-          },
-          {
-            id: 9805,
-            title: "Trải Nghiệm Độc Đáo Đi Thuyền Thúng Tại Rừng Dừa Bảy Mẫu",
-            excerpt: "Đến Quảng Nam không thể bỏ lỡ hoạt động múa thúng xoay vòng đầy kịch tính và thú vị tại khu du lịch sinh thái nổi tiếng.",
-            content: "Đến Quảng Nam không thể bỏ lỡ hoạt động múa thúng xoay vòng đầy kịch tính và thú vị tại khu du lịch sinh thái nổi tiếng. Du khách sẽ được hòa mình vào thiên nhiên sông nước mát lành, trải nghiệm quăng chài bắt cá và xem các nghệ nhân biểu diễn kỹ nghệ xoay thúng nước vô cùng ngoạn mục.",
-            image: "https://images.unsplash.com/photo-1528127269322-539801943592?q=80&w=800",
-            category: "Điểm đến",
-            readTime: "5 phút đọc",
-            isFeatured: false,
-            authorName: "Hoàng Gia Bảo",
-            createdAt: "2026-05-16T16:00:00Z",
-            date: "16/05/2026"
-          }
-        ];
-        
-        let filtered = fakeNewsList;
-        if (activeTab && activeTab !== "Tất cả") {
-          filtered = filtered.filter(item => item.category === activeTab);
-        }
-        if (debouncedSearchQuery) {
-          const query = debouncedSearchQuery.toLowerCase();
-          filtered = filtered.filter(item => 
-            item.title.toLowerCase().includes(query) || 
-            item.excerpt.toLowerCase().includes(query)
-          );
-        }
-        setNewsData(filtered);
+        setError(true);
+        setNewsData([]);
       } finally {
         setIsLoading(false);
       }

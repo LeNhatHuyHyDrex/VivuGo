@@ -1,104 +1,45 @@
 'use client';
 
 /**
- * VivuGo Partner — Booking inbox (PA-14 · PA-15).
- *
- * Reads the partner-scoped booking list from `GET /v1/partner/bookings`.
- * The API contract only defines read endpoints for partner bookings, so the
- * page is read-only: it no longer flips status in local state, because the
- * backend owns payment verification and booking transitions.
+ * Partner booking inbox (PA-14 · PA-15). Read-only by contract: payment and booking transitions
+ * are owned by the backend, so this page never flips a status locally.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
+import { ArrowClockwise, CalendarCheck, EnvelopeSimple, MagnifyingGlass, Moon, Users } from '@phosphor-icons/react';
+import { BOOKING_STATUS, describeError, partnerApi, todayIso, type BookingStatus, type Listing, type PartnerBooking } from '@/lib/partner-api';
+import { EmptyState, PageHeader, Skeleton, StatCard, formatVnd } from '@/components/ui';
 
-type Status =
-  | 'PENDING_PAYMENT'
-  | 'PAID'
-  | 'CONFIRMED'
-  | 'COMPLETED'
-  | 'EXPIRED'
-  | 'PAYMENT_FAILED'
-  | 'CANCEL_REQUESTED'
-  | 'CANCELLED';
+const FILTERS: Array<{ key: 'ALL' | 'UPCOMING' | BookingStatus; label: string }> = [
+  { key: 'ALL', label: 'Tất cả' },
+  { key: 'UPCOMING', label: 'Sắp đến' },
+  { key: 'PENDING_PAYMENT', label: 'Chờ thanh toán' },
+  { key: 'CONFIRMED', label: 'Đã xác nhận' },
+  { key: 'CANCEL_REQUESTED', label: 'Yêu cầu huỷ' },
+  { key: 'CANCELLED', label: 'Đã huỷ' },
+];
 
-type PartnerBooking = {
-  id: string;
-  bookingCode: string;
-  accommodationId: string;
-  roomTypeId: string;
-  status: Status;
-  checkInDate: string;
-  checkOutDate: string;
-  nights: number;
-  roomsCount: number;
-  totalMinor: number;
-  guestName: string;
-  specialRequest?: string;
-};
-
-const ENDPOINT = '/partner/bookings';
-
-const labels: Record<Status, string> = {
-  PENDING_PAYMENT: 'Chờ thanh toán',
-  PAID: 'Đã thanh toán',
-  CONFIRMED: 'Đã xác nhận',
-  COMPLETED: 'Đã hoàn thành',
-  EXPIRED: 'Hết hạn',
-  PAYMENT_FAILED: 'Thanh toán lỗi',
-  CANCEL_REQUESTED: 'Chờ xử lý huỷ',
-  CANCELLED: 'Đã huỷ',
-};
-
-const tones: Record<Status, string> = {
-  PENDING_PAYMENT: 'bg-vivugo-amber-50 text-vivugo-amber-700',
-  PAID: 'bg-vivugo-sky-50 text-vivugo-sky-700',
-  CONFIRMED: 'bg-vivugo-mint-50 text-vivugo-mint-700',
-  COMPLETED: 'bg-vivugo-neutral-100 text-vivugo-neutral-700',
-  EXPIRED: 'bg-vivugo-neutral-100 text-vivugo-neutral-500',
-  PAYMENT_FAILED: 'bg-vivugo-red-50 text-vivugo-red-700',
-  CANCEL_REQUESTED: 'bg-vivugo-red-50 text-vivugo-red-700',
-  CANCELLED: 'bg-vivugo-neutral-100 text-vivugo-neutral-500',
-};
-
-function formatMoney(value: number): string {
-  return `${new Intl.NumberFormat('vi-VN').format(value)} ₫`;
-}
-
-function describeError(caught: unknown, fallback: string): string {
-  if (caught instanceof ApiError) {
-    if (caught.status === 401) return 'Phiên Partner đã hết hạn. Hãy đăng nhập lại.';
-    if (caught.status === 403) return 'Tài khoản Partner chưa có quyền đọc booking của property.';
-    if (isAuthRequiredError(caught)) return fallback;
-    return caught.message || fallback;
-  }
-  return fallback;
-}
+const fmtDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
 export default function BookingInboxPage() {
-  const [bookings, setBookings] = useState<PartnerBooking[]>([]);
+  const [bookings, setBookings] = useState<PartnerBooking[] | null>(null);
+  const [listings, setListings] = useState<Listing[]>([]);
   const [selectedId, setSelectedId] = useState('');
-  const [filter, setFilter] = useState<'ALL' | Status>('ALL');
-  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]['key']>('ALL');
+  const [listingFilter, setListingFilter] = useState('ALL');
+  const [query, setQuery] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true);
     setError('');
     try {
-      const response = await apiClient.get<{ data: PartnerBooking[] }>(ENDPOINT);
-      setBookings(response.data);
-      setSelectedId((current) =>
-        response.data.some((booking) => booking.id === current)
-          ? current
-          : (response.data[0]?.id ?? '')
-      );
+      const [b, l] = await Promise.all([partnerApi.bookings(), partnerApi.listings().catch(() => [] as Listing[])]);
+      setBookings(b);
+      setListings(l);
+      setSelectedId((current) => (b.some((x) => x.id === current) ? current : (b[0]?.id ?? '')));
     } catch (caught) {
       setBookings([]);
-      setSelectedId('');
-      setError(describeError(caught, 'Không tải được hộp thư đặt phòng từ backend.'));
-    } finally {
-      setLoading(false);
+      setError(describeError(caught, 'Không tải được đơn đặt phòng.'));
     }
   }, []);
 
@@ -106,182 +47,123 @@ export default function BookingInboxPage() {
     void load();
   }, [load]);
 
-  const visible = useMemo(
-    () => bookings.filter((booking) => filter === 'ALL' || booking.status === filter),
-    [bookings, filter]
-  );
-  const selected = bookings.find((booking) => booking.id === selectedId) ?? null;
-  const arrivingSoon = bookings.filter((booking) => booking.status === 'CONFIRMED').length;
+  const names = useMemo(() => new Map(listings.map((l) => [l.id, l.name])), [listings]);
+  const today = todayIso();
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (bookings ?? []).filter((b) => {
+      if (listingFilter !== 'ALL' && b.accommodationId !== listingFilter) return false;
+      if (filter === 'UPCOMING' && !(b.checkInDate >= today && (b.status === 'CONFIRMED' || b.status === 'PAID'))) return false;
+      if (filter !== 'ALL' && filter !== 'UPCOMING' && b.status !== filter) return false;
+      return !q || b.guestName.toLowerCase().includes(q) || b.bookingCode.toLowerCase().includes(q);
+    });
+  }, [bookings, filter, listingFilter, query, today]);
+  const selected = (bookings ?? []).find((b) => b.id === selectedId) ?? null;
+
+  const all = bookings ?? [];
+  const upcoming = all.filter((b) => b.checkInDate >= today && (b.status === 'CONFIRMED' || b.status === 'PAID')).length;
+  const nights = all.filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED' || b.status === 'PAID').reduce((s, b) => s + b.nights * b.roomsCount, 0);
+  const revenue = all.filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED' || b.status === 'PAID').reduce((s, b) => s + b.totalMinor, 0);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-vivugo-teal-700">
-            PA-14 · PA-15
-          </p>
-          <h1 className="mt-2 text-2xl font-bold text-vivugo-neutral-900">Hộp thư đặt phòng</h1>
-          <p className="mt-1 text-sm text-vivugo-neutral-500">
-            Chỉ hiển thị booking thuộc property của partner. Payment status do backend xác minh.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="rounded-full bg-vivugo-teal-50 px-3 py-2 text-sm font-semibold text-vivugo-teal-700">
-            {arrivingSoon} sắp đón khách
-          </span>
-          <button
-            type="button"
-            className="btn-secondary text-sm"
-            disabled={loading}
-            onClick={() => void load()}
-          >
-            {loading ? 'Đang tải…' : 'Tải lại'}
-          </button>
-        </div>
-      </header>
+    <div>
+      <PageHeader title="Đơn đặt phòng" subtitle="Đơn tại các cơ sở của bạn. Trạng thái thanh toán do VivuGo xác minh." actions={<button type="button" className="btn-secondary" onClick={() => void load()}><ArrowClockwise size={16} /> Tải lại</button>} />
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-vivugo-red-100 bg-vivugo-red-50 px-4 py-3 text-sm text-vivugo-red-700"
-        >
-          <p>{error}</p>
-          <button type="button" className="btn-secondary mt-3 text-sm" onClick={() => void load()}>
-            Thử lại
-          </button>
-        </div>
-      )}
+      <div className="mb-6 grid gap-5 sm:grid-cols-3">
+        <StatCard label="Khách sắp đến" value={upcoming} icon={<CalendarCheck size={20} />} tone="sky" />
+        <StatCard label="Đêm phòng đã bán" value={nights} icon={<Moon size={20} />} />
+        <StatCard label="Doanh thu" value={formatVnd(revenue)} icon={<span className="text-sm font-black">₫</span>} tone="green" />
+      </div>
 
-      {loading && bookings.length === 0 ? (
-        <p role="status" className="text-sm text-vivugo-neutral-500">
-          Đang tải hộp thư đặt phòng…
-        </p>
-      ) : !error && bookings.length === 0 ? (
-        <section className="card p-8 text-center" role="status">
-          <h2 className="text-xl font-semibold text-vivugo-neutral-900">Chưa có booking</h2>
-          <p className="mt-2 text-sm text-vivugo-neutral-500">
-            Booking thuộc property của bạn sẽ xuất hiện tại đây ngay khi traveler đặt phòng.
-          </p>
-        </section>
-      ) : bookings.length > 0 ? (
+      {error && <p role="alert" className="alert alert-error mb-6">{error}</p>}
+
+      {bookings === null ? (
+        <Skeleton className="h-96" />
+      ) : bookings.length === 0 ? (
+        <EmptyState icon={<CalendarCheck size={26} />} title="Chưa có đơn đặt phòng" text="Khi khách đặt phòng tại cơ sở đang mở bán của bạn, đơn sẽ xuất hiện ở đây." />
+      ) : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <section className="card overflow-hidden" aria-label="Booking list">
-            <div className="border-b border-vivugo-neutral-200 p-4">
-              <label htmlFor="status-filter" className="sr-only">
-                Lọc trạng thái booking
-              </label>
-              <select
-                id="status-filter"
-                value={filter}
-                onChange={(event) => setFilter(event.target.value as typeof filter)}
-                className="input-field"
-              >
-                <option value="ALL">Tất cả booking</option>
-                {Object.entries(labels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
+          <section className="card">
+            <div className="flex flex-col gap-3 border-b border-vivugo-neutral-100 p-4 lg:flex-row lg:items-center">
+              <div className="seg" role="group">
+                {FILTERS.map((f) => (
+                  <button key={f.key} type="button" className="seg-item" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>{f.label}</button>
                 ))}
-              </select>
+              </div>
+              <div className="flex flex-1 gap-2">
+                <select className="input-field max-w-[200px]" value={listingFilter} onChange={(e) => setListingFilter(e.target.value)} aria-label="Lọc theo cơ sở">
+                  <option value="ALL">Mọi cơ sở</option>
+                  {listings.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                </select>
+                <label className="relative flex-1">
+                  <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
+                  <input className="input-field pl-8" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tên khách hoặc mã đơn" />
+                </label>
+              </div>
             </div>
-            <div className="divide-y divide-vivugo-neutral-200">
-              {visible.length === 0 ? (
-                <p className="p-4 text-sm text-vivugo-neutral-500">
-                  Không có booking nào khớp bộ lọc.
-                </p>
-              ) : (
-                visible.map((booking) => (
-                  <button
-                    type="button"
-                    key={booking.id}
-                    onClick={() => setSelectedId(booking.id)}
-                    className={`w-full p-4 text-left hover:bg-vivugo-neutral-50 ${
-                      selected?.id === booking.id
-                        ? 'border-l-4 border-vivugo-teal-700 bg-vivugo-teal-50'
-                        : 'border-l-4 border-transparent'
-                    }`}
-                  >
-                    <div className="flex justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-vivugo-neutral-900">{booking.guestName}</p>
-                        <p className="mt-1 font-mono text-xs text-vivugo-neutral-400">
-                          {booking.bookingCode}
-                        </p>
-                      </div>
-                      <span
-                        className={`rounded-full px-2 py-1 text-[11px] font-semibold ${tones[booking.status]}`}
-                      >
-                        {labels[booking.status] ?? booking.status}
-                      </span>
-                    </div>
-                    <div className="mt-3 flex justify-between text-xs text-vivugo-neutral-500">
-                      <span>
-                        {booking.checkInDate} → {booking.checkOutDate} · {booking.nights} đêm
-                      </span>
-                      <strong className="text-vivugo-neutral-700">
-                        {formatMoney(booking.totalMinor)}
-                      </strong>
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
+            {visible.length === 0 ? (
+              <p className="p-8 text-center text-sm text-vivugo-neutral-500">Không có đơn nào khớp bộ lọc.</p>
+            ) : (
+              <ul className="divide-y divide-vivugo-neutral-100">
+                {visible.map((b) => {
+                  const s = BOOKING_STATUS[b.status] ?? { label: b.status, tone: 'badge-slate' };
+                  return (
+                    <li key={b.id}>
+                      <button type="button" onClick={() => setSelectedId(b.id)} className={`flex w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-vivugo-neutral-50 ${selectedId === b.id ? 'bg-vivugo-teal-50/60' : ''}`}>
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-vivugo-teal-50 text-sm font-black text-vivugo-teal-700">{(b.guestName || 'K').trim()[0]?.toUpperCase()}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-bold text-vivugo-neutral-900">{b.guestName || 'Khách'}</p>
+                          <p className="truncate text-xs text-vivugo-neutral-500">{names.get(b.accommodationId) ?? 'Cơ sở'} · {fmtDate(b.checkInDate)} → {fmtDate(b.checkOutDate)} · {b.nights} đêm</p>
+                        </div>
+                        <div className="hidden text-right sm:block">
+                          <p className="text-sm font-extrabold text-vivugo-neutral-900">{formatVnd(b.totalMinor)}</p>
+                          <p className="font-mono text-[11px] text-vivugo-neutral-400">{b.bookingCode}</p>
+                        </div>
+                        <span className={`badge ${s.tone}`}>{s.label}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </section>
 
           {selected && (
-            <aside className="card p-5" aria-label="Booking detail">
+            <aside className="card h-fit p-6 xl:sticky xl:top-24">
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs text-vivugo-neutral-400">Booking detail</p>
-                  <h2 className="mt-1 text-lg font-bold text-vivugo-neutral-900">
-                    {selected.guestName}
-                  </h2>
-                  <p className="mt-1 font-mono text-xs text-vivugo-neutral-500">
-                    {selected.bookingCode}
-                  </p>
+                <div className="min-w-0">
+                  <p className="label">Chi tiết đơn</p>
+                  <h2 className="mt-1 truncate text-xl font-extrabold text-vivugo-neutral-900">{selected.guestName || 'Khách'}</h2>
+                  <p className="font-mono text-xs text-vivugo-neutral-500">{selected.bookingCode}</p>
                 </div>
-                <span
-                  className={`rounded-full px-2 py-1 text-xs font-semibold ${tones[selected.status]}`}
-                >
-                  {labels[selected.status] ?? selected.status}
-                </span>
+                <span className={`badge ${BOOKING_STATUS[selected.status]?.tone ?? 'badge-slate'}`}>{BOOKING_STATUS[selected.status]?.label ?? selected.status}</span>
               </div>
-              <dl className="mt-6 space-y-3 text-sm">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-vivugo-neutral-500">Ngày</dt>
-                  <dd className="font-medium">
-                    {selected.checkInDate} → {selected.checkOutDate}
-                  </dd>
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-vivugo-neutral-50 p-3">
+                  <p className="label">Nhận phòng</p>
+                  <p className="mt-1 font-extrabold text-vivugo-neutral-900">{fmtDate(selected.checkInDate)}</p>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-vivugo-neutral-500">Số đêm</dt>
-                  <dd className="font-medium">{selected.nights}</dd>
+                <div className="rounded-2xl bg-vivugo-neutral-50 p-3">
+                  <p className="label">Trả phòng</p>
+                  <p className="mt-1 font-extrabold text-vivugo-neutral-900">{fmtDate(selected.checkOutDate)}</p>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-vivugo-neutral-500">Số phòng</dt>
-                  <dd className="font-medium">{selected.roomsCount}</dd>
-                </div>
-                <div className="flex justify-between gap-3 border-t border-vivugo-neutral-200 pt-3">
-                  <dt className="text-vivugo-neutral-500">Tổng</dt>
-                  <dd className="font-bold text-vivugo-teal-700">
-                    {formatMoney(selected.totalMinor)}
-                  </dd>
-                </div>
+              </div>
+              <dl className="mt-5 space-y-3 text-sm">
+                <div className="flex justify-between gap-3"><dt className="text-vivugo-neutral-500">Cơ sở</dt><dd className="truncate text-right font-semibold">{names.get(selected.accommodationId) ?? '—'}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-vivugo-neutral-500">Số đêm · số phòng</dt><dd className="font-semibold">{selected.nights} đêm · {selected.roomsCount} phòng</dd></div>
+                {(selected.adults != null || selected.children != null) && (
+                  <div className="flex justify-between gap-3"><dt className="inline-flex items-center gap-1 text-vivugo-neutral-500"><Users size={14} /> Khách</dt><dd className="font-semibold">{selected.adults ?? 0} người lớn{selected.children ? `, ${selected.children} trẻ em` : ''}</dd></div>
+                )}
+                {selected.guestEmail && <div className="flex justify-between gap-3"><dt className="inline-flex items-center gap-1 text-vivugo-neutral-500"><EnvelopeSimple size={14} /> Email</dt><dd className="truncate font-semibold"><a className="text-vivugo-teal-700 hover:underline" href={`mailto:${selected.guestEmail}`}>{selected.guestEmail}</a></dd></div>}
+                <div className="flex justify-between gap-3 border-t border-vivugo-neutral-100 pt-3"><dt className="font-bold text-vivugo-neutral-700">Tổng tiền</dt><dd className="text-lg font-extrabold text-vivugo-teal-700">{formatVnd(selected.totalMinor)}</dd></div>
               </dl>
-              {selected.specialRequest && (
-                <div className="mt-5 rounded-lg bg-vivugo-amber-50 p-3 text-sm text-vivugo-amber-700">
-                  {selected.specialRequest}
-                </div>
-              )}
-              <p className="mt-6 text-xs leading-5 text-vivugo-neutral-400">
-                Thay đổi trạng thái booking (xác nhận chuẩn bị phòng, xử lý huỷ) cần endpoint
-                partner ghi tương ứng — hiện contract chỉ định nghĩa endpoint đọc cho partner, nên
-                trang này không tự đổi trạng thái cục bộ.
-              </p>
+              {selected.specialRequest && <p className="alert alert-warn mt-5"><span><strong>Yêu cầu đặc biệt:</strong> {selected.specialRequest}</span></p>}
+              {selected.cancelReason && <p className="alert alert-error mt-3"><span><strong>Lý do huỷ:</strong> {selected.cancelReason}</span></p>}
+              <p className="mt-5 text-xs leading-5 text-vivugo-neutral-400">Thanh toán, xác nhận và huỷ đơn do VivuGo xử lý tự động. Cần hỗ trợ một đơn cụ thể? Liên hệ VivuGo kèm mã đơn.</p>
             </aside>
           )}
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

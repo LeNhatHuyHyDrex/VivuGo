@@ -1,3 +1,4 @@
+@use "sass:color";
 @use "../../../components/styles/variables" as vars;
 
 .premiumButton {
@@ -37,11 +38,11 @@
   /* Variants */
   &.sunset {
     background: vars.$auth-gradient;
-    border: 2px solid darken(vars.$auth-primary, 5%);
-    
+    border: 2px solid color.adjust(vars.$auth-primary, $lightness: -5%);
+
     &::before {
-      background: lighten(vars.$auth-primary, 10%);
-      box-shadow: 0 0 0 2px darken(vars.$auth-primary, 5%), 0 0.5em 0 0 lighten(vars.$auth-primary, 35%);
+      background: color.adjust(vars.$auth-primary, $lightness: 10%);
+      box-shadow: 0 0 0 2px color.adjust(vars.$auth-primary, $lightness: -5%), 0 0.5em 0 0 color.adjust(vars.$auth-primary, $lightness: 35%);
     }
 
     &:hover:not(:disabled) {
@@ -96,7 +97,11 @@
   }
 
   &.sunset:active:not(:disabled) {
-    &::before { box-shadow: 0 0 0 2px darken(vars.$auth-primary, 5%), 0 0 lighten(vars.$auth-primary, 35%); }
+    &::before {
+      box-shadow:
+        0 0 0 2px color.adjust(vars.$auth-primary, $lightness: -5%),
+        0 0 color.adjust(vars.$auth-primary, $lightness: 35%);
+    }
   }
   &.primary:active:not(:disabled) {
     &::before { box-shadow: 0 0 0 2px #2bbab5, 0 0 #e0fdfc; }

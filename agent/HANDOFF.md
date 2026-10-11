@@ -88,6 +88,223 @@
 
 ---
 
+## O-2026-10-10-AIBUDGETANDSAVE — AI Budget Review & Trip Persistence Fix
+
+- **Date:** 2026-10-10
+- **Context:** Fixed 2 reported runtime errors: "Nhờ AI đánh giá ngân sách" (Network Error) and "Lỗi khi lưu lịch trình" (failed to save AI-generated itinerary) in `ItineraryDetail`.
+- **Root causes & Solutions:**
+  1. **Budget review Network Error:**
+     - `reviewBudget` POSTed to `/ai/tools/plan.review_budget`.
+     - In local development, port mismatches (frontend on :3010, :5173, etc. or backend without permissive localhost CORS) triggered preflight/network errors when backend CORS only allowed a strict origin list.
+     - Solution: Configured `backend/src/main.ts` with local development CORS tolerance (matching any localhost / 127.0.0.1 port in non-production) and added :3000, :3010, :5173 to `backend/.env.local` `CORS_ORIGINS`. Updated `web/vite.config.ts` proxy to check both `VITE_API_BASE_URL` and `VITE_API_URL`.
+     - Enhanced error handling & UX in `ItinerarySidebar.tsx` with specific error toasts and dark-mode styles for the budget review breakdown box.
+  2. **Trip save failure ("Lỗi khi lưu lịch trình"):**
+     - Cause A: When saving an AI plan (`id: 'ai-generated'`), `handlePublish` used `(fullItinerary as any)?.provinceName || ""` which was empty when coming from the AI planner (`data.request?.destination`), causing backend `TripService.create` validation to reject with "Trip owner, title and destination are required."
+     - Cause B: In `TripService.toDaysCreate`, foreign keys (`placeId`, `restaurantId`, `accommodationId`) were assigned for any valid UUID string even if the record did not exist in database tables (e.g. externally discovered SerpApi/Google Places UUIDs or synthetic IDs), causing PostgreSQL foreign key constraint violations (`trip_items_*_fkey`).
+     - Cause C: After saving an AI trip, updating or publishing routed to legacy non-existent `/itineraries/:id` endpoints instead of `/trips/:id/customize` and `/trips/:id/publish`.
+     - Solutions:
+       - In `web/src/pages/ItineraryDetail/ItineraryDetail.tsx`, resolved destination fallback gracefully: `provinceName || province || planData?.destination || "Việt Nam"`. Navigates to `/itinerary-detail/${createdId}` upon creation.
+       - In `backend/src/trips/trip.service.ts`, verified candidate UUIDs against `places`, `restaurants`, and `accommodations` before assigning foreign keys; unseeded/external UUIDs cleanly fall back to `null` while keeping title snapshot, coordinates, and estimated cost intact.
+       - In `web/src/services/itineraryService.tsx` and `ItineraryDetail.tsx`, re-routed itinerary sync to `PATCH /v1/trips/:id/customize` and publish to `POST /v1/trips/:id/publish`.
+- **Tests & Verification:**
+  - Backend trip test suites PASS (5 test suites, 50 tests pass). Added unit test verifying uncataloged UUIDs default to `null` without throwing foreign key violations.
+  - Backend full test suite PASS (363 tests).
+  - Web production build (`npm --prefix web run build`) and Backend production build (`npm --prefix backend run build`) both PASS.
+- **Files changed:**
+  - `backend/src/main.ts`
+  - `backend/.env.local`
+  - `backend/src/trips/trip.service.ts`
+  - `backend/src/trips/trip.service.spec.ts`
+  - `backend/src/trips/trip-derive.service.spec.ts`
+  - `web/vite.config.ts`
+  - `web/src/services/itineraryService.tsx`
+  - `web/src/pages/ItineraryDetail/ItineraryDetail.tsx`
+  - `web/src/pages/ItineraryDetail/Components/ItinerarySidebar/ItinerarySidebar.tsx`
+  - `agent/DECISIONS.md`
+  - `agent/HANDOFF.md`
+
+## O-2026-10-10-AUTHSHAPE — AuthResponseData Type/Runtime Mismatch Fix (OpenCode)
+
+- **Date:** 2026-10-10. After the planner fix, UI login/register silently did nothing: backend returned 201s, no toast, no navigation
+- **Root cause:** type declares `AuthResponseData = { user: UserData }` but `createSessionForFirebaseUser` put the mapped `UserData` directly at `data` — every `res.data.data.user.*` read threw TypeError into the generic fallback toast (login), and `saveAuthData` dispatched `undefined` (register). Users only got logged in via the SessionContext observer path, staying stuck on `/auth`. Fixed the producer to wrap `{ user: … }` (Home's `getProfile` consumer untouched — separate shape). All 6 auth handlers now accept HTTP 201 too (Nest POST default; body carries no status)
+- **Verified:** real browser login → `HOME_OK` + "Chào mừng Kiem Thu trở lại!"; Firebase persistence write confirmed (`KEYS:1`); Firebase→backend REST chain 200/201. Test account `kiemthu.vivugo@example.com` fully removed afterwards (Firebase user + role + DB row; 0 prefs existed). No tmp files left
+- **Caveat:** playwright `open`/reload in this harness loses Firebase persistence (fresh-context artifact) — full planner click-through still needs a human session; backend plan + mapping are proven, types green
+- **Tests:** web typecheck PASS (backend untouched by this slice)
+
+## O-2026-10-10-PLANMEDIA — Planner Items Carry Real Photos (OpenCode)
+
+- **Date:** 2026-10-10. Owner: itinerary cards show camera placeholders, prices missing
+- **Done:** `PlannerItem.imageUrl` added end-to-end (catalog media cover → plan item → RoutePoint → PlaceCard image). Live proof: SerpApi venues return `lh3.googleusercontent.com` thumbnails in plan items. Prices: only real sources flow (VND partner rates, USD refs labeled) — discovery food/attractions stay honestly priceless. No stray Orca worktree left behind from the aborted spawn (verified via `worktree ps`)
+- **Tests:** both typechecks PASS
+
+## O-2026-10-10-BOTHSOURCES — Planner Uses Admin DB + Google Maps Together (OpenCode + 1 subagent)
+
+- **Date:** 2026-10-10. Owner: suggestions only come from admin data, wants BOTH admin + Google Maps; wants prices/images like the demo video; asked for Claude/antigravity/additional-OpenCode help
+- **Done (backend):** `catalog.search` tool now forwards `type` + `q` (dropped the local substring filter that killed discovery); provider query hints per entity type (hotel/restaurant/tourist attraction); planner fans out 3 typed discovery calls and merges admin + SerpApi venues. Live proof Đà Nẵng 2-day plan: Cầu Vàng 08:00, Cầu Rồng 18:00–19:30 (evening, smart), Bạch Đằng night walk 20:00, Đỉnh Bàn Cờ sunrise 06:00 — all real GPS, no fallback warning
+- **Reviews tab (subagent, ReviewsTab.tsx only):** Google summary line (`4,8/5 · 1.280 đánh giá trên Google` + "Đây là điểm số Google, chưa có đánh giá nào trong VivuGo") when in-app list is empty; in-app reviews untouched; wired explicit props in DestinationDetail. Typecheck PASS
+- **Honest statement on agents:** my toolset has only explore/general subagents (4 used total this session, read-only auditors + 1 scoped implementer) — no Claude Code CLI, no antigravity CLI, no second OpenCode, no Supabase MCP exist here. Prisma connects to Supabase directly (verified live repeatedly), so no MCP is needed. AI-generated place photos stay refused per D-023 (real Wikimedia/Google/Cloudinary photos only)
+- **Tests:** 73/73 across ai/catalog/profile/trips suites; both typechecks PASS; tmp files cleaned
+- **Still needs a real source (no fabrication):** nightly VND prices (only USD refs + partner rates exist), ticket prices, opening hours (SerpApi `hours` not yet mapped — next slice)
+
+## O-2026-10-10-NEWSMOD — News Backend + Full-Sweep Honesty Batch (OpenCode + 4 subagents)
+
+- **Date:** 2026-10-10. Owner: full web function check, pricing advice, complete everything; asked about 2 Claudes in worktree + calling other agents
+- **News module (was BACKEND MISSING):** new `backend/src/news/` (types/service/controller/module) with `GET /v1/news`, `/search`, `/category/:category`, `/featured`, `/:id` (+ envelope + 404s); Prisma `NewsArticle` (Int id matches frontend `NewsItem.id: number`); 5 seeded articles from the old fixtures; specs 4/4. `migrate dev` refused (pre-existing extensions drift) → applied via `db push`, migration-file debt recorded. Live verified all 5 routes + browser News page renders real articles
+- **Same `res.data.status` disease as planner/login:** News/NewsDetail checked body status the backend never sends → empty pages despite 200s. Fixed to data-presence checks
+- **Microfixes:** review update `PUT→PATCH`, booking paths dropped legacy `/booking` prefix, NewsDetail real share intents (FB/X/LinkedIn) + keep copy-link
+- **Fake-data cleanup (layout kept, numbers/names replaced):** ExploreNewsSection + News fixtures → empty/error states; Testimonials fake Vietnamese names → error state; Hero `150K+/100K+/4.9` → live catalog counts (places/provinces/photos, hidden on failure); Partners fake brands → real stack (Google Maps/SerpApi/Cloudinary/Firebase/OSM/Open-Meteo) with initial badges
+- **Agents:** 4 read-only auditors, disjoint page groups, zero file overlap. On calling others: Orca CLI verified (`worktree create --agent`), but NO antigravity/Claude/second-OpenCode CLIs exist here and no Supabase MCP is configured (Prisma direct works, no MCP needed). The `vivugo-news-api-2` live Claude predates my spawn attempts — left untouched (ownership unclear). Spawn attempt for a News worker was aborted by owner mid-command; I built the module directly instead
+- **Tests:** news 4/4, touched suites green, both typechecks PASS, web build PASS, `git diff --check` clean
+- **Deferred (recorded, not hidden):** chatbot-RAG backend, nearby-services module, sample-feed contract, Dashboard hardcodes, Review fixtures/levels, Newsletter subscribe, admin legacy service paths, preferences re-ranking, AddSpotModal provinceId scoping, migration-file for news_articles
+
+## O-2026-10-10-ITINDETAIL — Itinerary Richness: Coords, Favorites, Prices, Map, Km (OpenCode + 3 subagents)
+
+- **Date:** 2026-10-10. Owner: map pins overlap/wrong selection, places not prominent, no prices/images in suggestions, heart dead, no per-leg km; asked for full backend+DB + subagent teamwork + Supabase MCP if needed
+- **Coords (root cause of pin chaos):** seed copy-pasted city-center coords across rows (Đại Nội = Les Jardins = La Siesta; Cầu Rồng = Lá Sen = Novotel; Phố Cổ = Morning Glory = Anantara). Replaced with SerpApi-verified GPS (Cầu Rồng, Novotel 36 Bạch Đằng, Anantara 1 Phạm Hồng Thái, Morning Glory 106 Nguyễn Thái Học, Phố Cổ centroid); unverifiable rows (Les Jardins, Lá Sen, La Siesta Huế) set to NULL honestly. DB re-seeded, zero duplicates left
+- **Map:** itinerary pins get `zIndexOffset` (active 1000), nearby lowered below active, same-spot (<25m) pins spread ~20m, nearby/contextual deduped by distance as well as name
+- **Favorites:** `Favorite` table was unused — added `GET/POST/DELETE /v1/me/favorites` (own-profile perms, UUID-only, legacy ATTRACTION/HOTEL aliases, idempotent); wired PlaceCard heart (hydrate + toggle) and the dead Bookmark button in PlaceDetailPanel. Specs added
+- **Prices:** SerpApi explicit single-value prices with currency symbols map to reference `pricing` (accommodations only, never converted) + `price_reference` policy; frontend shows `≈ $184/đêm (tham khảo)` + tooltip. Tier-only data stays "Chưa có giá" by rule
+- **Suggestion images:** AddSpotModal rows now render backend `imageUrl` thumbnails with icon fallback
+- **Km:** metrics fetched per same-day consecutive pairs (was global order → wrong keys), identical spots labeled "Cùng vị trí", missing coords "Chưa tính được", service rejects Null Island instead of returning fake 0.0
+- **Supabase MCP:** no MCP servers are configured in this environment — not needed, Prisma connects directly (verified live). No new agents exist in my toolset beyond explore/general subagents (3 used, read-only, disjoint scopes); no image-gen agent — and AI-generated place photos would violate D-023 anyway
+- **Tests:** catalog 12/12, profile 13/13, trips 24/24, full backend 363/363 (prior run, rerun pending only if touched again — trips/ai/catalog/profile specs all green after changes), web typecheck/build PASS, `git diff --check` clean
+- **Owner retests:** hard-refresh → planner Huế → detail pins separated with numbers → heart toggles persisted → LƯU creates trip → per-leg km labels honest
+
+## O-2026-10-10-AIPLANFLOW — Real LLM Planning + Itinerary Coherence (OpenCode + 3 subagents)
+
+- **Date:** 2026-10-10. Owner: planner toast fixed but detail page empty ("Hôm nay chưa có lịch trình nào"); asked how it works + full audit with collaborating subagents
+- **Root causes fixed:**
+  1. `ItineraryPlan` mapping block was inserted in the wrong branch (fetch-by-id, dead code) instead of the router-state branch → moved; AI plans now render day tabs + points + map pins
+  2. Planner never called any LLM (deterministic local only) → wired `ai.planner` assignment through new `resolveChatProvider` + `completeChat` (OpenAI-compatible, tolerant of 9Router's malformed envelopes: non-JSON bodies, unescaped inner JSON, double-escaping). Live proof: 9Router (GLM backend) returned Đại Nội 08:30–11:00 + Les Jardins lunch 12:00–13:30 with real times
+  3. Small models hallucinate UUIDs → prompt uses numeric `[n]` refs, server maps back, unknown ids rejected (fail-closed to deterministic + honest warning)
+  4. LƯU 404'd (`PUT /itineraries/ai-generated`) → create-first via real `POST /v1/trips` (201 verified), then id attached for further edits
+  5. Trip item ids/entityIds crashed Postgres (non-UUID display keys) → server mints UUIDs, links catalog only on real UUIDs (specs updated)
+  6. Fake placeholders (`--/--`, `--°C`, `0đ`) → weather row hidden when absent, `Chưa có giá` instead of `0đ`
+  7. Legacy `localStorage.accessToken` session checks (Firebase never stores it) kicked logged-in users out of Planner/Hero/Detail and broke the Home greeting → all four now use the real Firebase session (redux `userInfo` / `useSession`)
+  8. Backend guards added: null-coordinate weather skip, 14-day truncation warning, per-actor trace cache
+- **Subagent collaboration (no conflicts):** 3 read-only auditors ran in parallel with disjoint scopes (detail interactions / planner form / backend grounding) + file:line evidence; I implemented serially afterward. No overlapping writes by design
+- **Tests:** full backend suite 47/47 (363/363) PASS incl. new LLM-ordering, numeric-ref, hallucination-fallback, trip-UUID specs; web typecheck/build PASS. Live 9Router plan + trip-create verified; test user/trip/accounts cleaned, no tmp files
+- **Known remaining (documented, not silent):** plan costs are 0 (no pricing source for discovery items); preferences don't re-rank (trace-only); AddSpotModal search needs `provinceId` scoping follow-up
+- **Owner retests:** planner (Huế 13–15/10) → detail shows 2 days with pins → LƯU persists a real trip
+
+## O-2026-10-10-PLANNERFIX — Planner 400 From City-Label Mismatch (OpenCode)
+
+- **Date:** 2026-10-10. Owner: planner failed with "Không thể tạo lịch trình" although the 9Router provider tested OK ("Kết nối thành công") and features were assigned
+- **Root cause:** planner grounds on `catalog.search { city: <destination label> }`, but UI labels ("Thừa Thiên Huế") never match stored city keys ("Hue") — reproduced live: `No grounded catalog candidates were found.` The provider was never at fault
+- **Done:** `CITY_ALIASES` in `catalog.service.ts` (`thua thien hue → hue`, `quang nam → hoi an`), applied symmetrically via `normalizeCity`; spec added with mocked persisted Hue row. Live check: same Huế request now returns a 2-day plan (Đại Nội day 1, Les Jardins day 2) with weather warning. Catalog spec 11/11 PASS, backend typecheck PASS
+- **Owner retries:** same planner form → plan generates instead of the red toast
+
+## O-2026-10-10-AIPROVIDER — 9Router Provider Wiring Fixes (OpenCode)
+
+- **Date:** 2026-10-10. Owner pasted the 9Router API key into the Model ID field, had a trailing comma in Custom headers JSON, and used `http://localhost:20128/v1` which the backend rejected (https-only rule)
+- **Done (backend):** custom-provider baseUrl rule now accepts `http://localhost` / `http://127.0.0.1` loopback (remote plain-http still rejected) in both create + update paths; spec added (localhost ok / remote-http rejected / https ok). ai-control spec 9/9 PASS, backend typecheck PASS
+- **Owner must fix in the form:** Model ID = `claude` (not the `sk-…` key — key belongs only in the API key field); Custom headers = exactly `{"X-Tenant":"HyDrex"}` with no trailing comma (or empty); Base URL `http://localhost:20128/v1` now accepted — requires 9Router Proxy running locally
+
+## O-2026-10-10-PORTALGOOGLE — Google Sign-In for Admin + Partner Portals (OpenCode)
+
+- **Date:** 2026-10-10. Owner could not log into `:3002` admin with their Google-created account ("Email hoặc mật khẩu không đúng") — Google-created Firebase accounts have no password, and both portals only offered email/password
+- **Done:** `signInWithGoogle()` (Firebase popup) added to both `admin/src/lib/session.tsx` and `partner/src/lib/session.tsx` with Google-specific error messages; "Đăng nhập bằng Google" button added to both auth gates; email form kept as fallback. Admin + partner typechecks PASS. Browser proof: admin Google button opens `accounts.google.com` with Firebase managed client + project auth handler
+- **Confirmed for owner:** portal menu items are role-gated (`hasRole("ADMIN")`/`hasRole("PARTNER")`), not email-based — DB has 1 ADMIN + 1 OWNER assignment, other USER-only accounts never see them. Portal URLs now point at local `:3002`/`:3003` (was undeployed `*.vivugo.vn`)
+- **Note:** Image-2 hydration error (`bis_skin_checked`) is a browser-extension artifact, not a code bug — disable extensions or use incognito for portal testing
+
+## O-2026-10-10-AUTHRACE — First-Login P2002 Race Fix (OpenCode)
+
+- **Date:** 2026-10-10. Owner reported Google sign-up toasting failure yet succeeding after the preferences modal
+- **Root cause:** two concurrent `POST /v1/auth/session` (popup flow + `SessionContext` observer) both pass `findUnique`, one `create` hits the `firebaseUid` unique constraint → 500 → spurious failure toast while the winner completes login. Fixed `findOrCreate` to catch `P2002` and re-read + refresh the winner's row (extracted `refreshLogin`, same convention as payments service)
+- **Tests:** new race spec added; auth suites 29/29 PASS; backend typecheck PASS; `git diff --check` clean. Backend `--watch` picks it up live — owner retries Google sign-up with no toast
+- **Note:** the preferences modal appearing is correct new-user onboarding, not part of the bug
+
+## O-2026-10-09-AUTHNATIVE — Firebase-Native Google Popup (OpenCode)
+
+- **Date:** 2026-10-09. Owner reported Google sign-up failing with "Email hoặc mật khẩu chưa đúng" (my own `invalid-credential` mapping)
+- **Root cause:** `@react-oauth/google` mints tokens with `aud` = third-party Client ID; Firebase rejects credentials whose `aud` is not linked to project `gen-lang-client-0017194578` (client was created under a different Cloud project) → `auth/invalid-credential`. Fix eliminates the external client entirely
+- **Done:** `firebase.ts` added `signInWithGooglePopup()` (`signInWithPopup` + `GoogleAuthProvider`); `userService` added `postLoginGooglePopup()`; both auth hooks gained `handleGoogleLogin()`; Login/Register render a native `GoogleLogo` button instead of `<GoogleLogin>`; `GoogleOAuthProvider` wrapper removed from `main.tsx` (also kills the double-GSI-init console warnings); error mapper gained a `social` flow with Google-appropriate messages. Web typecheck PASS
+- **Browser proof:** clicking the button opens `accounts.google.com` with Firebase's managed client + `redirect_uri=…firebaseapp.com/__/auth/handler`, popup title "Sign in to continue to gen-lang-client-0017194578.firebaseapp.com" — no `origin_mismatch` possible. Remaining gate is only consent-screen Test users/Publish (owner-side)
+- **Incidents:** stale Vite transforms twice (`phoneOf`, `GoogleLogin` not defined) — old `:3010` process served pre-edit modules despite HMR; resolved by killing PID and cold-booting web. Old server log also showed user's own 404s (news, sample itineraries, user info) — missing backend features, out of scope
+
+## O-2026-10-09-AUTHWIRE — Google Client ID + Web Env Wiring (OpenCode)
+
+- **Date:** 2026-10-09. Owner created OAuth client `786244802838-…` (type web, origins `:3010`/`:3011`) and shared the `client_secret_*.json` from Downloads
+- **Done:** client_secret JSON was NOT copied into the repo (secret-leak guard) — only the public `client_id` was used: `web/src/main.tsx` fallback switched from the stale hardcoded client to the new one; created ignored `web/.env.local` with `VITE_GOOGLE_CLIENT_ID` + Firebase project values + 4 `PASTE_*` placeholders. Backend Admin SDK already verified (key exists, project matches). Web typecheck PASS
+- **Owner still must:** (1) Firebase Authorized domains dialog → Cancel (`localhost` already covers all ports — ports are rejected by design, nothing to add); (2) fill the 4 `PASTE_*` values from Firebase Console → Project settings → Your apps → Web SDK Config (add a Web app first if none); (3) restart web (`npm run web:dev`); (4) if Google sign-in 403s next: Auth Platform → Audience → add gmail as Test user or Publish app; (5) delete the Downloads JSON (contains client_secret); (6) rotate the password exposed in an earlier screenshot
+- **Note:** OAuth client must live in the Firebase project's Cloud project — verify the Cloud Console project matches Firebase project `gen-lang-client-0017194578`, not another project
+- **Update:** owner pasted the Web SDK config (accepted: school project, key is public-by-design); `web/.env.local` filled (client ID + all 6 Firebase values, storage bucket corrected to `.firebasestorage.app`), web rebooted on `:3010`, `/auth` renders clean. Owner tests real register/Google next. If Google 403s: Audience → Test users/Publish. Password-rotation reminder still open
+
+## O-2026-10-09-HUMANCOPY — Human Stays Copy + Filter Popover Fix (OpenCode)
+
+- **Date:** 2026-10-09, browser-verified with screenshots on `:3010`
+- **Human copy:** SerpApi descriptions are now factual Google sentences (`Khách sạn tại <địa chỉ> · 4.8/5 từ 3214 lượt đánh giá trên Google · SĐT …`), real Google descriptions preserved when present; phone extracted to a `phone` policy; source chips read `Nguồn: Google Maps` / `Đối tác VivuGo` / `VivuGo biên tập`; freshness chip only renders when stale; banner + empty-state rewritten without "tham khảo"; discovery cards gained a `Xem trang web` button (verified website only)
+- **Popover fix:** advanced filter popup was centered on its button and clipped off the right viewport edge — now right-aligned (`right: 0`) on desktop and mobile
+- **Stale-server incident:** user's `:3010` was serving a pre-`phoneOf` transform (`ReferenceError: phoneOf is not defined`, HMR never re-transformed `staysService.ts`); killed PID 25400 and rebooted web on `:3010`. Lesson: "vào thấy vẫn vậy" after an edit ⇒ hard-refresh first, then check served transform before assuming code is wrong
+- **Tests:** catalog spec 10/10 (incl. human-description assertion), backend/web typecheck PASS, web build PASS
+- **Still owner-side (Images 3–4):** Google OAuth `origin_mismatch` ⇒ register `http://localhost:3010` (+`:3011`) in Google Cloud Console → Credentials → OAuth client → Authorized JavaScript origins, and `localhost` in Firebase Console → Authentication → Settings → Authorized domains; email register failing ⇒ enable Email/Password provider in Firebase Console + set `VITE_FIREBASE_*` env. SECURITY: user posted their real password in a screenshot — must rotate it
+
+## O-2026-10-09-VERIFYFIX — Browser-Verified Fixes: Limit 100, Hotel Query Expansion, Coverflow Centering (OpenCode)
+
+- **Date:** 2026-10-09 (continuation of O-2026-10-09-UXRESTORE, verified with real Chromium via playwright-cli)
+- **Limit 1–100 (`catalog.controller.ts`):** the six-fix 1–50 cap rejected every Explore (`limit=100`) and Stays request with 400 — that is why Explore hero vanished and Stays was empty after the six-fix. Controller now allows 1–100 per API contract §1.2; service still clamps the page internally. Deviation from plan recorded in D-025
+- **Hotel query expansion (`catalog.service.ts` `providerQueryText`):** SerpApi `google_maps` returns zero `local_results` for a bare district query (`Lien Chieu Da Nang`); ACCOMMODATION searches without a lodging keyword now append `hotel`. Live check: `q=Lien Chieu, city=Da Nang, type=ACCOMMODATION` returns 7 real Liên Chiểu stays (Thảo Vân, Mộc Nhiên, Châu Anh, Cami Riverside, Danna House, Thiên Nam, Front Beach) with photos/ratings/websites, all `DISCOVERY_ONLY`
+- **Coverflow centering (`HighlightLocations.module.scss`):** `.card3D` was missing `position: absolute; left: calc(50% - 160px); top: 0` (present inline in the clone) so cards laid out in normal flow and overlapped — the exact "lật kì" in the user screenshot. Screenshot-verified after fix; side-by-side with pristine clone on `:3020` the layout matches the original design
+- **Explore hero proof:** `/explore` renders the cinematic hero (SON TRA PENINSULA + thumb panel + XEM CHI TIẾT) once the API responds; earlier absence was the 400-limit bug, not deleted code. News section remount confirmed working (fetches `/v1/news/featured`, 404s to fixtures until a contract exists)
+- **Tests:** catalog spec 10/10 PASS, backend typecheck PASS (full auth suite 92/92 from prior run unaffected)
+- **Running for owner:** backend `:3000`, web `:3011` (note: `:3010` is the owner's older instance — hard-refresh or restart it), pristine clone `:3020` for visual comparison
+
+## O-2026-10-09-UXRESTORE — Clone-UI Restore + Stays Discovery + Auth Repair (OpenCode)
+
+- **Completed by:** OpenCode (user request after screenshots: empty Stays search, flippy Trending cards, missing Explore section, auth check)
+- **Date:** 2026-10-09
+- **Stays discovery (`backend/src/catalog/catalog.service.ts` + spec):** provider discovery now triggers on keyword-OR-city (was keyword-only), provider query text combines both, city filter matches against `city + addressLine` (was strict city equality that dropped `Liên Chiểu, Đà Nẵng` results). New specs: city-against-address match + city-only SerpApi discovery. SerpApi confirmed as standing Google-Places replacement (invalid Google keys, valid SerpApi key, `SERPAPI` provider already in architecture)
+- **Trending restore (`web/.../TrendingSection.tsx`):** removed the triple-engine stack (GSAP timeline + anime.js loop + framer-motion fighting over the same `transform`, 3 hover handlers per card) that caused the flip/jitter; restored the original single framer-motion infinite marquee (`x: [0, "-50%"]`, 60s linear, pause on hover, `whileHover scale/y` only). Kept catalog data mapping, `TOP n` rank, fallback non-interactive cards, `/catalog/:slug` navigation
+- **Explore (`Explore.tsx`):** remounted `{viewMode === 'grid' && <ExploreNewsSection />}` (2 lines, exact original position) per owner order not to remove clone UI — overrides D-020, 404 noise may return until a `/v1/news/featured` contract exists. The Cầu Rồng cinematic hero + right-side thumb panel + `Lộ trình` panel code was never deleted; it hides only when `displayedData` is empty (now populated by seed: default `pin` + `Da Nang` matches PLACE rows)
+- **Auth:** `useRegister` now saves session + navigates home on success (was leaving user at login form); new `utils/firebaseAuthErrors.ts` maps Firebase codes to Vietnamese messages (login, register, social); `PrivateRoute` shows error + retry instead of silent redirect; `FirebaseAuthGuard` logs a clear warning and returns `Authentication is not configured on the server` when Admin SDK uninitialized (was indistinguishable 401); guard spec +1 test
+- **Clone diff audit:** `web/src` has 360 files vs clone 388; the only deletions are legacy `pages/Admin/*` (moved to separate `admin/` app per D-017), `mockDestinationData.ts` + `mockAdminData.ts` (no-fake-data rule). Nothing else from the clone UI was deleted
+- **Needs owner (cannot code around):** Firebase web config (`VITE_FIREBASE_*`, `VITE_GOOGLE_CLIENT_ID`), service-account file for backend (`FIREBASE_PROJECT_ID` + key path), enabling Google provider + Facebook config, real browser smoke of all flows
+- **Tests:** catalog+auth suites 92/92 PASS (incl. 3 new), backend/web typecheck PASS, both builds PASS, `git diff --check` clean
+- **Next agent:** owner smoke + Firebase console work, then close-out of C-2026-10-08-LOCALGO-UPGRADE
+
+## O-2026-10-09-DBFILL — Catalog Seed Execution + Real-Media Backfill (OpenCode)
+
+- **Completed by:** OpenCode (user-approved: seed + real photos only, no AI/web-scraped fake images)
+- **Date:** 2026-10-09
+- **DB before:** 3 rows (`ban-dao-son-tra`, `nha-hang-bien-xanh`, `son-tra-retreat`), 0 `media_assets`
+- **DB after:** 5 places + 4 restaurants + 4 accommodations; 9 live `APPROVED` cover `MediaAsset` rows hosted on Cloudinary (`res.cloudinary.com`, folder `vivugo/catalog`)
+- **Seed fixes (all required to run):** `Accommodation.reviewCount` is non-nullable → demo uses `ratingAvg: null, reviewCount: 0` (renders `Chưa có đánh giá`); `Accommodation` has `googlePlaceId` not `externalId` (3 creates fixed); `Accommodation` has no `sourceFetchedAt` (3 creates removed). `SEED_DEMO=true npx prisma db seed` exits ok; note the seed child process does NOT inherit `.env.local` automatically — env must be loaded into the shell first
+- **Media backfill:** SerpApi `google_images` → prefer `upload.wikimedia.org` → download → Cloudinary signed upload → `MediaAsset` (`APPROVED`, `isCover`). Covered: cho-con (Danang Fantasticity), cau-rong (Wikipedia), pho-co-hoi-an (Alsahar), dai-noi-hue (Wikimedia), ban-dao-son-tra (VinWonders scenic), morning-glory (Tripadvisor), les-jardins-hue (Tripadvisor), novotel-da-nang (Wikipedia), anantara-hoi-an (official). Google Places Photos API unusable — both `GOOGLE_PLACES_API_KEY_*` return 400 `API key not valid` (Phase 19 provider-smoke blocker confirmed with live HTTP evidence)
+- **Honestly left without photos:** `son-tra-retreat` (intentional, D-021), `nha-hang-bien-xanh` + `quan-la-sen` (demo names, no verifiable real photo; a Four Seasons Hoi An mismatch was uploaded then reverted), `la-siesta-hue` (all hits are the Hoi An branch — wrong property)
+- **Files changed:** `backend/prisma/seed.mjs` only (plus coordination docs). One-off backfill scripts were deleted after use
+- **Tests:** `node --check prisma/seed.mjs` PASS; seed exit `{"status":"ok"}`; live-DB count query verified 13 rows + 9 assets. Unit suites unaffected by seed-only changes
+- **Known issues:** photo attributions live only in this entry (no attribution column on `media_assets` — schema follow-up if needed); SerpApi image copyright belongs to original publishers, discovery-use only; Google Places key still needs console fix (restrictions/API enablement)
+- **Gallery top-up (same day, user-approved full-fill):** every row except the demo now has a 4-photo gallery (cover + 3): 9 slugs × 4 + `nha-hang-bien-xanh` × 3 = 39 live assets. `nha-hang-bien-xanh` photos visually verified (interior with `HẢI SẢN BIỂN XANH` glass, brand logo, `NHÀ HÀNG BIỂN XANH` storefront) and its `sortOrder:0` asset promoted to cover. Still placeholder: `son-tra-retreat` (by design), `quan-la-sen` (only match was wrong-establishment Four Seasons Hoi An — reverted), `la-siesta-hue` (all hits are the Hoi An branch). SerpApi is confirmed as the standing Google Places replacement (catalog `SERPAPI` provider + `searchSerpApi` already wired; key valid)
+- **Next agent:** browser smoke of gallery/covers on `/`, `/explore`, `/stays`, `/catalog/:slug`
+
+## O-2026-10-09-SIXFIX — Six-Fix Truthfulness Completion (OpenCode takeover)
+
+- **Completed by:** OpenCode (user-requested takeover of Claude Code's stalled `C-2026-10-08-LOCALGO-UPGRADE` six-fix; plan `C:/Users/ASUS/.claude/plans/cheerful-fluttering-gem.md`)
+- **Date:** 2026-10-09
+- **Files changed:**
+  - `backend/src/catalog/catalog.service.ts` — `son-tra-retreat` DEMO is now `DISCOVERY_ONLY` + `VIEW_DETAILS` CTA, `EXTERNAL_DISCOVERY`, `UNVERIFIED`, non-partner, empty amenities/policies/review highlights, discovery-only description; `baseItem` ownership is `VIVUGO_OWNED` only when `isPartner` (non-partner VIVUGO-sourced items no longer silently promoted)
+  - `backend/src/catalog/catalog.controller.ts` — explicit allowlist validation for `type`, integer 1–50 `limit`, strict `true`/`false` `bookable_only`; violations throw 400 `INVALID_FILTER` with field details; missing slug still 404
+  - `backend/src/common/api-exception.filter.ts` — preserves caller-supplied error `code` (e.g. `INVALID_FILTER`) and `details` instead of collapsing to generic status codes
+  - `backend/prisma/seed.mjs` — `son-tra-retreat` upsert update+create paths clear amenities/check-in/check-out/rating/partner fields, set discovery-only description, `partnerId: null`; deletes leftover demo room types/rates/inventory/policies; keeps `SEED_DEMO` guard, idempotency, failing readiness check
+  - `backend/src/catalog/catalog.service.spec.ts` — new demo-truthfulness test; `bookableOnly` test now expects 0 (no fake bookable demo)
+  - `backend/src/location/location.service.spec.ts` — `bookableOnly` markers test now expects 0 (same reason)
+  - `web/src/pages/DestinationDetail/components/OverviewTab/OverviewTab.tsx` (+`.module.scss`, `.mobile.scss`) — gallery derived only from real `data.gallery`; `Chưa có ảnh công khai` empty state; `mainImage`/`startIndex` reset on `data.id` change; thumbnails are `<button aria-selected>`; prev/next have `aria-label`; read-more has `aria-expanded`
+  - `web/src/pages/DestinationDetail/hooks/useDestinationDetail.ts` — uses `useLocation()` pathname (reactive), deps include `location.pathname`, resets `activeTab` on route change, monotonic request id ignores stale responses
+  - `web/src/pages/DestinationDetail/components/DestHero/DestHero.tsx` — stars rendered from parsed `rating` (full/half/empty); `Chưa có đánh giá` when unknown; no fixed 4.5 display
+  - `web/src/pages/Home/components/TrendingSection/TrendingSection.tsx` — all catalog navigation goes to `/catalog/:slug`; `LocationCard` legacy numeric `/hotel|/restaurant|/attraction/:id` routes preserved (non-catalog source)
+  - `agent/TASK_BOARD.md`, `agent/CURRENT_WORK.md`, `agent/HANDOFF.md`, `agent/DECISIONS.md` — O-2026-10-09-SIXFIX recorded
+- **API changes:** `GET /v1/catalog/items` now returns 400 `INVALID_FILTER` (with `details[]`) for bad `type`/`limit`/`bookable_only`; envelope unchanged otherwise
+- **Database changes:** seed only (no migration); demo accommodation cleared of booking evidence as above
+- **UI changes:** honest gallery/no-media state, honest rating, keyboard-operable gallery controls, canonical `/catalog/:slug` links
+- **Tests:** catalog+location specs 15/15 PASS; full backend suite 352/353 (1 pre-existing-shape failure in `location.service.spec.ts` updated to honest expectation, then green); backend typecheck PASS; backend build PASS; `node --check` seed PASS; web typecheck PASS; web build PASS (22.7s); `git diff --check` clean
+- **Build:** backend `nest build` PASS; web `vite build` PASS
+- **Known issues:** browser smoke (`/`, `/explore`, `/stays`, `/catalog/son-tra-retreat` + 2 slugs) not run in this session; Prisma seed execution still needs real non-production DB URLs; web lint retains inherited Localgo baseline errors; untracked `*-current.png`/`home-*.png` screenshots at repo root should be removed before commit
+- **Remaining work:** browser smoke + keyboard/gallery verification; seed execution against configured DB; then Claude Code may close `C-2026-10-08-LOCALGO-UPGRADE`
+- **Next agent:** Claude Code (owner of parent task) or project owner for smoke/DB steps
+- **Next phase:** Close-out of C-2026-10-08-LOCALGO-UPGRADE after smoke + seed evidence
+
+---
+
 ## Format
 
 ```
@@ -554,3 +771,96 @@ Implemented the full owner-approved feature brief end to end (backend → admin 
    Known follow-up: PayOS checkout URL opening not wired client-side yet (backend pay/confirm endpoints exist).
 
 Evidence: backend `npx tsc --noEmit` clean; Jest 46 suites / 345 tests PASS (incl. 8 new provider-registry + 3 settings tests); admin typecheck+build PASS (8 routes incl. /settings); web `tsc -b` + vite build PASS. One local commit, not pushed.
+
+### C-2026-10-08-WEB-RUNTIME — Explore blank screen + Stays catalog repair
+
+- **Completed by:** Claude Code
+- **Date:** 2026-10-08
+- **Scope:** Focused runtime repair of the canonical Vite/React public client; no backend architecture, schema, credential, or catalog-authority changes.
+- **Root causes fixed:** React hooks were called inside changing `.map()` callbacks in `TrendingSection`, Anime.js 4 was invoked through an incompatible namespace-call pattern, `highlightService.tsx` contained a stray `EOF` runtime token, catalog services duplicated Axios's `/v1` prefix, and Vite lacked a `/v1` proxy.
+- **Files changed:** `web/src/pages/Home/components/TrendingSection/TrendingSection.tsx`, `web/src/pages/Explore/hooks/useExplore.ts`, `web/src/services/{adminService,highlightService,hotelService,staysService,testimonialService}.ts*`, `web/src/hooks/useAnime.ts`, `web/src/utils/animations.ts`, `web/vite.config.ts`, `web/src/components/Ui/PremiumButton/PremiumButton.module.scss`.
+- **Behavior preserved:** Backend catalog remains authoritative for location, price, rating, availability, provenance, and bookability. Discovery-only records remain non-bookable; fallback trending cards remain non-navigable.
+- **Verification:** `npm run typecheck --workspace web` PASS; `npm run build --workspace web` PASS. Browser smoke confirmed Explore renders visibly without the hook-order/Anime.js crash; Stays catalog calls return HTTP 200; `Liên Chiểu, Đà Nẵng` produces a truthful empty state without an uncaught error. No `/v1/v1/catalog/items` request remains in the active client flow.
+- **Known limitations:** `/v1/news/featured` remains unavailable locally and is handled as fallback-only; full web lint retains inherited unrelated errors; unrelated Sass import, asset, and chunk warnings remain.
+- **Commit:** Not created; user did not request a commit or push.
+
+### C-2026-10-09 — Localgo browser verification and runtime cleanup
+
+- **Completed by:** Claude Code
+- **Date:** 2026-10-09
+- **Scope:** Fresh browser verification of canonical Home, Explore, Stays, and catalog detail routes; remove an unavailable Explore-only news request and keep missing catalog media honest.
+- **Files changed:** `web/src/pages/Explore/Explore.tsx` (removed `ExploreNewsSection`, which called unavailable `/v1/news/featured`), `web/src/services/destinationService.tsx` (catalog detail uses an inline neutral image placeholder when approved media is absent), `web/src/pages/DestinationDetail/components/OverviewTab/OverviewTab.tsx` (gallery placeholder for missing media).
+- **Browser evidence:** Home `/` loaded with HTTP 200 catalog requests and 0 errors/0 warnings in a fresh console. Explore `/explore` loaded with HTTP 200 catalog requests and no `/v1/news/featured` request or console errors. Stays `/stays` loaded at mobile width with HTTP 200 accommodation/catalog requests, usable mobile drawer, no horizontal overflow, and no console errors. Catalog detail `/catalog/son-tra-retreat` resolved by slug with HTTP 200, rendered `Chưa có` rating/price and `Đây là thông tin khám phá, chưa hỗ trợ đặt trực tiếp trên VivuGo`, displayed a neutral missing-media placeholder, and rendered no BookingWidget; fresh console had 0 errors (one reduced-motion informational warning from Vite tooling).
+- **Verification:** `npm run typecheck --workspace web` PASS; `npm run build --workspace web` PASS; `git diff --check` PASS apart from normal line-ending notices.
+- **Known limitations:** Existing Sass import, unresolved `images/vietnam_map.png`, large chunk, and third-party `lottie-web` eval warnings remain. The current catalog demo has no approved public media and therefore intentionally shows the placeholder. Backend Prisma validation/seed remains blocked on reviewed non-production `DATABASE_URL`/`DIRECT_URL`.
+- **Remaining work:** Complete responsive checks at 768/1024/1440, keyboard/focus and provider-key scans, backend Prisma validation/seed when non-production URLs are supplied, then update final task status. Do not commit or push unless requested.
+
+### C-2026-10-08-LOCALGO-UPGRADE — Catalog truthfulness and verification checkpoint
+
+- **Completed by:** Claude Code
+- **Date:** 2026-10-09
+- **Scope:** Continued the canonical Localgo-backed catalog integration without changing backend architecture or public API routes.
+- **Files changed in this checkpoint:** `backend/src/catalog/catalog.service.ts`, `backend/src/catalog/catalog.types.ts`, `backend/prisma/seed.mjs`, `agent/DECISIONS.md`, `agent/CURRENT_WORK.md`, plus the already-owned canonical `web/` integration files in the active working tree.
+- **Backend behavior:** Persisted accommodation booking evidence now requires `ACTIVE`, `source: VIVUGO`, a real `partnerId`, `VIVUGO_BOOKABLE`, `VERIFIED`, `FRESH`, readiness timestamp/latest passing readiness check, a valid rate matched to an open inventory date, cancellation policy, and approved public media. Closed-to-arrival rates, zero-inventory dates, invalid/non-positive prices, missing nullable values, and incomplete evidence remain non-bookable/unknown.
+- **Seed behavior:** `son-tra-retreat` is intentionally `DISCOVERY_ONLY`/`UNVERIFIED` in both upsert paths; `readinessPassedAt` is null and the readiness check fails with `PARTNER_MISSING` and `PUBLIC_APPROVED_MEDIA_MISSING`. Demo rates/inventory/policy remain for truthful catalog rendering but do not imply bookability.
+- **Verification:** Full backend Jest **47 suites / 352 tests PASS**; backend typecheck PASS; backend build PASS; seed `node --check` PASS; web typecheck PASS; web production build PASS. Web lint remains non-clean due to inherited Localgo errors (including hook/effect and explicit-any findings outside this focused backend correctness checkpoint). Build warnings include existing Sass imports, unresolved `images/vietnam_map.png`, large chunks, and third-party `lottie-web` eval warning.
+- **Blocked verification:** Prisma validate/format/generate and opt-in seed/idempotency execution were not run because `DATABASE_URL` and `DIRECT_URL` are absent. Never substitute localhost or run against production.
+- **Known limitations:** No authorized PartnerProfile or approved public MediaAsset exists for the demo accommodation, so no direct booking CTA is expected. Frontend/backend map provider naming still needs a separate contract reconciliation; current provider-gated limitation remains.
+- **Next agent:** Claude Code (same owner)
+- **Next step:** Supply reviewed non-production database URLs, run Prisma validation/generation and seed twice, then perform browser smoke for Home/Explore/Stays/catalog detail and update this handoff with exact evidence. Do not mark the task DONE yet.
+
+---
+
+## C-2026-10-11-PLANFLOW — Claude Code (user-requested full planner → detail → save rework)
+
+**Done (evidence):** backend full suite 51 suites / ~399 tests PASS, backend `tsc` PASS, web `tsc` + `vite build` PASS. Real dev-DB probes (created + deleted probe trips): save → reload round-trip of images, coordinates, start/end times, per-person prices, lodging stay data (15/15 checks) and planner → editor state → payload → DB → reload (prices/times/lodging identical).
+
+**Root causes fixed**
+- Save "Lỗi khi lưu": web read `response.data.message`, backend answers `{error:{message}}`; payload carried no end time/image/coords; startDate was `createdAt`. Now `apiErrorMessage`, 400 validation (`sanitizeItems`), full snapshot persisted.
+- Price shown as 470đ / lost after save: `mapTripToGeneratedItinerary` divided VND by 100. VND has no minor unit (1 minor = 1 đồng) — removed everywhere.
+- Hotel repeated + priced every day: planner now returns ONE `lodging` (nights × rooms × price/night, ~40% budget cap, partner = tie-break) and day items contain only PLACE/RESTAURANT.
+- Wrong map (Huế for Đà Nẵng): web defaulted missing coords to Huế; removed; Null Island rejected end to end.
+- Fake "Đã đóng cửa/Đang mở cửa" (current wall-clock) and stray `0` (`rating && …`) removed from PlaceCard.
+- Dashboard list empty: `Promise.all` with reviews call failing dropped trips; budget/AI insight were hard-coded. Now per-trip real data.
+- Budget review Network Error: dev backend was restarting / origin mismatch; web now falls back to the same deterministic local computation.
+- Location: `useUserLocation` keeps accuracy, drops (0,0), draws accuracy circle, never routes from IP-level fixes (>1.5 km).
+
+**Design (see DECISIONS D-2026-10-11-LODGING):** LLM proposes (lodging ref, per-day grouping, theme); `planner-schedule.ts` disposes (clustering, nearest-first, meal windows, travel minutes, return to lodging).
+
+**Schema:** `trip_items.snapshot jsonb` (migration `202610110001_trip_item_snapshot`, applied to the dev DB with `prisma db execute`; `migrate deploy` not used because the DB also holds un-migrated `news_articles`).
+
+**Not verified:** logged-in browser walkthrough (needs a real Firebase session). Owner should retest Planner → Detail → LƯU → Dashboard, "Đổi chỗ ở", "Đặt phòng" (partner stays only).
+**Lock note:** W-2026-10-10-UIHONESTY locked `web/src/pages/Dashboard/**`; its worktree no longer exists, so Dashboard was edited here.
+
+### C-2026-10-11-PLANFLOW follow-up (preview + photos)
+- Preview playback moved into `ItineraryDetail` (switches `activeDay` before flying to each stop, "Ngày N · dd/mm" banner); map no longer runs its own playback.
+- Dashboard `JourneyMap` pins are inline divIcons (remote marker PNGs were failing to load).
+- Photos: planner now fills missing venue photos from Wikimedia Commons only on a strict name-token match (`backend/src/ai/image-resolver.ts`, mocked in specs). Antigravity (`agy -p`, scoped to the scratchpad) sourced photos for the 3 DB venues without media; only "area" street photos or nothing were available (two are demo seed entries, "La Siesta Hue Hotel & Spa" does not exist) so none were ingested — D-023 (real photos only, no generated/mismatched images) kept. Seed data should be replaced with real venues.
+
+### C-2026-10-11-PLANFLOW follow-up 2 (proposal batch)
+Backend 53 suites / 406 tests PASS; web tsc + build PASS. Added: provider opening hours (`CatalogItem.openingHours`, `ai/opening-hours.ts`, closed-at-planned-time warning, never guessed); per-day forecast in the plan with rain → indoor-first assignment (`rainyDays`, `isIndoorVenue` heuristic from provider categories/name) and heat warnings; per-day + per-meal "why" (stored in `trip_days.note` / `ai_rationale`); data-source label per stop; real booking status via `GET /bookings` matched on accommodation + check-in (LodgingCard badge, Dashboard checklist/insight); per-person cost; Dashboard "Hôm nay" panel with countdown + optional 30-min browser reminder (tab must stay open).
+Not done: real-time co-editing / split-bill between users, offline map, replacing demo seed venues with real ones (owner data).
+
+### C-2026-10-11-PARTNERSEED — 15 demo partner stays (owner-requested)
+Owner asked for more partner hotels/homestays/villas with real photos. Antigravity (`agy -p`, scoped to the scratchpad; it launched fine from Orca's worktree) researched 18 real venues in Đà Nẵng / Hội An / Huế (Google Maps, official sites, Wikimedia) with nightly prices + photos. I reviewed every photo on contact sheets, dropped 3 venues (staff selfies/ads/unrelated photos) and the off-property photos, and imported 15 via `backend/scripts/import-demo-hotels.mjs` (idempotent; `node --env-file=.env.local scripts/import-demo-hotels.mjs <dir> [--dry]`): demo partner user + profile (ACTIVE), accommodation ACTIVE/VERIFIED/VIVUGO_BOOKABLE, one room type at the researched price, 180 days rates/inventory, neutral policies, photos on Cloudinary (APPROVED). Verified live: `/v1/catalog/items?type=ACCOMMODATION` shows 5/6/4 bookable partner stays per city with price + photos.
+Honesty guards kept: ratings are NOT copied into VivuGo rating (only quoted as "x/5 trên Google Maps" in the description); each listing has a "Dữ liệu minh họa" policy line; no invented tiers/surcharges. These are NOT real partner agreements — remove with `DELETE ... WHERE google_place_id LIKE 'demo-partner-%'` (+ users `seed:demo-partner:%`) before any real launch. Photos are third-party (credit/source in `hotels.json`, scratchpad) — replace with licensed ones for production.
+Planner now prefers partner stays inside the 40% budget cap and de-duplicates a venue found both as partner and via Google Maps.
+
+### C-2026-10-12-COMMUNITY — Community hub (shared trips / stay reviews / site feedback) + admin moderation
+The old `/review` page posted multipart to `POST /v1/reviews`, which the backend only accepts as `{booking_id,…}` → always "Gửi thất bại"; it also showed fixtures/fake 4.8. Replaced by a 3-tab public page "Cộng đồng" (`web/src/pages/Review`, tabs in `tabs/`, service `services/communityService.ts`; route is now public, writes ask to sign in):
+- **Chuyến đi cộng đồng** — feed of PUBLIC+APPROVED trips; like / rate (1–5, not own trip) / comment / report / "Dùng lịch trình này" (`POST /trips/:id/derive`); owner can share own saved trips (`publish` → PENDING moderation) and sees the moderation state.
+- **Đánh giá chỗ ở** — real stay reviews only (completed booking, existing `/me/reviews/eligibility`, `POST/PATCH /reviews`); new `GET /v1/reviews/recent`; new reviews stay PENDING until an admin publishes them. No photo upload (backend has no review media).
+- **Đánh giá VivuGo** — one editable entry per user: new table `site_feedback` (`GET/POST /v1/feedback`, `GET /v1/me/feedback`), published immediately, admin can hide; an edit never un-hides a hidden entry.
+Backend: migration `202610120001_site_feedback_trip_rating` (+ `trip_ratings`, replacing the in-memory rating Map; updates `trips.rating_avg/count`), `CommunityEntry` gains authorName/avatar/ratingCount/viewerRating, comments gain author name. Previously **nothing could approve a shared trip** (`approveModeration` had no endpoint) so the feed would stay empty: added `GET /v1/admin/trips?state=` + `POST /v1/admin/trips/:id/moderate` (`trip.moderate.global`) and `GET/POST /v1/admin/feedback` (`review.moderate.global`). Admin app: new page `/community` ("Duyệt cộng đồng", 3 tabs) + sidebar link. Admin runs separately: `npm run admin:dev` (port 3002) or `npm run dev:all`.
+Verified: backend tsc clean; trips/reviews/admin specs pass (community + site-feedback specs updated/added); web tsc + build, admin tsc clean; DB probe (pending trip hidden from feed → approved shows with author/rating → feedback summary) then cleaned. NOT verified: signed-in browser flow (needs real Firebase session), admin UI in browser. Known leftovers: legacy `reviewService.tsx` (`/reviews` multipart, `getUserReviews`, `updateReview`) is still used by DestinationDetail ReviewsTab, Profile and Dashboard and is likely broken the same way; `GET /community/*` still trusts the client `viewerId` query for like/rating flags only.
+
+### C-2026-10-12-ADMIN-REDESIGN (IN PROGRESS) — admin LocalGo shell, AI hub, branding, partner onboarding
+Done + verified (tsc/jest/browser with test accounts qa.admin@ / qa.partner@vivugo.test — credentials only in session scratchpad; qa.admin has OWNER, remove both before launch):
+- SECURITY: `/v1/ai/control/*` and `PATCH /v1/settings/website` were anonymous → now FirebaseAuthGuard + permissions. Partner `POST /partner/accommodations` accepted `verification_status: VERIFIED` (self-verify) → removed; verification is admin-only.
+- Community page redesigned (SampleItinerary style, three.js globe, batched feed queries); `#root width:100vw` horizontal-scroll bug fixed.
+- Admin: LocalGo-style shell (`components/admin-shell.tsx`, `lib/nav.ts`, `components/ui/admin-ui.tsx`, new tailwind tokens), new login, dashboard on `GET /admin/pulse` (real queues/14-day trends/activity).
+- AI hub (`/ai-control`, OWNER): per-feature config for the 5 real AI spots (`backend/src/ai/ai-features.ts`), kill switch, default provider, prompt+knowledge+limits+blocked phrases, real playground, call log `ai_call_logs` (migration 202610120002) with real/estimated tokens, usage stats; chat/planner/budget advice go through `AiControlService.callFeature`. Fake static AI metrics removed. Existing 9Router provider "claude"/model HyDrex returns usage instead of content — config issue to fix by owner.
+- Branding & content (`/settings`): logo/favicon upload to Cloudinary, contacts, socials, hero/footer copy, announcement bar, SEO, chat widget; web reads it via `SiteSettingsContext` (Navbar, Footer rewritten with real links, Hero, AIChatBox greeting, title/favicon).
+- Partner onboarding (migration 202610120003, new perms partner.apply.own / partner.approve.global / accommodation.approve.global): web `/partner` apply page; admin `/partners` (approve grants PARTNER role, suspend revokes + pauses listings) and `/listings` (approve only when checks pass → VERIFIED + VIVUGO_BOOKABLE). E2E verified up to partner approval.
+- Backend partner API added: submit for review, review events, PATCH profile (identity change on live listing → re-review), bulk calendar `POST /partner/room-types/:id/calendar`, room base price.
+Remaining: rebuild partner portal UI (3003) — create listing wizard, photos, rooms/calendar, policies, submit — then finish E2E (listing approve → bookable); restyle old admin pages (identity, community, media, claims, bookings, weather); restaurant table booking (later); full backend test run; DECISIONS entry for RBAC changes.

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { 
   CaretLeft, CaretRight, MapTrifold, SquaresFour, Sparkle, Trash, ArrowsMerge, MapPin, CaretUp, CaretDown
 } from "@phosphor-icons/react";
@@ -12,13 +13,14 @@ import AIRecommendations from "./components/AIRecommendations/AIRecommendations"
 import SkeletonCard from "../../components/Ui/SkeletonCard/SkeletonCard";
 import ExploreMap from "./components/ExploreMap/ExploreMap";
 import OptimizeConfigModal from "./components/OptimizeConfigModal/OptimizeConfigModal";
+import ExploreNewsSection from "./components/ExploreNewsSection/ExploreNewsSection";
 import StatusState from "../../components/Ui/StatusState/StatusState";
 import TrendingSection from "../Home/components/TrendingSection/TrendingSection";
-import ExploreNewsSection from "./components/ExploreNewsSection/ExploreNewsSection";
 
 import { useExplore } from "./hooks/useExplore";
 
 const Explore: React.FC = () => {
+  const navigate = useNavigate();
   const {
     isLoading, error, activeCategory, searchTerm, viewMode, 
     selectedRoutePoints, isOptimizingRoute, routeGeometry, activeMapPointId, 
@@ -124,7 +126,7 @@ const Explore: React.FC = () => {
                 x: { type: "spring", stiffness: 50, damping: 20 },
                 y: { type: "spring", stiffness: 50, damping: 20 }
               }}
-              style={{ backgroundImage: `url(${activePlace.imageUrl})` }}
+              style={activePlace.imageUrl ? { backgroundImage: `url(${activePlace.imageUrl})` } : undefined}
             >
               <div className={styles.overlay} />
             </motion.div>
@@ -149,10 +151,7 @@ const Explore: React.FC = () => {
                   <div className={styles.placeActions}>
                     <button 
                       className={styles.primaryBtn}
-                      onClick={() => {
-                        const path = activePlace.type === 'bed' ? `/hotel/${activePlace.id}` : activePlace.type === 'food' ? `/restaurant/${activePlace.id}` : `/attraction/${activePlace.id}`;
-                        window.location.href = path;
-                      }}
+                      onClick={() => navigate(`/catalog/${encodeURIComponent(activePlace.slug)}`)}
                     >
                       XEM CHI TIẾT
                     </button>
@@ -191,7 +190,12 @@ const Explore: React.FC = () => {
                         z: 50
                       }}
                     >
-                      <div className={styles.thumbImg} style={{ backgroundImage: `url(${place.imageUrl})` }} />
+                      <div
+                        className={styles.thumbImg}
+                        style={place.imageUrl ? { backgroundImage: `url(${place.imageUrl})` } : undefined}
+                        role="img"
+                        aria-label={place.imageUrl ? place.name : `Chưa có ảnh cho ${place.name}`}
+                      />
                       <div className={styles.thumbText}>
                         <h4>{place.name}</h4>
                         <p>{place.location.split(',').pop()}</p>
@@ -249,7 +253,7 @@ const Explore: React.FC = () => {
               <ExploreMap 
                 places={filteredData} selectedPoints={selectedRoutePoints} onToggleSelection={handleToggleRouteSelection}
                 activePointId={activeMapPointId} onPointClick={setActiveMapPointId} routeGeometry={routeGeometry}
-                provinceId={filterProvince} activeCategory={activeCategory} nearbyServices={nearbyServices}
+                activeCategory={activeCategory} nearbyServices={nearbyServices}
                 primaryActivePointId={primaryActivePointId} onClosePanel={handleCloseDetail}
                 onCategoryChange={handleCategoryChange}
               />
@@ -270,7 +274,7 @@ const Explore: React.FC = () => {
              <div className={styles.routeList}>
                 {selectedRoutePoints.map(p => (
                    <div key={p.id} className={styles.routeItem}>
-                      <img src={p.imageUrl} alt={p.name} />
+                      {p.imageUrl ? <img src={p.imageUrl} alt={p.name} /> : <MapPin size={20} aria-label={`Chưa có ảnh cho ${p.name}`} />}
                    </div>
                 ))}
              </div>
@@ -281,13 +285,10 @@ const Explore: React.FC = () => {
         )}
       </main>
 
-      <OptimizeConfigModal 
+      <OptimizeConfigModal
         isOpen={isOptimizeModalOpen} onClose={() => setIsOptimizeModalOpen(false)} onConfirm={confirmOptimize}
         provinceName={filterProvince === '1' ? "Huế" : filterProvince === '2' ? "Đà Nẵng" : "Quảng Nam"}
       />
-      
-
-      {/* News & Inspiration Section at the bottom */}
       {viewMode === 'grid' && <ExploreNewsSection />}
     </div>
   );

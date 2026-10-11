@@ -1,91 +1,204 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
+/**
+ * VivuGo Admin — Photo moderation (AC-MEDIA-MODERATION).
+ * Queue: `GET /v1/media/admin/moderation`; decision: `POST /v1/media/admin/:id/moderate`.
+ */
 
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowClockwise, Check, CheckCircle, Clock, Images, MagnifyingGlass, Prohibit, X } from '@phosphor-icons/react';
+import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
+import { EmptyState, PageHeader, Skeleton, StatCard, timeAgo } from '@/components/ui/admin-ui';
+
+type State = 'PENDING' | 'APPROVED' | 'REJECTED' | 'NONE';
 type MediaAsset = {
   id: string;
   ownerId: string;
   url: string;
   sortOrder: number;
   isCover: boolean;
-  moderationState: 'PENDING' | 'APPROVED' | 'REJECTED' | 'NONE';
+  moderationState: State;
   rejectionReason: string | null;
   uploadedBy: string | null;
   uploaderName: string | null;
   createdAt: string;
 };
 
-function describeError(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.status === 401) return 'Phiên Admin đã hết hạn. Hãy đăng nhập lại.';
-    if (isAuthRequiredError(error)) return 'Tài khoản Admin chưa có quyền duyệt media.';
-    return error.message || 'Không tải được hàng đợi media.';
+const STATE: Record<State, { text: string; badge: string }> = {
+  PENDING: { text: 'Chờ duyệt', badge: 'badge-amber' },
+  APPROVED: { text: 'Đã duyệt', badge: 'badge-green' },
+  REJECTED: { text: 'Từ chối', badge: 'badge-red' },
+  NONE: { text: 'Đã đăng', badge: 'badge-green' },
+};
+const REASONS = ['Ảnh mờ, thiếu sáng hoặc độ phân giải thấp', 'Không phải ảnh thật của cơ sở', 'Có chữ, logo, số điện thoại hoặc watermark', 'Nội dung không phù hợp'];
+
+function describe(caught: unknown) {
+  if (caught instanceof ApiError) {
+    if (isAuthRequiredError(caught)) return 'Tài khoản chưa có quyền kiểm duyệt ảnh.';
+    return caught.message || 'Thao tác thất bại.';
   }
-  return 'Không tải được hàng đợi media.';
+  return 'Thao tác thất bại.';
 }
 
 export default function AdminMediaPage() {
-  const [items, setItems] = useState<MediaAsset[]>([]);
-  const [filter, setFilter] = useState<'ALL' | MediaAsset['moderationState']>('PENDING');
-  const [ownerId, setOwnerId] = useState('');
+  const [items, setItems] = useState<MediaAsset[] | null>(null);
+  const [names, setNames] = useState<Map<string, string>>(new Map());
+  const [filter, setFilter] = useState<'ALL' | State>('PENDING');
+  const [q, setQ] = useState('');
+  const [picked, setPicked] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<MediaAsset | null>(null);
   const [reason, setReason] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true);
     setError('');
-    try {
-      const response = await apiClient.get<{ data: MediaAsset[] }>('/media/admin/moderation', {
-        params: ownerId.trim() ? { owner_id: ownerId.trim() } : undefined,
-      });
-      setItems(response.data);
-    } catch (caught) {
+    const [m, l] = await Promise.allSettled([
+      apiClient.get<{ data: MediaAsset[] }>('/media/admin/moderation'),
+      apiClient.get<{ data: { data: Array<{ id: string; name: string }> } }>('/admin/listings'),
+    ]);
+    if (m.status === 'fulfilled') setItems(m.value.data);
+    else {
       setItems([]);
-      setError(describeError(caught));
-    } finally {
-      setLoading(false);
+      setError(describe(m.reason));
     }
-  }, [ownerId]);
+    if (l.status === 'fulfilled') setNames(new Map(l.value.data.data.map((r) => [r.id, r.name])));
+  }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-  const visible = useMemo(() => filter === 'ALL' ? items : items.filter((item) => item.moderationState === filter), [filter, items]);
+  const all = items ?? [];
+  const query = q.trim().toLowerCase();
+  const visible = useMemo(
+    () => all.filter((i) => (filter === 'ALL' || i.moderationState === filter) && (!query || (names.get(i.ownerId) ?? '').toLowerCase().includes(query) || (i.uploaderName ?? '').toLowerCase().includes(query))),
+    [all, filter, query, names]
+  );
 
-  async function moderate(action: 'APPROVED' | 'REJECTED') {
-    if (!selected) return;
-    if (action === 'REJECTED' && reason.trim().length < 10) {
-      setError('Lý do từ chối phải có ít nhất 10 ký tự.');
+  async function moderate(ids: string[], action: 'APPROVED' | 'REJECTED', why?: string) {
+    if (action === 'REJECTED' && (why ?? '').trim().length < 10) {
+      setError('Lý do từ chối cần ít nhất 10 ký tự.');
       return;
     }
-    setSubmitting(true);
+    setBusy(true);
     setError('');
     try {
-      const response = await apiClient.post<{ data: MediaAsset }>(`/media/admin/${selected.id}/moderate`, { action, reason: reason.trim() || undefined });
-      setItems((current) => current.map((item) => item.id === response.data.id ? response.data : item));
+      const results = await Promise.all(ids.map((id) => apiClient.post<{ data: MediaAsset }>(`/media/admin/${id}/moderate`, { action, reason: why?.trim() || undefined })));
+      const byId = new Map(results.map((r) => [r.data.id, r.data]));
+      setItems((cur) => (cur ?? []).map((i) => byId.get(i.id) ?? i));
+      setPicked(new Set());
       setSelected(null);
       setReason('');
-      setNotice(action === 'APPROVED' ? 'Đã duyệt ảnh. Ảnh đủ điều kiện xuất hiện trong catalog theo policy public media.' : 'Đã từ chối ảnh và lưu lý do trên backend.');
+      setNotice(action === 'APPROVED' ? `Đã duyệt ${ids.length} ảnh.` : `Đã từ chối ${ids.length} ảnh — đối tác sẽ thấy lý do.`);
     } catch (caught) {
-      setError(describeError(caught));
+      setError(describe(caught));
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   }
 
-  return <div className="space-y-6">
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-vivugo-purple-600">AC-MEDIA-MODERATION</p><h1 className="mt-2 text-2xl font-bold text-vivugo-neutral-900">Duyệt thư viện ảnh</h1><p className="mt-1 max-w-2xl text-sm text-vivugo-neutral-500">Kiểm tra ảnh thật do Partner upload. Mọi quyết định được bảo vệ bởi Firebase/RBAC và lưu trạng thái trong backend.</p></div>
-      <button type="button" className="btn-secondary text-sm" disabled={loading} onClick={() => void load()}>{loading ? 'Đang tải…' : 'Tải lại hàng đợi'}</button>
-    </header>
-    {notice && <div role="status" className="rounded-lg border border-vivugo-mint-200 bg-vivugo-mint-50 px-4 py-3 text-sm text-vivugo-mint-700">{notice}</div>}
-    {error && <div role="alert" className="rounded-lg border border-vivugo-red-100 bg-vivugo-red-50 px-4 py-3 text-sm text-vivugo-red-700"><p>{error}</p><button type="button" className="btn-secondary mt-3 text-xs" onClick={() => void load()}>Thử lại</button></div>}
-    <section className="card p-4"><div className="flex flex-col gap-3 sm:flex-row"><select className="input-field sm:max-w-xs" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}><option value="PENDING">Chờ duyệt</option><option value="APPROVED">Đã duyệt</option><option value="REJECTED">Đã từ chối</option><option value="ALL">Tất cả</option></select><input className="input-field sm:max-w-sm" value={ownerId} onChange={(event) => setOwnerId(event.target.value)} placeholder="Lọc theo Accommodation ID" /><button type="button" className="btn-secondary" onClick={() => void load()}>Áp dụng</button></div></section>
-    {loading && items.length === 0 ? <p role="status" className="text-sm text-vivugo-neutral-500">Đang tải media queue…</p> : visible.length === 0 ? <section className="card p-8 text-center"><h2 className="text-xl font-semibold text-vivugo-neutral-900">Không có media phù hợp</h2><p className="mt-2 text-sm text-vivugo-neutral-500">Queue trống hoặc bộ lọc hiện tại không có kết quả.</p></section> : <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{visible.map((item) => <article key={item.id} className="overflow-hidden rounded-xl border border-vivugo-neutral-200 bg-white"><button type="button" className="block aspect-[4/3] w-full bg-vivugo-neutral-100" onClick={() => setSelected(item)}><img src={item.url} alt={`Media ${item.id}`} className="h-full w-full object-cover" /></button><div className="space-y-2 p-4"><div className="flex items-center justify-between gap-2"><span className="rounded-full bg-vivugo-amber-50 px-2 py-1 text-xs font-semibold text-vivugo-amber-700">{item.moderationState}</span>{item.isCover && <span className="text-xs font-semibold text-vivugo-teal-700">Ảnh bìa</span>}</div><p className="truncate font-mono text-xs text-vivugo-neutral-500">{item.ownerId}</p><p className="text-xs text-vivugo-neutral-500">{item.uploaderName || item.uploadedBy || 'Không rõ người tải'} · {new Date(item.createdAt).toLocaleString('vi-VN')}</p><button type="button" className="btn-secondary w-full text-sm" onClick={() => setSelected(item)}>Mở kiểm duyệt</button></div></article>)}</div>}
-    {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-vivugo-neutral-900/60 p-4" role="dialog" aria-modal="true" aria-labelledby="moderation-dialog-title"><div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"><div className="flex items-start justify-between gap-4"><div><h2 id="moderation-dialog-title" className="text-xl font-semibold text-vivugo-neutral-900">Kiểm duyệt media</h2><p className="mt-1 text-xs text-vivugo-neutral-500">{selected.ownerId} · thứ tự {selected.sortOrder}{selected.isCover ? ' · ảnh bìa' : ''}</p></div><button type="button" className="btn-secondary text-sm" onClick={() => setSelected(null)}>Đóng</button></div><img src={selected.url} alt="Preview media cần kiểm duyệt" className="mt-5 max-h-[52vh] w-full rounded-xl bg-vivugo-neutral-100 object-contain" /><label className="mt-5 block text-sm font-medium text-vivugo-neutral-700">Lý do từ chối <textarea className="input-field mt-2 resize-none" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Bắt buộc khi từ chối, tối thiểu 10 ký tự" /></label><div className="mt-5 flex flex-wrap justify-end gap-3"><button type="button" className="btn-secondary" disabled={submitting} onClick={() => void moderate('REJECTED')}>Từ chối</button><button type="button" className="btn-primary" disabled={submitting} onClick={() => void moderate('APPROVED')}>{submitting ? 'Đang lưu…' : 'Duyệt ảnh'}</button></div></div></div>}
-  </div>;
+  const toggle = (id: string) => setPicked((cur) => { const next = new Set(cur); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const pendingVisible = visible.filter((i) => i.moderationState === 'PENDING');
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Duyệt ảnh" subtitle="Ảnh đối tác tải lên chỉ hiển thị công khai sau khi được duyệt." actions={<button type="button" className="btn-secondary" onClick={() => void load()}><ArrowClockwise size={16} /> Tải lại</button>} />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard label="Chờ duyệt" value={items ? all.filter((i) => i.moderationState === 'PENDING').length : '—'} icon={<Clock size={18} weight="fill" />} tone="amber" onClick={() => setFilter('PENDING')} active={filter === 'PENDING'} />
+        <StatCard label="Đã duyệt" value={items ? all.filter((i) => i.moderationState === 'APPROVED' || i.moderationState === 'NONE').length : '—'} icon={<CheckCircle size={18} weight="fill" />} tone="green" onClick={() => setFilter('APPROVED')} active={filter === 'APPROVED'} />
+        <StatCard label="Từ chối" value={items ? all.filter((i) => i.moderationState === 'REJECTED').length : '—'} icon={<Prohibit size={18} weight="bold" />} tone="red" onClick={() => setFilter('REJECTED')} active={filter === 'REJECTED'} />
+      </div>
+
+      <section className="card flex flex-wrap items-center gap-3 p-4">
+        <div className="seg">
+          {(['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const).map((f) => (
+            <button key={f} type="button" className="seg-item" aria-pressed={filter === f} onClick={() => { setFilter(f); setPicked(new Set()); }}>{f === 'ALL' ? 'Tất cả' : STATE[f].text}</button>
+          ))}
+        </div>
+        <label className="relative min-w-[220px] flex-1">
+          <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
+          <input className="input-field pl-10" placeholder="Tên cơ sở hoặc người tải lên…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        {pendingVisible.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary text-xs" onClick={() => setPicked(picked.size === pendingVisible.length ? new Set() : new Set(pendingVisible.map((i) => i.id)))}>{picked.size === pendingVisible.length ? 'Bỏ chọn' : 'Chọn tất cả chờ duyệt'}</button>
+            <button type="button" className="btn-violet text-xs" disabled={busy || picked.size === 0} onClick={() => void moderate([...picked], 'APPROVED')}><Check size={14} weight="bold" /> Duyệt {picked.size || ''}</button>
+          </div>
+        )}
+      </section>
+
+      {notice && <div className="alert alert-ok" role="status">{notice}</div>}
+      {error && !selected && <div className="alert alert-error" role="alert">{error}</div>}
+
+      {items === null ? (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-[4/3]" />)}</div>
+      ) : visible.length === 0 ? (
+        <EmptyState icon={<Images size={26} weight="duotone" />} title={filter === 'PENDING' ? 'Không còn ảnh chờ duyệt' : 'Không có ảnh phù hợp'} text="Ảnh mới từ cổng đối tác sẽ xuất hiện ở đây." />
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {visible.map((i) => (
+            <article key={i.id} className={`card group ${picked.has(i.id) ? 'ring-2 ring-vivugo-purple-400' : ''}`}>
+              <div className="relative aspect-[4/3] bg-vivugo-neutral-100">
+                <button type="button" className="block h-full w-full" onClick={() => { setSelected(i); setReason(''); setError(''); }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={i.url} alt="" className="h-full w-full object-cover" />
+                </button>
+                <span className={`badge absolute right-2 top-2 ${STATE[i.moderationState].badge}`}>{STATE[i.moderationState].text}</span>
+                {i.moderationState === 'PENDING' && (
+                  <label className="absolute left-2 top-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-white/95 shadow">
+                    <input type="checkbox" className="h-4 w-4 accent-[#7C3AED]" checked={picked.has(i.id)} onChange={() => toggle(i.id)} aria-label="Chọn ảnh" />
+                  </label>
+                )}
+              </div>
+              <div className="space-y-1 p-4">
+                <p className="truncate text-sm font-bold text-vivugo-neutral-900">{names.get(i.ownerId) ?? 'Cơ sở lưu trú'}</p>
+                <p className="truncate text-xs text-vivugo-neutral-500">{i.uploaderName || 'Đối tác'} · {timeAgo(i.createdAt)}{i.isCover ? ' · ảnh bìa' : ''}</p>
+                {i.rejectionReason && <p className="text-xs text-vivugo-red-600">{i.rejectionReason}</p>}
+                {i.moderationState === 'PENDING' && (
+                  <div className="flex gap-2 pt-2">
+                    <button type="button" className="btn-secondary flex-1 text-xs" disabled={busy} onClick={() => void moderate([i.id], 'APPROVED')}><Check size={14} /> Duyệt</button>
+                    <button type="button" className="btn-secondary flex-1 text-xs hover:!text-vivugo-red-600" onClick={() => { setSelected(i); setReason(''); setError(''); }}><X size={14} /> Từ chối</button>
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4" role="dialog" aria-modal="true" onClick={() => setSelected(null)}>
+          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white shadow-2xl animate-fade-up" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 border-b border-vivugo-neutral-100 p-5">
+              <div>
+                <span className={`badge ${STATE[selected.moderationState].badge}`}>{STATE[selected.moderationState].text}</span>
+                <h2 className="mt-1 text-lg font-extrabold text-vivugo-neutral-900">{names.get(selected.ownerId) ?? 'Cơ sở lưu trú'}</h2>
+                <p className="text-xs text-vivugo-neutral-500">{selected.uploaderName || 'Đối tác'} · {new Date(selected.createdAt).toLocaleString('vi-VN')}</p>
+              </div>
+              <button type="button" className="btn-icon" onClick={() => setSelected(null)} aria-label="Đóng"><X size={16} /></button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={selected.url} alt="" className="max-h-[52vh] w-full bg-vivugo-neutral-900 object-contain" />
+            <div className="space-y-4 p-5">
+              <div>
+                <p className="field-label">Lý do từ chối</p>
+                <div className="mb-2 flex flex-wrap gap-2">
+                  {REASONS.map((r) => <button key={r} type="button" className="seg-item border border-vivugo-neutral-200" aria-pressed={reason === r} onClick={() => setReason(r)}>{r}</button>)}
+                </div>
+                <textarea className="input-field" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Bắt buộc khi từ chối (ít nhất 10 ký tự)" />
+              </div>
+              {error && <p className="alert alert-error">{error}</p>}
+              <div className="flex flex-wrap justify-end gap-3">
+                <button type="button" className="btn-danger" disabled={busy} onClick={() => void moderate([selected.id], 'REJECTED', reason)}>Từ chối</button>
+                <button type="button" className="btn-violet" disabled={busy} onClick={() => void moderate([selected.id], 'APPROVED')}>Duyệt ảnh</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
