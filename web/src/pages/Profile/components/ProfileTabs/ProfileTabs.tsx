@@ -14,6 +14,7 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
     { id: 'info', label: 'Thông tin cá nhân', icon: 'ph-bold ph-user' },
     { id: 'password', label: 'Đổi mật khẩu', icon: 'ph-bold ph-lock-key' },
     { id: 'reviews', label: 'Đánh giá của tôi', icon: 'ph-bold ph-star' },
+    { id: 'reservations', label: 'Đặt bàn của tôi', icon: 'ph-bold ph-fork-knife' },
   ];
 
   return (

@@ -52,7 +52,6 @@ function describe(caught: unknown, fallback: string) {
 function Avatar({ user, size = 'h-10 w-10 text-sm' }: { user: IdentityUser; size?: string }) {
   const letter = (user.displayName || user.email || '?').trim()[0]?.toUpperCase();
   return user.avatarUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element
     <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className={`${size} shrink-0 rounded-xl object-cover`} />
   ) : (
     <span className={`${size} flex shrink-0 items-center justify-center rounded-xl font-black text-white`} style={{ backgroundImage: 'linear-gradient(135deg,#8B5CF6,#6D28D9)' }}>{letter}</span>

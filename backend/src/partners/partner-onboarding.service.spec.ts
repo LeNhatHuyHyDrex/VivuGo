@@ -11,6 +11,7 @@ function prismaMock() {
     userRoleAssignment: { upsert: jest.fn(), deleteMany: jest.fn() },
     accommodation: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn(), update: jest.fn(), findFirst: jest.fn() },
     listingReviewEvent: { create: jest.fn(), createMany: jest.fn() },
+    restaurant: { updateMany: jest.fn() },
     listingReadinessCheck: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
     mediaAsset: { findMany: jest.fn().mockResolvedValue([]) },
     roomRate: { count: jest.fn().mockResolvedValue(0) },
@@ -63,6 +64,7 @@ describe('PartnerOnboardingService — RBAC flow', () => {
     await service.decidePartner('pp1', ADMIN, 'SUSPEND', 'Vi phạm chính sách giá');
     expect(prisma.userRoleAssignment.deleteMany).toHaveBeenCalledWith({ where: { userId: USER, role: 'PARTNER' } });
     expect(prisma.accommodation.updateMany).toHaveBeenCalledWith({ where: { id: { in: ['acc1'] } }, data: { status: 'SUSPENDED', bookability: 'DISCOVERY_ONLY' } });
+    expect(prisma.restaurant.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { partnerId: 'pp1', partnerStatus: 'ACTIVE' }, data: expect.objectContaining({ partnerStatus: 'SUSPENDED', status: 'INACTIVE' }) }));
   });
 
   it('never approves a listing that fails the checks (e.g. no rooms, no photos)', async () => {

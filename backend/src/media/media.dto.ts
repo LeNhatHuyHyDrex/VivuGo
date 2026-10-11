@@ -8,7 +8,7 @@ export class SignUploadDto {
    * Defaults to the generic `vivugo/uploads` bucket.
    */
   @IsOptional()
-  @IsIn(['AVATAR', 'TRIP', 'REVIEW', 'PLACE', 'ACCOMMODATION', 'UPLOAD'])
+  @IsIn(['AVATAR', 'TRIP', 'REVIEW', 'PLACE', 'ACCOMMODATION', 'RESTAURANT', 'UPLOAD'])
   owner_type?: MediaOwnerType;
 
   @IsOptional()
@@ -29,7 +29,7 @@ export class SignUploadDto {
 }
 
 export class ConfirmUploadDto {
-  @IsIn(['AVATAR', 'TRIP', 'REVIEW', 'PLACE', 'ACCOMMODATION', 'UPLOAD'])
+  @IsIn(['AVATAR', 'TRIP', 'REVIEW', 'PLACE', 'ACCOMMODATION', 'RESTAURANT', 'UPLOAD'])
   owner_type!: MediaOwnerType;
 
   @IsString()

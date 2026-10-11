@@ -71,7 +71,6 @@ export default function ListingsPage() {
               <Link key={l.id} href={`/listings/${l.id}`} className="card card-hover group flex flex-col hover:-translate-y-1">
                 <div className="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-vivugo-teal-50 via-white to-vivugo-sky-50 text-5xl">
                   {l.coverUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={l.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                   ) : (
                     <span aria-hidden="true">{emoji}</span>

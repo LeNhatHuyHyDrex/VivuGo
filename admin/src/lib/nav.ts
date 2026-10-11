@@ -13,7 +13,8 @@ export type NavIcon =
   | 'ai'
   | 'brand'
   | 'weather'
-  | 'claims';
+  | 'claims'
+  | 'restaurants';
 
 export interface NavItem {
   href: string;
@@ -42,6 +43,7 @@ export const NAV: NavSection[] = [
     items: [
       { href: '/partners', label: 'Đối tác', icon: 'partners', title: 'Đối tác', subtitle: 'Đơn đăng ký đối tác và hồ sơ nhận quản lý cơ sở' },
       { href: '/listings', label: 'Cơ sở lưu trú', icon: 'stays', title: 'Cơ sở lưu trú', subtitle: 'Duyệt và giám sát khách sạn, homestay, villa của đối tác' },
+      { href: '/restaurants', label: 'Nhà hàng & đặt bàn', icon: 'restaurants', title: 'Nhà hàng & đặt bàn', subtitle: 'Duyệt nhà hàng đối tác và theo dõi yêu cầu đặt bàn' },
       { href: '/claims', label: 'Hồ sơ nhận quản lý', icon: 'claims', title: 'Hồ sơ nhận quản lý', subtitle: 'Đối tác chứng minh quyền sở hữu địa điểm đã có trên VivuGo' },
       { href: '/bookings', label: 'Đặt phòng & thanh toán', icon: 'bookings', title: 'Đặt phòng & thanh toán', subtitle: 'Theo dõi đơn đặt phòng và đối soát giao dịch' },
     ],

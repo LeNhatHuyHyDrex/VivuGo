@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Crosshair, MagnifyingGlass, MapPin } from '@phosphor-icons/react';
 import { ACCOMMODATION_TYPES, type Listing } from '@/lib/partner-api';
 import { Spinner } from './ui';
+import LocationFields from './location-fields';
 
 export interface ProfileValues {
   type: string;
@@ -80,49 +80,10 @@ export default function ListingProfileForm({
 }) {
   const [v, setV] = useState<ProfileValues>(initial);
   const [localError, setLocalError] = useState('');
-  const [locating, setLocating] = useState(false);
   const [custom, setCustom] = useState('');
   const set = <K extends keyof ProfileValues>(key: K, value: ProfileValues[K]) => setV((current) => ({ ...current, [key]: value }));
 
   const toggleAmenity = (a: string) => set('amenities', v.amenities.includes(a) ? v.amenities.filter((x) => x !== a) : [...v.amenities, a]);
-
-  async function geocode() {
-    const q = [v.address, v.city, 'Việt Nam'].filter(Boolean).join(', ');
-    if (!v.address.trim()) {
-      setLocalError('Nhập địa chỉ trước khi tìm toạ độ.');
-      return;
-    }
-    setLocating(true);
-    setLocalError('');
-    try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=vn&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'vi' } });
-      const rows = (await res.json()) as Array<{ lat: string; lon: string }>;
-      if (!rows[0]) {
-        setLocalError('Không tìm thấy toạ độ cho địa chỉ này. Bạn có thể nhập tay hoặc dùng vị trí hiện tại.');
-        return;
-      }
-      setV((current) => ({ ...current, lat: Number(rows[0].lat).toFixed(6), lng: Number(rows[0].lon).toFixed(6) }));
-    } catch {
-      setLocalError('Không tra được toạ độ lúc này.');
-    } finally {
-      setLocating(false);
-    }
-  }
-
-  function useMyLocation() {
-    if (!navigator.geolocation) return;
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setV((current) => ({ ...current, lat: pos.coords.latitude.toFixed(6), lng: pos.coords.longitude.toFixed(6) }));
-        setLocating(false);
-      },
-      () => {
-        setLocalError('Trình duyệt không cho phép lấy vị trí.');
-        setLocating(false);
-      }
-    );
-  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -130,10 +91,6 @@ export default function ListingProfileForm({
     setLocalError(problem ?? '');
     if (!problem) onSubmit(v);
   }
-
-  const lat = Number(v.lat);
-  const lng = Number(v.lng);
-  const hasMap = v.lat !== '' && v.lng !== '' && Number.isFinite(lat) && Number.isFinite(lng);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
@@ -178,44 +135,7 @@ export default function ListingProfileForm({
         </label>
       </div>
 
-      <div className="rounded-3xl border border-vivugo-neutral-200 bg-vivugo-neutral-50 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="field-label mb-0 flex items-center gap-2"><MapPin size={16} /> Vị trí trên bản đồ</p>
-            <p className="field-hint">Giúp cơ sở hiện trên bản đồ và gợi ý lịch trình của VivuGo.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-secondary btn-sm" onClick={() => void geocode()} disabled={locating}>
-              {locating ? <Spinner className="h-3.5 w-3.5" /> : <MagnifyingGlass size={14} />} Tìm từ địa chỉ
-            </button>
-            <button type="button" className="btn-secondary btn-sm" onClick={useMyLocation} disabled={locating}>
-              <Crosshair size={14} /> Vị trí hiện tại
-            </button>
-          </div>
-        </div>
-        <div className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_2fr]">
-          <label className="block">
-            <span className="label">Vĩ độ</span>
-            <input className="input-field mt-1 bg-white" inputMode="decimal" value={v.lat} onChange={(e) => set('lat', e.target.value)} placeholder="16.0544" />
-          </label>
-          <label className="block">
-            <span className="label">Kinh độ</span>
-            <input className="input-field mt-1 bg-white" inputMode="decimal" value={v.lng} onChange={(e) => set('lng', e.target.value)} placeholder="108.2022" />
-          </label>
-          <div className="min-h-[140px] overflow-hidden rounded-2xl border border-vivugo-neutral-200 bg-white">
-            {hasMap ? (
-              <iframe
-                title="Bản đồ vị trí"
-                className="h-full min-h-[140px] w-full"
-                loading="lazy"
-                src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.006},${lat - 0.004},${lng + 0.006},${lat + 0.004}&layer=mapnik&marker=${lat},${lng}`}
-              />
-            ) : (
-              <div className="flex h-full min-h-[140px] items-center justify-center text-xs text-vivugo-neutral-400">Chưa có toạ độ</div>
-            )}
-          </div>
-        </div>
-      </div>
+      <LocationFields address={v.address} city={v.city} lat={v.lat} lng={v.lng} onChange={(lat, lng) => setV((c) => ({ ...c, lat, lng }))} />
 
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block">

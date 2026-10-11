@@ -275,3 +275,14 @@
 - Website feedback (`site_feedback`), stay reviews (`reviews`, completed booking only) and trip ratings (`trip_ratings`) are separate entities; none is copied into another's aggregate.
 - Shared trips never appear until an admin approves them; stay reviews start PENDING; website feedback publishes immediately and is hide-able. Ratings are never invented client-side.
 - Owner override recorded: the earlier "demo stays are DISCOVERY_ONLY" rule was relaxed on the owner's instruction (2026-10-11) for the `demo-partner-*` seed (see C-2026-10-11-PARTNERSEED); they are demo data, to be removed before a real launch.
+
+### D-2026-10-12-RBAC — Role tiers and partner onboarding
+- Tiers: OWNER (everything, incl. `ai.*` and suspending accounts) > ADMIN (all `.global` except `ai.*`) > PARTNER (`.own_property` + `booking.read.property`) > USER (`.own`/`.public`). Denied routes answer 404 (RBAC_MATRIX §3.5). The menu hides what a role cannot use, but the backend permission is the boundary.
+- A partner account only exists after an admin approves the web application (grants the PARTNER role). Suspending a partner revokes the role and immediately stops its accommodations and restaurants from taking bookings.
+- Verification of a listing/restaurant is an admin decision only: partners submit for review; approval is refused while any readiness check fails (including at least one admin-approved photo). Changing name/type/address of a live property sends it back to review.
+- New keys: `partner.apply.own`, `partner.approve.global`, `accommodation.approve.global`, `restaurant.manage.own_property`, `reservation.manage.own_property`, `reservation.create.own`, `restaurant.approve.global`, `reservation.read.global` (migrations 202610120003/4 + seed).
+
+### D-2026-10-12-RESTAURANT — Table booking reuses the catalog Restaurant entity
+- Partner restaurants are rows in the existing `restaurants` catalog table (`partner_id` set, `partner_status` workflow), not a parallel model, so they appear in Explore/detail like imported restaurants. Imported restaurants (partner_id NULL) stay discovery-only.
+- A reservation is a request: PENDING → partner CONFIRMED/DECLINED → COMPLETED/NO_SHOW; the traveller can cancel while PENDING/CONFIRMED before the slot. No payment or deposit is taken.
+- Capacity is "guests per slot" (`seatsPerSlot`), checked inside a transaction holding `pg_advisory_xact_lock(hash(restaurant|date|slot))`; times are Vietnam local (UTC+7).

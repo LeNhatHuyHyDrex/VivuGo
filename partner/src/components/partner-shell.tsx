@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Buildings, CalendarCheck, CaretLeft, CaretRight, House, List, MapPinArea, Plus, SignOut, SquaresFour, X } from '@phosphor-icons/react';
+import { Armchair, Buildings, CalendarCheck, ForkKnife, CaretLeft, CaretRight, House, List, MapPinArea, Plus, SignOut, SquaresFour, X } from '@phosphor-icons/react';
 import { useSession } from '@/lib/session';
 import { WEB_URL } from '@/lib/partner-api';
 
@@ -11,6 +11,8 @@ const NAV = [
   { href: '/', label: 'Tổng quan', icon: SquaresFour, title: 'Tổng quan', subtitle: 'Tình hình kinh doanh và việc cần làm' },
   { href: '/listings', label: 'Cơ sở lưu trú', icon: Buildings, title: 'Cơ sở lưu trú', subtitle: 'Hồ sơ, ảnh, phòng, giá và chính sách' },
   { href: '/booking-inbox', label: 'Đặt phòng', icon: CalendarCheck, title: 'Đặt phòng', subtitle: 'Đơn đặt phòng tại các cơ sở của bạn' },
+  { href: '/restaurants', label: 'Nhà hàng', icon: ForkKnife, title: 'Nhà hàng', subtitle: 'Hồ sơ, ảnh và khung giờ nhận đặt bàn' },
+  { href: '/reservations', label: 'Đặt bàn', icon: Armchair, title: 'Đặt bàn', subtitle: 'Yêu cầu đặt bàn từ du khách' },
   { href: '/claim', label: 'Nhận quản lý địa điểm', icon: MapPinArea, title: 'Nhận quản lý địa điểm', subtitle: 'Chứng minh bạn là chủ một địa điểm đã có trên VivuGo' },
 ] as const;
 

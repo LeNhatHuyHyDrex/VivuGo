@@ -12,6 +12,7 @@ import {
   Handshake,
   House,
   Images,
+  ForkKnife,
   List,
   MapPinArea,
   PaintBrush,
@@ -37,6 +38,7 @@ const ICONS: Record<NavIcon, typeof House> = {
   brand: PaintBrush,
   weather: CloudSun,
   claims: MapPinArea,
+  restaurants: ForkKnife,
 };
 
 function topRole(roles: string[]): string {

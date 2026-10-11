@@ -212,6 +212,8 @@ export class PartnerOnboardingService {
           await tx.accommodation.updateMany({ where: { id: { in: listings.map((l) => l.id) } }, data: { status: 'SUSPENDED', bookability: 'DISCOVERY_ONLY' } });
           await tx.listingReviewEvent.createMany({ data: listings.map((l) => ({ accommodationId: l.id, action: 'SUSPENDED', reason: `Đối tác bị tạm ngưng: ${note}`, actorId })) });
         }
+        // …and so do their restaurants (no new table bookings).
+        await tx.restaurant.updateMany({ where: { partnerId: id, partnerStatus: 'ACTIVE' }, data: { partnerStatus: 'SUSPENDED', status: 'INACTIVE', reviewReason: `Đối tác bị tạm ngưng: ${note}` } });
       }
     });
     return this.prisma.partnerProfile.findUnique({ where: { id }, select: PROFILE_SELECT }).then((row) => (row ? view(row) : null));

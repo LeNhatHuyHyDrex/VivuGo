@@ -330,6 +330,7 @@ model User {
   aiUsageDaily      AiUsageDaily[]
   tripUses          TripUse[]
   promotionsCreated Promotion[]             @relation("userPromotions")
+  tableReservations TableReservation[]      @relation("tableReservations")
 
   @@index([status])
   @@map("users")
@@ -456,12 +457,50 @@ model Restaurant {
   createdAt       DateTime                              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime                              @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt       DateTime?                             @map("deleted_at") @db.Timestamptz(6)
+  /// Partner-owned restaurants (null for catalog imports). Only these can take table reservations.
+  partnerId       String?                               @map("partner_id") @db.Uuid
+  /// Partner workflow: DRAFT | PENDING_REVIEW | ACTIVE | REJECTED | SUSPENDED (null for catalog imports).
+  partnerStatus   String?                               @map("partner_status")
+  reviewReason    String?                               @map("review_reason")
+  phone           String?
+  /// { enabled, slots: ["11:00",…], seatsPerSlot, maxPartySize, daysAhead, minNoticeHours }
+  reservationSettings Json?                             @map("reservation_settings")
 
-  tripItems TripItem[]
+  partner      PartnerProfile?    @relation(fields: [partnerId], references: [id])
+  tripItems    TripItem[]
+  reservations TableReservation[]
 
   @@unique([source, externalId])
   @@index([city])
+  @@index([partnerId])
   @@map("restaurants")
+}
+
+/// A table booking at a partner restaurant. The partner confirms or declines; no payment is taken.
+model TableReservation {
+  id           String    @id @default(uuid()) @db.Uuid
+  code         String    @unique
+  restaurantId String    @map("restaurant_id") @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  reserveDate  DateTime  @map("reserve_date") @db.Date
+  slotTime     String    @map("slot_time")
+  partySize    Int       @map("party_size")
+  guestName    String    @map("guest_name")
+  guestPhone   String    @map("guest_phone")
+  note         String?
+  /// PENDING | CONFIRMED | DECLINED | CANCELLED | COMPLETED | NO_SHOW
+  status       String    @default("PENDING")
+  partnerNote  String?   @map("partner_note")
+  decidedAt    DateTime? @map("decided_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  user       User       @relation("tableReservations", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId, reserveDate, slotTime])
+  @@index([userId, createdAt])
+  @@map("table_reservations")
 }
 
 model Destination {
@@ -767,6 +806,7 @@ model PartnerProfile {
   user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   accommodations Accommodation[]
   claims         AccommodationClaim[]
+  restaurants    Restaurant[]
 
   @@map("partner_profiles")
 }
