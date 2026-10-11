@@ -5,7 +5,7 @@ export type MediaResourceType = 'image' | 'video' | 'raw';
  * Asset owners a client may request a folder for. `CLAIM` is intentionally absent: claim evidence
  * uses the private proxy-upload route (API_CONTRACT §3B), never the public signed direct upload.
  */
-export type MediaOwnerType = 'AVATAR' | 'TRIP' | 'REVIEW' | 'PLACE' | 'ACCOMMODATION' | 'UPLOAD';
+export type MediaOwnerType = 'AVATAR' | 'TRIP' | 'REVIEW' | 'PLACE' | 'ACCOMMODATION' | 'RESTAURANT' | 'UPLOAD';
 
 /**
  * Signed direct-upload ticket returned by `POST /v1/media/sign` (API_CONTRACT §3A).

@@ -10,7 +10,7 @@ import type { UserProfile } from "../types";
 export const useProfile = () => {
   const { user, refresh } = useSession();
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [activeTab, setActiveTab] = useState("info");
+  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get("tab") || "info");
   const [showPasswordForm, setShowPasswordForm] = useState(false);
 
   useEffect(() => {

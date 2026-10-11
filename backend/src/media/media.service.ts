@@ -29,6 +29,7 @@ const OWNER_FOLDERS: Record<MediaOwnerType, string> = {
   REVIEW: 'vivugo/reviews',
   PLACE: 'vivugo/places',
   ACCOMMODATION: 'vivugo/accommodations',
+  RESTAURANT: 'vivugo/restaurants',
   UPLOAD: 'vivugo/uploads',
 };
 
@@ -39,6 +40,11 @@ const ALLOWED_FORMATS: Record<MediaResourceType, string[]> = {
 };
 
 const DEFAULT_MAX_UPLOAD_MB = 10;
+
+/** Gallery owners a partner can upload to: their own accommodations and restaurants. */
+const PARTNER_OWNER_TYPES = ['ACCOMMODATION', 'RESTAURANT'] as const;
+type PartnerOwnerType = (typeof PARTNER_OWNER_TYPES)[number];
+const isPartnerOwner = (t: unknown): t is PartnerOwnerType => (PARTNER_OWNER_TYPES as readonly unknown[]).includes(t);
 
 /**
  * Signed direct-upload tickets for Cloudinary (API_CONTRACT §3A).
@@ -80,13 +86,8 @@ export class MediaService {
       });
       return this.toPublicAsset(row);
     }
-    if (input.ownerType === 'ACCOMMODATION') {
-      if (!user.partnerId) throw new ForbiddenException('Partner scope is required for accommodation media.');
-      const listing = await this.prisma.accommodation.findFirst({
-        where: { id: input.ownerId, partnerId: user.partnerId, deletedAt: null },
-        select: { id: true },
-      });
-      if (!listing) throw new NotFoundException('Accommodation not found in your partner scope.');
+    if (isPartnerOwner(input.ownerType)) {
+      await this.assertPartnerOwns(input.ownerType, input.ownerId, user);
     } else if (input.ownerType === 'PLACE') {
       if (!user.roles.includes('ADMIN')) throw new ForbiddenException('Only admins may confirm place media.');
       const place = await this.prisma.place.findFirst({ where: { id: input.ownerId, deletedAt: null }, select: { id: true } });
@@ -118,16 +119,11 @@ export class MediaService {
     return this.toPublicAsset(row);
   }
 
-  async listForPartner(ownerId: string, user: AuthenticatedUser): Promise<MediaAssetView[]> {
+  async listForPartner(ownerId: string, user: AuthenticatedUser, ownerType: PartnerOwnerType = 'ACCOMMODATION'): Promise<MediaAssetView[]> {
     if (!this.prisma) throw new ServiceUnavailableException('Media persistence is not configured.');
-    if (!user.partnerId) throw new ForbiddenException('Partner scope is required for accommodation media.');
-    const listing = await this.prisma.accommodation.findFirst({
-      where: { id: ownerId, partnerId: user.partnerId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!listing) throw new NotFoundException('Accommodation not found in your partner scope.');
+    await this.assertPartnerOwns(ownerType, ownerId, user);
     const rows = await this.prisma.mediaAsset.findMany({
-      where: { ownerType: 'ACCOMMODATION', ownerId, deletedAt: null },
+      where: { ownerType, ownerId, deletedAt: null },
       include: { uploader: { select: { id: true, displayName: true } } },
       orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
@@ -142,7 +138,7 @@ export class MediaService {
       await tx.mediaAsset.update({ where: { id }, data: { deletedAt, isCover: false } });
       if (row.isCover) {
         const replacement = await tx.mediaAsset.findFirst({
-          where: { ownerType: 'ACCOMMODATION', ownerId: row.ownerId, id: { not: id }, deletedAt: null },
+          where: { ownerType: row.ownerType, ownerId: row.ownerId, id: { not: id }, deletedAt: null },
           orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
           select: { id: true },
         });
@@ -231,7 +227,7 @@ export class MediaService {
     const row = await this.findOwnedAccommodationAsset(id, user);
     await this.prisma.$transaction([
       this.prisma.mediaAsset.updateMany({
-        where: { ownerType: 'ACCOMMODATION', ownerId: row.ownerId, deletedAt: null },
+        where: { ownerType: row.ownerType, ownerId: row.ownerId, deletedAt: null },
         data: { isCover: false },
       }),
       this.prisma.mediaAsset.update({ where: { id }, data: { isCover: true } }),
@@ -257,7 +253,7 @@ export class MediaService {
     if (!this.prisma) throw new ServiceUnavailableException('Media persistence is not configured.');
     const rows = await this.prisma.mediaAsset.findMany({
       where: {
-        ownerType: 'ACCOMMODATION',
+        ownerType: { in: [...PARTNER_OWNER_TYPES] },
         deletedAt: null,
         ...(ownerId ? { ownerId } : {}),
       },
@@ -298,14 +294,24 @@ export class MediaService {
   }
 
   private async findOwnedAccommodationAsset(id: string, user: AuthenticatedUser) {
-    if (!user.partnerId) throw new ForbiddenException('Partner scope is required for accommodation media.');
-    const row = await this.prisma!.mediaAsset.findFirst({ where: { id, ownerType: 'ACCOMMODATION', deletedAt: null } });
-    if (!row) throw new NotFoundException('Media asset not found in your partner scope.');
-    const listing = await this.prisma!.accommodation.findFirst({
-      where: { id: row.ownerId, partnerId: user.partnerId, deletedAt: null }, select: { id: true },
+    if (!user.partnerId) throw new ForbiddenException('Partner scope is required for partner media.');
+    const row = await this.prisma!.mediaAsset.findFirst({ where: { id, ownerType: { in: [...PARTNER_OWNER_TYPES] }, deletedAt: null } });
+    if (!row || !isPartnerOwner(row.ownerType)) throw new NotFoundException('Media asset not found in your partner scope.');
+    await this.assertPartnerOwns(row.ownerType, row.ownerId, user).catch(() => {
+      throw new NotFoundException('Media asset not found in your partner scope.');
     });
-    if (!listing) throw new NotFoundException('Media asset not found in your partner scope.');
     return row;
+  }
+
+  /** The signed-in partner must own the accommodation/restaurant the gallery belongs to. */
+  private async assertPartnerOwns(ownerType: PartnerOwnerType, ownerId: string | undefined, user: AuthenticatedUser): Promise<void> {
+    if (!this.prisma || !ownerId || !user.partnerId) throw new ForbiddenException('Partner scope is required for partner media.');
+    const where = { id: ownerId, partnerId: user.partnerId, deletedAt: null };
+    const owned =
+      ownerType === 'RESTAURANT'
+        ? await this.prisma.restaurant.findFirst({ where, select: { id: true } })
+        : await this.prisma.accommodation.findFirst({ where, select: { id: true } });
+    if (!owned) throw new NotFoundException(ownerType === 'RESTAURANT' ? 'Restaurant not found in your partner scope.' : 'Accommodation not found in your partner scope.');
   }
 
   private async verifyCloudinaryAsset(input: ConfirmUploadInput): Promise<void> {
@@ -403,15 +409,8 @@ export class MediaService {
     if (input.ownerType === 'AVATAR') {
       return { ...this.signUpload({ ...input, ownerType: 'AVATAR', ownerId: user.id }), ownerId: user.id };
     }
-    if (input.ownerType === 'ACCOMMODATION') {
-      if (!this.prisma || !input.ownerId || !user.partnerId) {
-        throw new ForbiddenException('Partner scope is required for accommodation media.');
-      }
-      const listing = await this.prisma.accommodation.findFirst({
-        where: { id: input.ownerId, partnerId: user.partnerId, deletedAt: null },
-        select: { id: true },
-      });
-      if (!listing) throw new NotFoundException('Accommodation not found in your partner scope.');
+    if (isPartnerOwner(input.ownerType)) {
+      await this.assertPartnerOwns(input.ownerType, input.ownerId, user);
     } else if (input.ownerType === 'PLACE') {
       if (!user.roles.includes('ADMIN')) throw new ForbiddenException('Only admins may sign place media.');
       if (!this.prisma || !input.ownerId) throw new ConflictException('Place ID is required.');

@@ -15,6 +15,7 @@ import TipsTab from "./components/TipsTab/TipsTab";
 import HighlightLocations from "../Home/components/HighlightLocations/HighlightLocations";
 import StatusState from "../../components/Ui/StatusState/StatusState";
 import BookingWidget from "../Stays/components/BookingWidget/BookingWidget";
+import ReservationWidget from "./components/ReservationWidget/ReservationWidget";
 import { useSession } from "../../context/SessionContext";
 
 import { useDestinationDetail } from "./hooks/useDestinationDetail";
@@ -29,7 +30,7 @@ const DestinationDetail: React.FC = () => {
     normalizedServices,
     isCatalogRoute,
   } = useDestinationDetail();
-  const { status } = useSession();
+  const { status, user } = useSession();
   const navigate = useNavigate();
   const targetType = data?.catalog?.type === "ACCOMMODATION"
     ? "hotel"
@@ -37,6 +38,7 @@ const DestinationDetail: React.FC = () => {
       ? "restaurant"
       : "attraction";
   const canBook = data?.catalog?.type === "ACCOMMODATION" && data.catalog.cta.canBook === true;
+  const canReserve = data?.catalog?.type === "RESTAURANT" && data.catalog.cta.canBook === true;
 
   if (isLoading) return (
     <div className={styles.loadingWrapper}>
@@ -80,7 +82,7 @@ const DestinationDetail: React.FC = () => {
         
         <div className={styles.sidebarStack}>
           <Sidebar data={data} />
-          {data.catalog && !canBook && (
+          {data.catalog && !canBook && !canReserve && (
             <div className={styles.catalogNotice} role="status">
               {data.catalog.provenance.attributionRequired && (
                 <strong>Nguồn khám phá bên ngoài · </strong>
@@ -91,6 +93,14 @@ const DestinationDetail: React.FC = () => {
                   ? "Hiện chưa có phòng khả dụng để đặt trên VivuGo."
                   : "Đây là thông tin khám phá, chưa hỗ trợ đặt trực tiếp trên VivuGo."}
             </div>
+          )}
+          {canReserve && data.catalog && (
+            <ReservationWidget
+              restaurant={data.catalog.slug}
+              isAuthenticated={status === "authenticated"}
+              defaultName={user?.fullName || undefined}
+              onRequireLogin={() => navigate("/auth")}
+            />
           )}
           {canBook && data?.id && (
             <BookingWidget

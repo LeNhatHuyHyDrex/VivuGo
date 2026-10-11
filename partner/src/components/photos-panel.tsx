@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CloudArrowUp, Star, Trash } from '@phosphor-icons/react';
-import { describeError, partnerApi, type MediaAsset } from '@/lib/partner-api';
+import { describeError, partnerApi, type GalleryOwner, type MediaAsset } from '@/lib/partner-api';
 import type { UploadProgress } from '@/lib/api-client';
 import { EmptyState, Panel, Skeleton } from '@/components/ui';
 
@@ -15,7 +15,7 @@ const MODERATION: Record<MediaAsset['moderationState'], { label: string; tone: s
   NONE: { label: 'Đã đăng', tone: 'badge-green' },
 };
 
-export default function PhotosTab({ listingId, onChanged, onNext }: { listingId: string; onChanged: () => Promise<void>; onNext: () => void }) {
+export default function PhotosPanel({ listingId, onChanged, onNext, nextLabel = 'Tiếp: Phòng & giá', ownerType = 'ACCOMMODATION' }: { listingId: string; onChanged: () => Promise<void>; onNext: () => void; nextLabel?: string; ownerType?: GalleryOwner }) {
   const [gallery, setGallery] = useState<MediaAsset[] | null>(null);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [error, setError] = useState('');
@@ -24,12 +24,12 @@ export default function PhotosTab({ listingId, onChanged, onNext }: { listingId:
 
   const load = useCallback(async () => {
     try {
-      setGallery(await partnerApi.media(listingId));
+      setGallery(await partnerApi.media(listingId, ownerType));
     } catch (caught) {
       setGallery([]);
       setError(describeError(caught, 'Không tải được thư viện ảnh.'));
     }
-  }, [listingId]);
+  }, [listingId, ownerType]);
 
   useEffect(() => {
     void load();
@@ -47,7 +47,7 @@ export default function PhotosTab({ listingId, onChanged, onNext }: { listingId:
     let order = gallery?.length ?? 0;
     for (const { file, item } of items) {
       try {
-        await partnerApi.uploadPhoto(listingId, file, order++, (p: UploadProgress) => setUploads((cur) => cur.map((u) => (u.id === item.id ? { ...u, progress: p.percent } : u))));
+        await partnerApi.uploadPhoto(listingId, file, order++, (p: UploadProgress) => setUploads((cur) => cur.map((u) => (u.id === item.id ? { ...u, progress: p.percent } : u))), ownerType);
         setUploads((cur) => cur.filter((u) => u.id !== item.id));
         URL.revokeObjectURL(item.preview);
         await load();
@@ -82,9 +82,9 @@ export default function PhotosTab({ listingId, onChanged, onNext }: { listingId:
   return (
     <div className="space-y-6">
       <Panel
-        title="Ảnh cơ sở"
+        title={ownerType === 'RESTAURANT' ? 'Ảnh nhà hàng' : 'Ảnh cơ sở'}
         subtitle="Ảnh đầu tiên (hoặc ảnh được đánh dấu bìa) hiển thị trên kết quả tìm kiếm. Kéo thả nhiều ảnh cùng lúc."
-        actions={<button type="button" className="btn-primary" onClick={onNext}>Tiếp: Phòng & giá <ArrowRight size={16} /></button>}
+        actions={<button type="button" className="btn-primary" onClick={onNext}>{nextLabel} <ArrowRight size={16} /></button>}
       >
         <div
           onDragOver={(e) => {
@@ -122,7 +122,6 @@ export default function PhotosTab({ listingId, onChanged, onNext }: { listingId:
           <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {uploads.map((u) => (
               <div key={u.id} className="relative overflow-hidden rounded-2xl border border-vivugo-neutral-200">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={u.preview} alt="" className="aspect-[4/3] w-full object-cover opacity-60" />
                 <div className="absolute inset-x-0 bottom-0 bg-white/90 p-2">
                   {u.error ? <p className="text-[11px] font-semibold text-vivugo-red-700">{u.error}</p> : (
@@ -138,7 +137,7 @@ export default function PhotosTab({ listingId, onChanged, onNext }: { listingId:
           {gallery === null ? (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-[4/3]" />)}</div>
           ) : gallery.length === 0 && uploads.length === 0 ? (
-            <EmptyState title="Chưa có ảnh nào" text="Cơ sở cần ít nhất 1 ảnh để gửi duyệt. Nên có 5 ảnh trở lên: mặt tiền, sảnh, phòng ngủ, phòng tắm, tiện ích." />
+            <EmptyState title="Chưa có ảnh nào" text={ownerType === 'RESTAURANT' ? 'Cần ít nhất 1 ảnh để gửi duyệt. Nên có ảnh mặt tiền, không gian, món đặc trưng và thực đơn.' : 'Cơ sở cần ít nhất 1 ảnh để gửi duyệt. Nên có 5 ảnh trở lên: mặt tiền, sảnh, phòng ngủ, phòng tắm, tiện ích.'} />
           ) : (
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {gallery.map((asset, index) => {
@@ -146,7 +145,6 @@ export default function PhotosTab({ listingId, onChanged, onNext }: { listingId:
                 return (
                   <li key={asset.id} className="group overflow-hidden rounded-2xl border border-vivugo-neutral-200 bg-white">
                     <div className="relative aspect-[4/3] bg-vivugo-neutral-100">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={asset.url} alt={`Ảnh ${index + 1}`} className="h-full w-full object-cover" />
                       {asset.isCover && <span className="badge badge-teal absolute left-2 top-2 bg-white/95">★ Ảnh bìa</span>}
                       <span className={`badge absolute right-2 top-2 ${mod.tone}`}>{mod.label}</span>

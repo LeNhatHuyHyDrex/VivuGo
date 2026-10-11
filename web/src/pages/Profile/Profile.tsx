@@ -6,6 +6,7 @@ import ProfileTabs from "./components/ProfileTabs/ProfileTabs";
 import ProfileForm from "./components/ProfileForm/ProfileForm";
 import ProfileSidebar from "./components/ProfileSidebar/ProfileSidebar";
 import UserReviews from "./components/UserReviews/UserReviews";
+import MyReservations from "./components/MyReservations/MyReservations";
 import { useProfile } from "./hooks/useProfile";
 
 const Profile: React.FC = () => {
@@ -69,6 +70,7 @@ const Profile: React.FC = () => {
             {activeTab === "reviews" && (
               <UserReviews />
             )}
+            {activeTab === "reservations" && <MyReservations />}
           </div>
 
           <aside className={styles.sidebarWrapper} data-aos="fade-left" data-aos-delay="500">

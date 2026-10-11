@@ -850,9 +850,13 @@ export class CatalogService {
       freshness: item.freshness,
       ratingAvg: item.ratingAvg === null || item.ratingAvg === undefined ? null : Number(item.ratingAvg),
       ratingCount: item.ratingCount ?? null,
-      bookability: 'DISCOVERY_ONLY',
-      verification: 'UNVERIFIED',
-      isPartner: false,
+      // An admin-approved partner restaurant with reservations switched on takes table bookings.
+      bookability:
+        item.partnerStatus === 'ACTIVE' && (item.reservationSettings as { enabled?: boolean } | null)?.enabled
+          ? 'VIVUGO_BOOKABLE'
+          : 'DISCOVERY_ONLY',
+      verification: item.partnerStatus === 'ACTIVE' ? 'VERIFIED' : 'UNVERIFIED',
+      isPartner: Boolean(item.partnerId),
       media,
     });
   }

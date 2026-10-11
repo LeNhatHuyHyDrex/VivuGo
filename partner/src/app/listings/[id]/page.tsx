@@ -8,7 +8,7 @@ import { LISTING_STATUS, describeError, partnerApi, typeLabel, type Listing, typ
 import { Skeleton } from '@/components/ui';
 import ListingProfileForm, { toPayload, valuesFromListing, type ProfileValues } from '@/components/listing-profile-form';
 import OverviewTab from './overview-tab';
-import PhotosTab from './photos-tab';
+import PhotosTab from '@/components/photos-panel';
 import RoomsTab from './rooms-tab';
 import PoliciesTab from './policies-tab';
 

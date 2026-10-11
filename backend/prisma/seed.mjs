@@ -116,6 +116,11 @@ const permissionKeys = [
   'partner.apply.own',
   'partner.approve.global',
   'accommodation.approve.global',
+  'restaurant.manage.own_property',
+  'reservation.manage.own_property',
+  'reservation.create.own',
+  'restaurant.approve.global',
+  'reservation.read.global',
 ];
 
 function permissionScope(key) {

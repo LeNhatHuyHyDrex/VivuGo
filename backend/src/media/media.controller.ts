@@ -58,6 +58,12 @@ export class MediaController {
     return { data: await this.media.listForPartner(ownerId, user) };
   }
 
+  @Get('partner/restaurants/:ownerId')
+  @RequirePermissions('media.upload.own')
+  async partnerRestaurantList(@Param('ownerId') ownerId: string, @CurrentUser() user: AuthenticatedUser) {
+    return { data: await this.media.listForPartner(ownerId, user, 'RESTAURANT') };
+  }
+
   @Post(':id/replace')
   @RequirePermissions('media.upload.own')
   async replace(@Param('id') id: string, @Body() body: ConfirmUploadDto, @CurrentUser() user: AuthenticatedUser) {

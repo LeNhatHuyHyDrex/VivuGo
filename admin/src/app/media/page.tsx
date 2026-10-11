@@ -54,16 +54,18 @@ export default function AdminMediaPage() {
 
   const load = useCallback(async () => {
     setError('');
-    const [m, l] = await Promise.allSettled([
+    const [m, l, r] = await Promise.allSettled([
       apiClient.get<{ data: MediaAsset[] }>('/media/admin/moderation'),
       apiClient.get<{ data: { data: Array<{ id: string; name: string }> } }>('/admin/listings'),
+      apiClient.get<{ data: { data: Array<{ id: string; name: string }> } }>('/admin/restaurants'),
     ]);
     if (m.status === 'fulfilled') setItems(m.value.data);
     else {
       setItems([]);
       setError(describe(m.reason));
     }
-    if (l.status === 'fulfilled') setNames(new Map(l.value.data.data.map((r) => [r.id, r.name])));
+    const owners = [...(l.status === 'fulfilled' ? l.value.data.data : []), ...(r.status === 'fulfilled' ? r.value.data.data.map((x) => ({ ...x, name: `🍽️ ${x.name}` })) : [])];
+    setNames(new Map(owners.map((o) => [o.id, o.name])));
   }, []);
 
   useEffect(() => {
@@ -143,7 +145,6 @@ export default function AdminMediaPage() {
             <article key={i.id} className={`card group ${picked.has(i.id) ? 'ring-2 ring-vivugo-purple-400' : ''}`}>
               <div className="relative aspect-[4/3] bg-vivugo-neutral-100">
                 <button type="button" className="block h-full w-full" onClick={() => { setSelected(i); setReason(''); setError(''); }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={i.url} alt="" className="h-full w-full object-cover" />
                 </button>
                 <span className={`badge absolute right-2 top-2 ${STATE[i.moderationState].badge}`}>{STATE[i.moderationState].text}</span>
@@ -180,7 +181,6 @@ export default function AdminMediaPage() {
               </div>
               <button type="button" className="btn-icon" onClick={() => setSelected(null)} aria-label="Đóng"><X size={16} /></button>
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={selected.url} alt="" className="max-h-[52vh] w-full bg-vivugo-neutral-900 object-contain" />
             <div className="space-y-4 p-5">
               <div>
