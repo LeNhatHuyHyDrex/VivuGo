@@ -34,6 +34,7 @@ type Settings = {
   faviconUrl: string | null;
   accentColor: string;
   chatbotEnabled: boolean;
+  pressFeedEnabled?: boolean;
   chatbotGreeting: string;
   noDataFallbackMessage: string;
   contactEmail: string;
@@ -317,6 +318,7 @@ export default function WebsiteSettingsPage() {
               actions={<Toggle checked={draft.chatbotEnabled} onChange={(v) => set('chatbotEnabled', v)} label="Hiện nút chat AI" />}
             >
               <div className="grid gap-4">
+                <Toggle checked={draft.pressFeedEnabled !== false} onChange={(v) => set('pressFeedEnabled', v)} label="Hiện tab “Tin báo chí” (tin tổng hợp từ báo ngoài) ở trang Tin tức" />
                 <Field label="Lời chào khi mở chat"><textarea className="input-field min-h-[80px]" value={draft.chatbotGreeting} onChange={(e) => set('chatbotGreeting', e.target.value)} /></Field>
                 <Field label="Câu trả lời khi thiếu dữ liệu"><textarea className="input-field min-h-[80px]" value={draft.noDataFallbackMessage} onChange={(e) => set('noDataFallbackMessage', e.target.value)} /></Field>
               </div>

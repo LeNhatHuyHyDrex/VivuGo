@@ -7,6 +7,11 @@ export default defineConfig(({ mode }) => {
   
   return {
     plugins: [react()],
+    // Pre-bundle deps of every lazy page at startup. Otherwise the first visit to a page that pulls a
+    // not-yet-seen dependency makes Vite re-optimize and reload, which showed up as a blank page.
+    optimizeDeps: {
+      entries: ["index.html", "src/**/*.tsx"],
+    },
     server: {
       headers: {
         "Cross-Origin-Opener-Policy": "same-origin-allow-popups",

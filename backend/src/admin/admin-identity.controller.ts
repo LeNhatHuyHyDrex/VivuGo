@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser, RequirePermissions } from '../auth/decorators';
 import { FirebaseAuthGuard } from '../auth/firebase-auth.guard';
@@ -25,6 +25,19 @@ class UserQueryDto {
 class SetStatusDto {
   @IsIn(['ACTIVE', 'SUSPENDED'])
   status!: 'ACTIVE' | 'SUSPENDED';
+}
+
+class UpdateProfileDto {
+  @IsOptional() @IsString() @MaxLength(80) displayName?: string;
+  @IsOptional() @IsString() @MaxLength(20) phone?: string;
+  @IsOptional() @IsString() @MaxLength(500) avatarUrl?: string;
+}
+
+class SetPasswordDto {
+  @IsString({ message: 'Mật khẩu không hợp lệ.' })
+  @MinLength(8, { message: 'Mật khẩu phải từ 8 ký tự.' })
+  @MaxLength(128)
+  password!: string;
 }
 
 /**
@@ -82,5 +95,43 @@ export class AdminIdentityController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return { data: await this.identity.setUserStatus(user.roles, id, dto.status) };
+  }
+
+  @Get('users/:id')
+  @RequirePermissions('user.read.global')
+  async getUser(@Param('id') id: string) {
+    return { data: await this.identity.getUserDetail(id) };
+  }
+
+  @Patch('users/:id')
+  @RequirePermissions('user.manage.global')
+  async updateUser(
+    @Param('id') id: string,
+    @Body() dto: UpdateProfileDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return { data: await this.identity.updateProfile(user.roles, user.id, id, dto) };
+  }
+
+  @Post('users/:id/password-reset-link')
+  @RequirePermissions('user.manage.global')
+  async passwordResetLink(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return { data: await this.identity.generatePasswordResetLink(user.roles, user.id, id) };
+  }
+
+  @Post('users/:id/password')
+  @RequirePermissions('user.manage.global')
+  async setPassword(
+    @Param('id') id: string,
+    @Body() dto: SetPasswordDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return { data: await this.identity.setPassword(user.roles, user.id, id, dto.password) };
+  }
+
+  @Post('users/:id/revoke-sessions')
+  @RequirePermissions('user.manage.global')
+  async revokeSessions(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return { data: await this.identity.revokeSessions(user.roles, user.id, id) };
   }
 }

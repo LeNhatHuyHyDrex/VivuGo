@@ -1,7 +1,7 @@
 .experienceSection {
   padding: 120px 0;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--surface);
+  color: var(--text);
   overflow: hidden;
   position: relative;
 }
@@ -33,7 +33,7 @@
     font-size: 3.5rem;
     font-weight: 900;
     letter-spacing: -2px;
-    color: #0f172a;
+    color: var(--text);
     
     @media (max-width: 768px) {
       font-size: 2.5rem;
@@ -76,7 +76,7 @@
     aspect-ratio: 16 / 10;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
     border: 1px solid rgba(0, 0, 0, 0.05);
-    background: #f1f5f9;
+    background: var(--surface-2);
     cursor: pointer;
 
     .mediaImage, .mediaVideo {
@@ -162,7 +162,7 @@
     margin-bottom: 25px;
     line-height: 1.1;
     letter-spacing: -1px;
-    color: #0f172a;
+    color: var(--text);
 
     @media (max-width: 768px) {
       font-size: 2rem;
@@ -180,7 +180,7 @@
     padding: 15px 35px;
     background: transparent;
     border: 1px solid #0f172a;
-    color: #0f172a;
+    color: var(--text);
     border-radius: 12px;
     font-weight: 700;
     cursor: pointer;

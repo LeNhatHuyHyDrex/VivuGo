@@ -15,7 +15,7 @@
   .btn {
    
     background-color: rgba(0, 255, 255, 0.737254902);
-    color: #0f172a;
+    color: var(--text);
     padding: 10px 24px;
     border-radius: 9999px;
     font-weight: 700;
@@ -29,7 +29,7 @@
   display: flex;
   align-items: center;
   gap: 40px;
-  background: white;
+  background: var(--surface);
   padding: 32px;
   border-radius: 20px;
   border: 1px solid #33d7d1;
@@ -40,11 +40,11 @@
     h2 {
       font-size: 2.5rem;
       font-weight: 700;
-      color: #1e293b;
+      color: var(--text);
       line-height: 1;
     }
     p {
-      color: #64748b;
+      color: var(--text-muted);
       margin-top: 8px;
       font-size: 0.8rem;
     }
@@ -64,12 +64,12 @@
       gap: 12px;
       margin-bottom: 8px;
       font-size: 0.85rem;
-      color: #64748b;
+      color: var(--text-muted);
 
       .barContainer {
         flex: 1;
         height: 8px;
-        background: #f1f5f9;
+        background: var(--surface-2);
         border-radius: 4px;
         overflow: hidden;
         .barFill {
@@ -87,7 +87,7 @@
 }
 
 .reviewItem {
-  background: white;
+  background: var(--surface);
   padding: 24px;
   border-radius: 20px;
   border: 1px solid #33d7d1;
@@ -116,11 +116,11 @@
       gap: 3px;
       font-size: 0.65rem;
       font-weight: 600;
-      color: #64748b;
-      background: #f1f5f9;
+      color: var(--text-muted);
+      background: var(--surface-2);
       padding: 2px 8px;
       border-radius: 100px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border);
       
       svg {
         color: #33d7d1;
@@ -142,7 +142,7 @@
       h4 {
         font-size: 1rem;
         font-weight: 700;
-        color: #1e293b;
+        color: var(--text);
       }
       .revMeta {
         display: flex;
@@ -186,8 +186,8 @@
 .btnLoadMore {
   width: 100%;
   padding: 14px;
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   color: #33d7d1;
   font-weight: 700;
@@ -195,14 +195,14 @@
   margin-top: 24px;
   transition: all 0.3s;
   &:hover {
-    background: #f8fafc;
+    background: var(--surface-2);
     border-color: #33d7d1;
   }
 }
 
 .quickReviewForm {
   margin-top: 48px;
-  background: #f8fafc;
+  background: var(--surface-2);
   padding: 32px;
   border-radius: 20px;
   border: 1px solid #edf2f7;
@@ -216,7 +216,7 @@
     h4 {
       margin: 0;
       font-size: 1.1rem;
-      color: #1e293b;
+      color: var(--text);
       font-weight: 700;
     }
 
@@ -231,13 +231,13 @@
       width: 100%;
       min-height: 120px;
       padding: 16px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border);
       border-radius: 16px;
       font-family: inherit;
       font-size: 0.95rem;
       resize: vertical;
       margin-bottom: 20px;
-      background-color: white;
+      background-color: var(--surface);
       color: black;
     
       &:focus {
@@ -263,10 +263,10 @@
           align-items: center;
           gap: 8px;
           padding: 10px 18px;
-          background: white;
-          border: 1px solid #e2e8f0;
+          background: var(--surface);
+          border: 1px solid var(--border);
           border-radius: 100px;
-          color: #64748b;
+          color: var(--text-muted);
           font-weight: 600;
           font-size: 0.85rem;
           cursor: pointer;

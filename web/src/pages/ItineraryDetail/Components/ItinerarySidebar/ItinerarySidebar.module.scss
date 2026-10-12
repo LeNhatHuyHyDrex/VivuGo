@@ -22,10 +22,10 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
 
 .itiSidebarHeader {
   padding: 20px 24px 0px;
-  background: #fff;
+  background: var(--surface);
   z-index: 100;
   flex-shrink: 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border);
 
   .topBar {
     display: flex;
@@ -40,7 +40,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
       display: flex;
       align-items: center;
       gap: 6px;
-      background: #f1f5f9;
+      background: var(--surface-2);
       padding: 5px 12px;
       border-radius: 100px;
       font-size: 10.5px;
@@ -76,8 +76,8 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
     }
 
     .topActionBtn {
-      background: #fff;
-      border: 1px solid #e2e8f0;
+      background: var(--surface);
+      border: 1px solid var(--border);
       cursor: pointer;
       width: 38px;
       height: 38px;
@@ -90,7 +90,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
       box-shadow: $shadow-sm;
 
       &:hover, &.active {
-        background: #f1f5f9;
+        background: var(--surface-2);
         color: $primary-dark;
         border-color: $primary-dark;
         transform: translateY(-2px);
@@ -103,7 +103,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
 .itiSidebarHeader {
   padding: 24px 0 24px 24px; // Remove right padding to allow tabs to feel full-width
   border-bottom: 1px solid rgba(0, 0, 0, 0.03);
-  background: #fff;
+  background: var(--surface);
   flex-shrink: 0;
   position: relative;
   z-index: 5;
@@ -151,7 +151,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
       scroll-behavior: smooth;
       
       &::-webkit-scrollbar-thumb {
-        background: #e2e8f0;
+        background: var(--border-solid);
         border-radius: 10px;
         &:hover { background: #cbd5e1; }
       }
@@ -159,8 +159,8 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
 
     .dayTab {
         padding: 12px 16px;
-        background: #fff;
-        border: 1px solid #f1f5f9;
+        background: var(--surface);
+        border: 1px solid var(--border);
         border-radius: 16px;
         display: flex;
         flex-direction: column;
@@ -217,8 +217,8 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
         }
 
         &:hover {
-          background: #f8fafc;
-          border-color: #e2e8f0;
+          background: var(--surface-2);
+          border-color: var(--border);
           transform: translateY(-2px);
           
           .tabWeather {
@@ -227,7 +227,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
         }
 
         &.dayTabActive {
-          background: #fff;
+          background: var(--surface);
           border: 2px solid $primary;
           box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
           transform: translateY(-4px);
@@ -293,7 +293,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
     .aiIcon {
       width: 36px;
       height: 36px;
-      background: #fff;
+      background: var(--surface);
       border-radius: 10px;
       display: flex;
       align-items: center;
@@ -375,8 +375,8 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
 
     .countBadge {
       margin-left: auto;
-      background: #fff;
-      border: 1px solid #f1f5f9;
+      background: var(--surface);
+      border: 1px solid var(--border);
       padding: 4px 12px;
       border-radius: 100px;
       font-size: 10px;
@@ -398,7 +398,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
   position: relative;
   margin-left: 21px;
   height: 64px;
-  border-left: 2px dashed #e2e8f0;
+  border-left: 2px dashed var(--border);
 
   .flowingLine {
     position: absolute;
@@ -417,10 +417,10 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
     top: 50%;
     left: 12px;
     transform: translateY(-50%);
-    background: #fff;
+    background: var(--surface);
     padding: 6px 14px;
     border-radius: 100px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -473,7 +473,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
-    background: #e2e8f0;
+    background: var(--border-solid);
     border-radius: 10px;
     &:hover { background: #cbd5e1; }
   }
@@ -535,7 +535,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
   }
 
   .btnPreview {
-    background: #f1f5f9;
+    background: var(--surface-2);
     color: $dark;
     border: none;
 
@@ -689,7 +689,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
     width: 28px !important;
     height: 28px !important;
     border-radius: 50% !important;
-    background: #f1f5f9 !important;
+    background: var(--surface-2) !important;
     color: $slate !important;
     border: none !important;
     padding: 0 !important;
@@ -834,11 +834,11 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
 
 .statsBox {
   .statsGlass {
-    background: #fff;
+    background: var(--surface);
     padding: 24px;
     border-radius: 24px;
     box-shadow: $shadow-sm;
-    border: 1px solid #f1f5f9;
+    border: 1px solid var(--border);
 
     .statsTitle {
       font-size: 18px;
@@ -879,7 +879,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
         justify-content: space-between;
         align-items: center;
         padding-bottom: 12px;
-        border-bottom: 1px dashed #f1f5f9;
+        border-bottom: 1px dashed var(--border);
         
         span {
           font-size: 13px;
@@ -933,7 +933,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
         .catProgressTrack {
           width: 100%;
           height: 6px;
-          background: #f1f5f9;
+          background: var(--surface-2);
           border-radius: 100px;
           overflow: hidden;
 
@@ -947,7 +947,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
 
       .divider {
         height: 1px;
-        background: #f1f5f9;
+        background: var(--surface-2);
         margin: 8px 0;
       }
 
@@ -1001,7 +1001,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
     width: 6px;
   }
   &::-webkit-scrollbar-thumb {
-    background: #e2e8f0;
+    background: var(--border-solid);
     border-radius: 10px;
   }
 
@@ -1019,12 +1019,12 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
     padding: 0 4px;
     
     .skeletonCard {
-      background: #fff;
+      background: var(--surface);
       border-radius: 20px;
       padding: 16px;
       display: flex;
       gap: 20px;
-      border: 1px solid #f1f5f9;
+      border: 1px solid var(--border);
 
       .sImg {
         width: 95px;
@@ -1082,7 +1082,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
 
   span {
     font-weight: 750;
-    color: #1e293b;
+    color: var(--text);
     font-size: 0.9rem;
   }
 
@@ -1111,7 +1111,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
   .progressContainer {
     width: 100%;
     height: 10px;
-    background: #f1f5f9;
+    background: var(--surface-2);
     border-radius: 100px;
     overflow: hidden;
     margin-bottom: 8px;
@@ -1133,7 +1133,7 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
     justify-content: space-between;
     align-items: center;
     font-size: 0.8rem;
-    color: #64748b;
+    color: var(--text-muted);
     
     .overWarning {
       color: #ef4444;
@@ -1155,8 +1155,8 @@ $shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
   right: 20px;
   width: 42px;
   height: 42px;
-  background: #fff;
-  border: 1px solid #f1f5f9;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   display: flex;
   align-items: center;

@@ -213,7 +213,7 @@ export default function ClaimsReviewPage() {
             {needsReason && reason.trim().length > 0 && reason.trim().length < 10 && <p className="mt-1 text-xs text-vivugo-red-600">Cần ít nhất 10 ký tự.</p>}
             {error && <p className="alert alert-error mt-3">{error}</p>}
             <label className="mt-4 flex items-start gap-3 text-sm text-vivugo-neutral-700">
-              <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#7C3AED]" />
+              <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0F9D94]" />
               Tôi đã đối chiếu địa điểm và tài liệu; quyết định được lưu nhật ký.
             </label>
             <div className="mt-6 flex justify-end gap-3">

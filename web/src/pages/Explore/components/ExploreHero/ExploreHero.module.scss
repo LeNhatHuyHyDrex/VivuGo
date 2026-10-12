@@ -99,7 +99,7 @@
     backdrop-filter: blur(10px);
 
     &:hover {
-      background: white;
+      background: var(--surface);
       color: black;
       border-color: white;
     }

@@ -20,6 +20,7 @@ import {
   Handshake,
   Images,
   MapTrifold,
+  Newspaper,
   Pulse,
   Star,
   UserPlus,
@@ -40,7 +41,7 @@ type AdminOverview = {
   generatedAt: string;
 };
 type Pulse = {
-  queues: { tripsPending: number; reviewsPending: number; mediaPending: number; reportsOpen: number; claimsPending: number; listingsPending: number };
+  queues: { tripsPending: number; reviewsPending: number; mediaPending: number; reportsOpen: number; claimsPending: number; listingsPending: number; newsPending: number };
   trends: { days: string[]; users: number[]; trips: number[]; bookings: number[] };
   topDestinations: Array<{ name: string; trips: number }>;
   revenueMinor: number;
@@ -49,7 +50,7 @@ type Pulse = {
 };
 type ProviderStatus = { provider: 'OPEN_METEO' | 'WEATHER_API'; configured: boolean; status: 'HEALTHY' | 'UNAVAILABLE' | 'MISSING'; responseTimeMs?: number; reason?: string };
 
-const DONUT_COLORS = ['#0EA5E9', '#8B5CF6', '#F59E0B', '#10B981', '#F43F5E'];
+const DONUT_COLORS = ['#14B8A6', '#84CC16', '#F59E0B', '#0EA5E9', '#F43F5E'];
 
 function errorText(caught: unknown, fallback: string) {
   return caught instanceof ApiError && caught.status === 401 ? 'Phiên đăng nhập đã hết hạn.' : fallback;
@@ -66,14 +67,16 @@ export default function AdminDashboardPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    const [o, p, w] = await Promise.allSettled([
-      apiClient.get<{ data: AdminOverview }>('/admin/overview'),
-      apiClient.get<{ data: Pulse }>('/admin/pulse'),
-      apiClient.get<{ data: ProviderStatus[] }>('/admin/weather/status', { params: { lat: 16.0544, lng: 108.2022 } }),
+    // Weather status probes external providers and is the slowest call: don't let it hold back the
+    // DB-backed cards, which render as soon as their own request lands.
+    void apiClient
+      .get<{ data: ProviderStatus[] }>('/admin/weather/status', { params: { lat: 16.0544, lng: 108.2022 } })
+      .then((w) => setWeather(w.data))
+      .catch(() => undefined);
+    const [o, p] = await Promise.allSettled([
+      apiClient.get<{ data: AdminOverview }>('/admin/overview').then((r) => (setOverview(r.data), r)),
+      apiClient.get<{ data: Pulse }>('/admin/pulse').then((r) => (setPulse(r.data), r)),
     ]);
-    if (o.status === 'fulfilled') setOverview(o.value.data);
-    if (p.status === 'fulfilled') setPulse(p.value.data);
-    if (w.status === 'fulfilled') setWeather(w.value.data);
     if (o.status === 'rejected' && p.status === 'rejected') setError(errorText(o.reason, 'Không tải được số liệu từ backend.'));
     setLoading(false);
   }, []);
@@ -96,6 +99,7 @@ export default function AdminDashboardPage() {
         { href: '/media', label: 'Ảnh chờ duyệt', value: q.mediaPending, icon: <Images size={20} weight="duotone" />, tone: 'text-vivugo-purple-600 bg-vivugo-purple-50' },
         { href: '/community?tab=reports', label: 'Báo cáo vi phạm', value: q.reportsOpen, icon: <FlagBanner size={20} weight="duotone" />, tone: 'text-vivugo-red-600 bg-vivugo-red-50' },
         { href: '/partners', label: 'Hồ sơ đối tác', value: q.claimsPending, icon: <Handshake size={20} weight="duotone" />, tone: 'text-vivugo-mint-600 bg-vivugo-mint-50' },
+        { href: '/news?status=PENDING', label: 'Bài viết chờ duyệt', value: q.newsPending ?? 0, icon: <Newspaper size={20} weight="duotone" />, tone: 'text-vivugo-purple-600 bg-vivugo-purple-50' },
         { href: '/listings', label: 'Cơ sở chờ duyệt', value: q.listingsPending, icon: <Bed size={20} weight="duotone" />, tone: 'text-vivugo-sky-700 bg-vivugo-sky-50' },
       ]
     : [];
@@ -169,9 +173,9 @@ export default function AdminDashboardPage() {
             <BarChart
               labels={labels}
               series={[
-                { name: 'Người dùng mới', color: '#38BDF8', values: pulse.trends.users },
-                { name: 'Lịch trình', color: '#8B5CF6', values: pulse.trends.trips },
-                { name: 'Đặt phòng', color: '#10B981', values: pulse.trends.bookings },
+                { name: 'Người dùng mới', color: '#33D7D1', values: pulse.trends.users },
+                { name: 'Lịch trình', color: '#0E7C76', values: pulse.trends.trips },
+                { name: 'Đặt phòng', color: '#84CC16', values: pulse.trends.bookings },
               ]}
             />
           ) : (

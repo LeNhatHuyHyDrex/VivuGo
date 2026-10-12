@@ -4,8 +4,15 @@ import { FirebaseService } from './firebase.service';
 import { AuthenticatedUser, DecodedFirebaseToken } from './auth.types';
 import { Prisma, UserStatus, UserRoleEnum } from '@prisma/client';
 
+/** Resolved principals are reused briefly so every authenticated request doesn't pay 3-4 DB round trips. */
+const PRINCIPAL_TTL_MS = 30_000;
+/** lastLoginAt is a coarse activity marker; writing it on every request was the slowest part of auth. */
+const LOGIN_TOUCH_INTERVAL_MS = 10 * 60_000;
+
 @Injectable()
 export class AuthService {
+  private readonly principals = new Map<string, { user: AuthenticatedUser; expiresAt: number }>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly firebase: FirebaseService,
@@ -19,6 +26,9 @@ export class AuthService {
     const decoded = await this.firebase.verifyToken(idToken);
     if (!decoded) return null;
 
+    const cached = this.principals.get(decoded.uid);
+    if (cached && cached.expiresAt > Date.now()) return cached.user;
+
     const user = await this.findOrCreate(decoded);
     if (user.status === UserStatus.SUSPENDED || user.status === UserStatus.DELETED) {
       return null;
@@ -27,7 +37,7 @@ export class AuthService {
     const roles = await this.loadRoles(user.id);
     const partnerId = await this.resolvePartnerId(user.id, roles);
 
-    return {
+    const principal: AuthenticatedUser = {
       id: user.id,
       firebaseUid: user.firebaseUid,
       email: user.email,
@@ -36,6 +46,19 @@ export class AuthService {
       roles,
       partnerId,
     };
+    this.principals.set(decoded.uid, { user: principal, expiresAt: Date.now() + PRINCIPAL_TTL_MS });
+    return principal;
+  }
+
+  /** Drop cached principals after a role/status/partner change so it applies on the next request. */
+  invalidatePrincipal(userId?: string): void {
+    if (!userId) {
+      this.principals.clear();
+      return;
+    }
+    for (const [uid, entry] of this.principals) {
+      if (entry.user.id === userId) this.principals.delete(uid);
+    }
   }
 
   private async findOrCreate(decoded: DecodedFirebaseToken) {
@@ -75,10 +98,19 @@ export class AuthService {
     }
   }
 
-  private refreshLogin(
-    existing: { id: string; email: string | null; displayName: string | null; avatarUrl: string | null },
+  private refreshLogin<T extends { id: string; email: string | null; displayName: string | null; avatarUrl: string | null; lastLoginAt?: Date | null }>(
+    existing: T,
     decoded: DecodedFirebaseToken,
   ) {
+    const needsProfileSync =
+      (decoded.email && !existing.email) ||
+      (decoded.name &&
+        (!existing.displayName || existing.displayName === existing.email || existing.displayName === decoded.email)) ||
+      (decoded.picture && !existing.avatarUrl);
+    const recentlySeen =
+      existing.lastLoginAt instanceof Date && Date.now() - existing.lastLoginAt.getTime() < LOGIN_TOUCH_INTERVAL_MS;
+    if (!needsProfileSync && recentlySeen) return Promise.resolve(existing);
+
     return this.prisma.user.update({
       where: { id: existing.id },
       data: {

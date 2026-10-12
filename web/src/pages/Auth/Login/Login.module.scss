@@ -21,7 +21,7 @@
     }
 
     p {
-      color: #64748b;
+      color: var(--text-muted);
       font-size: 0.75rem;
       font-weight: 500;
     }
@@ -69,9 +69,9 @@
       font-weight: 700;
       cursor: pointer;
       transition: all 0.3s ease;
-      border: 1.5px solid #f1f5f9;
-      background: white;
-      color: #1e293b;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
 
       &.facebook {
         background: #1877f2;
@@ -115,7 +115,7 @@
     &::after {
       content: "";
       flex: 1;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--border);
     }
 
     span {
@@ -170,7 +170,7 @@
     margin-top: 15px;
     font-size: 0.85rem;
     font-weight: 500;
-    color: #64748b;
+    color: var(--text-muted);
 
     button {
       background: none;

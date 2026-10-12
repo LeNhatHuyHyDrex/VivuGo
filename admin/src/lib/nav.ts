@@ -14,7 +14,11 @@ export type NavIcon =
   | 'brand'
   | 'weather'
   | 'claims'
-  | 'restaurants';
+  | 'restaurants'
+  | 'news'
+  | 'featured'
+  | 'itinerary'
+  | 'destinations';
 
 export interface NavItem {
   href: string;
@@ -52,6 +56,10 @@ export const NAV: NavSection[] = [
     label: 'Nội dung & cộng đồng',
     items: [
       { href: '/community', label: 'Duyệt cộng đồng', icon: 'community', title: 'Duyệt cộng đồng', subtitle: 'Chuyến đi chia sẻ, đánh giá chỗ ở và phản hồi website' },
+      { href: '/news', label: 'Tin tức & bài viết', icon: 'news', title: 'Tin tức & bài viết', subtitle: 'Duyệt bài của người dùng và đối tác, biên soạn tin VivuGo' },
+      { href: '/featured', label: 'Gợi ý trang chủ', icon: 'featured', title: 'Gợi ý trang chủ', subtitle: 'Chọn và sắp xếp địa điểm hiển thị ở mục “Gợi ý nổi bật” của trang chủ' },
+      { href: '/sample-itineraries', label: 'Lịch trình mẫu', icon: 'itinerary', title: 'Lịch trình mẫu', subtitle: 'Ghim, sắp xếp và ẩn các lịch trình công khai làm lịch trình mẫu' },
+      { href: '/destinations', label: 'Điểm đến', icon: 'destinations', title: 'Điểm đến', subtitle: 'Thêm, sửa và ẩn các điểm đến trong danh mục' },
       { href: '/media', label: 'Duyệt ảnh', icon: 'media', title: 'Duyệt ảnh', subtitle: 'Ảnh do đối tác tải lên trước khi hiển thị công khai' },
     ],
   },

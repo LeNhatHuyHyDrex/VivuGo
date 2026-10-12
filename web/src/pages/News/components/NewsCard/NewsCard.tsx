@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, CalendarBlank, ArrowRight } from "@phosphor-icons/react";
+import { Clock, CalendarBlank, ArrowRight, Eye, Heart } from "@phosphor-icons/react";
+import AuthorBadge from "../AuthorBadge/AuthorBadge";
 import styles from './NewsCard.module.scss';
 import type { NewsItem } from '../../types';
 
@@ -41,11 +42,24 @@ const NewsCard: React.FC<Props> = ({ item }) => {
               : item.readTime || "---"}
           </span>
         </div>
+        <div className={styles.authorRow}>
+          <AuthorBadge item={item} />
+        </div>
         <h3 className={styles.title}>{item.title}</h3>
         <p className={styles.excerpt}>{item.excerpt}</p>
-        <button className={styles.link}>
-          Đọc thêm <ArrowRight size={18} weight="bold" />
-        </button>
+        <div className={styles.footer}>
+          <button className={styles.link}>
+            Đọc thêm <ArrowRight size={18} weight="bold" />
+          </button>
+          <span className={styles.stats}>
+            <span title="Lượt xem">
+              <Eye size={16} weight="bold" /> {item.viewCount ?? 0}
+            </span>
+            <span title="Lượt thích" className={item.liked ? styles.liked : undefined}>
+              <Heart size={16} weight={item.liked ? "fill" : "bold"} /> {item.likeCount ?? 0}
+            </span>
+          </span>
+        </div>
       </div>
     </article>
   );

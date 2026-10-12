@@ -34,6 +34,7 @@ export interface WebsiteSettings {
   faviconUrl: string | null;
   accentColor: string;
   chatbotEnabled: boolean;
+  pressFeedEnabled: boolean;
   chatbotGreeting: string;
   noDataFallbackMessage: string;
   contactEmail: string;
@@ -68,6 +69,7 @@ export function defaultWebsiteSettings(): WebsiteSettings {
     faviconUrl: null,
     accentColor: '#0d9488',
     chatbotEnabled: true,
+    pressFeedEnabled: true,
     chatbotGreeting: 'Xin chào! Mình có thể giúp gì cho chuyến đi của bạn?',
     noDataFallbackMessage: 'Chưa có dữ liệu cho mục này — vui lòng quay lại sau.',
     contactEmail: 'contact@vivugo.vn',
@@ -119,6 +121,7 @@ export function sanitizeWebsiteUpdate(patch: unknown): WebsiteSettingsUpdate {
     if (typeof p[key] === 'string') (out as Record<string, unknown>)[key] = (p[key] as string).trim().slice(0, max);
   }
   if (typeof p.chatbotEnabled === 'boolean') out.chatbotEnabled = p.chatbotEnabled;
+  if (typeof p.pressFeedEnabled === 'boolean') out.pressFeedEnabled = p.pressFeedEnabled;
   if (typeof p.accentColor === 'string' && /^#[0-9a-f]{6}$/i.test(p.accentColor)) out.accentColor = p.accentColor;
   for (const key of ['logoUrl', 'mobileLogoUrl', 'faviconUrl'] as const) {
     if (p[key] === null || p[key] === '') out[key] = null;

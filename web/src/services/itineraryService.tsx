@@ -220,13 +220,26 @@ export interface UpdateItineraryRequest {
 export const getSampleItineraries = async (filters?: SampleItineraryFilter): Promise<
   AxiosResponse<BackendResponse<{ content: GeneratedItinerary[]; page: PageInfo }>>
 > => {
-  const params = {
-    ...filters,
-    interests: filters?.interests?.join(",")
-  };
-  return await instance.get<BackendResponse<{ content: GeneratedItinerary[]; page: PageInfo }>>("/trips", {
-    params: { ownerId: undefined, ...params }
+  // Public, admin-curated list: pinned trips only when any exist, else all approved public trips.
+  const res = await instance.get<BackendResponse<{ data: unknown[]; curated: boolean }>>("/sample-trips");
+  const trips = ((res.data as any)?.data?.data ?? []) as unknown[];
+  const all = trips.map(mapTripToGeneratedItinerary).filter((trip) => {
+    if (filters?.days && trip.days !== filters.days) return false;
+    return true;
   });
+  const size = filters?.size ?? 9;
+  const page = filters?.page ?? 0;
+  const content = all.slice(page * size, page * size + size);
+  return {
+    ...res,
+    data: {
+      ...(res.data as any),
+      data: {
+        content,
+        page: { size, number: page, totalElements: all.length, totalPages: Math.max(1, Math.ceil(all.length / size)) },
+      },
+    },
+  } as AxiosResponse<BackendResponse<{ content: GeneratedItinerary[]; page: PageInfo }>>;
 };
 
 export const getSampleItineraryById = async (

@@ -304,8 +304,10 @@ model User {
   paymentsRequested Refund[]                @relation("refundRequestedBy")
   trips             Trip[]
   tripLikes         TripLike[]
-  siteFeedback      SiteFeedback?  @relation("siteFeedbackAuthor")
-  tripRatings       TripRating[]   @relation("tripRatingAuthor")
+  newsArticles      NewsArticle[]           @relation("newsAuthor")
+  newsLikes         NewsLike[]              @relation("newsLikes")
+  siteFeedback      SiteFeedback?           @relation("siteFeedbackAuthor")
+  tripRatings       TripRating[]            @relation("tripRatingAuthor")
   comments          Comment[]
   favorites         Favorite[]
   followers         Follow[]                @relation("follower")
@@ -430,41 +432,41 @@ model Place {
 }
 
 model Restaurant {
-  id              String                                @id @default(uuid()) @db.Uuid
-  source          EntitySource
-  externalId      String?                               @map("external_id")
-  slug            String                                @unique @db.Citext
-  name            String
-  nameNormalized  String?                               @map("name_normalized")
-  cuisineTypes    String[]                              @default([]) @map("cuisine_types")
-  priceRange      String?                               @map("price_range")
-  reservationUrl  String?                               @map("reservation_url")
-  description     String?
-  addressLine     String?                               @map("address_line")
-  ward            String?
-  district        String?
-  city            String?
-  countryCode     String                                @default("VN") @map("country_code")
-  lat             Decimal?                              @db.Decimal(9, 6)
-  lng             Decimal?                              @db.Decimal(9, 6)
-  location        Unsupported("geography(Point,4326)")?
-  openingHours    Json?                                 @map("opening_hours")
-  ratingAvg       Decimal?                              @map("rating_avg") @db.Decimal(2, 1)
-  ratingCount     Int?                                  @map("rating_count")
-  sourceFetchedAt DateTime?                             @map("source_fetched_at") @db.Timestamptz(6)
-  freshness       FreshnessState                        @default(UNKNOWN)
-  status          CatalogStatus                         @default(ACTIVE)
-  createdAt       DateTime                              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime                              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt       DateTime?                             @map("deleted_at") @db.Timestamptz(6)
+  id                  String                                @id @default(uuid()) @db.Uuid
+  source              EntitySource
+  externalId          String?                               @map("external_id")
+  slug                String                                @unique @db.Citext
+  name                String
+  nameNormalized      String?                               @map("name_normalized")
+  cuisineTypes        String[]                              @default([]) @map("cuisine_types")
+  priceRange          String?                               @map("price_range")
+  reservationUrl      String?                               @map("reservation_url")
+  description         String?
+  addressLine         String?                               @map("address_line")
+  ward                String?
+  district            String?
+  city                String?
+  countryCode         String                                @default("VN") @map("country_code")
+  lat                 Decimal?                              @db.Decimal(9, 6)
+  lng                 Decimal?                              @db.Decimal(9, 6)
+  location            Unsupported("geography(Point,4326)")?
+  openingHours        Json?                                 @map("opening_hours")
+  ratingAvg           Decimal?                              @map("rating_avg") @db.Decimal(2, 1)
+  ratingCount         Int?                                  @map("rating_count")
+  sourceFetchedAt     DateTime?                             @map("source_fetched_at") @db.Timestamptz(6)
+  freshness           FreshnessState                        @default(UNKNOWN)
+  status              CatalogStatus                         @default(ACTIVE)
+  createdAt           DateTime                              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?                             @map("deleted_at") @db.Timestamptz(6)
   /// Partner-owned restaurants (null for catalog imports). Only these can take table reservations.
-  partnerId       String?                               @map("partner_id") @db.Uuid
+  partnerId           String?                               @map("partner_id") @db.Uuid
   /// Partner workflow: DRAFT | PENDING_REVIEW | ACTIVE | REJECTED | SUSPENDED (null for catalog imports).
-  partnerStatus   String?                               @map("partner_status")
-  reviewReason    String?                               @map("review_reason")
-  phone           String?
+  partnerStatus       String?                               @map("partner_status")
+  reviewReason        String?                               @map("review_reason")
+  phone               String?
   /// { enabled, slots: ["11:00",…], seatsPerSlot, maxPartySize, daysAhead, minNoticeHours }
-  reservationSettings Json?                             @map("reservation_settings")
+  reservationSettings Json?                                 @map("reservation_settings")
 
   partner      PartnerProfile?    @relation(fields: [partnerId], references: [id])
   tripItems    TripItem[]
@@ -566,26 +568,63 @@ model MediaAsset {
   @@map("media_assets")
 }
 
+enum NewsAuthorType {
+  EDITORIAL
+  USER
+  PARTNER
+}
+
 model NewsArticle {
-  id         Int       @id @default(autoincrement())
-  slug       String    @unique
-  title      String
-  excerpt    String
-  content    String    @db.Text
-  image      String?
-  category   String
-  readTime   String?   @map("read_time")
-  isFeatured Boolean   @default(false) @map("is_featured")
-  authorName String?   @map("author_name")
-  viewCount  Int       @default(0) @map("view_count")
-  status     String    @default("PUBLISHED")
+  id          Int       @id @default(autoincrement())
+  slug        String    @unique
+  title       String
+  excerpt     String
+  content     String    @db.Text
+  image       String?
+  category    String
+  readTime    String?   @map("read_time")
+  isFeatured  Boolean   @default(false) @map("is_featured")
+  authorName  String?   @map("author_name")
+  viewCount   Int       @default(0) @map("view_count")
+  /// PENDING | PUBLISHED | REJECTED | HIDDEN (legacy rows are PUBLISHED).
+  status      String    @default("PUBLISHED")
   publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  authorType      NewsAuthorType @default(EDITORIAL) @map("author_type")
+  authorId        String?        @map("author_id") @db.Uuid
+  accommodationId String?        @map("accommodation_id") @db.Uuid
+  restaurantId    String?        @map("restaurant_id") @db.Uuid
+  destination     String?
+  likeCount       Int            @default(0) @map("like_count")
+  moderationNote  String?        @map("moderation_note")
+  submittedAt     DateTime?      @map("submitted_at") @db.Timestamptz(6)
+  /// Ids of the author's own shared trips shown at the end of the article.
+  attachedTripIds String[]       @default([]) @map("attached_trip_ids")
+
+  author User?      @relation("newsAuthor", fields: [authorId], references: [id])
+  likes  NewsLike[]
 
   @@index([category, publishedAt])
   @@index([isFeatured, publishedAt])
+  @@index([status, authorType, publishedAt])
+  @@index([authorId])
   @@map("news_articles")
+}
+
+model NewsLike {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  articleId Int      @map("article_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user    User        @relation("newsLikes", fields: [userId], references: [id], onDelete: Cascade)
+  article NewsArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+  @@index([articleId])
+  @@map("news_likes")
 }
 
 model WeatherCache {
@@ -780,15 +819,15 @@ model Promotion {
 // 6. Partner & claim (ERD §6)
 // ─────────────────────────────────────────────
 model PartnerProfile {
-  id           String    @id @default(uuid()) @db.Uuid
-  userId       String    @unique @map("user_id") @db.Uuid
-  businessName String    @map("business_name")
-  legalName    String?   @map("legal_name")
-  taxCode      String?   @map("tax_code")
-  contactEmail String?   @map("contact_email")
-  contactPhone String?   @map("contact_phone")
-  status       String    @default("PENDING")
-  verifiedAt   DateTime? @map("verified_at") @db.Timestamptz(6)
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @unique @map("user_id") @db.Uuid
+  businessName    String    @map("business_name")
+  legalName       String?   @map("legal_name")
+  taxCode         String?   @map("tax_code")
+  contactEmail    String?   @map("contact_email")
+  contactPhone    String?   @map("contact_phone")
+  status          String    @default("PENDING")
+  verifiedAt      DateTime? @map("verified_at") @db.Timestamptz(6)
   /// Application details captured by the web "Trở thành đối tác" form.
   businessType    String?   @map("business_type")
   city            String?
@@ -800,8 +839,8 @@ model PartnerProfile {
   decisionReason  String?   @map("decision_reason")
   decidedAt       DateTime? @map("decided_at") @db.Timestamptz(6)
   decidedBy       String?   @map("decided_by") @db.Uuid
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   accommodations Accommodation[]
@@ -1101,6 +1140,9 @@ model Trip {
   createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt          DateTime?           @map("deleted_at") @db.Timestamptz(6)
+  isSample           Boolean             @default(false) @map("is_sample")
+  sampleOrder        Int?                @map("sample_order")
+  sampleHidden       Boolean             @default(false) @map("sample_hidden")
 
   owner           User                 @relation(fields: [ownerId], references: [id])
   sourceTrip      Trip?                @relation("tripDerivation", fields: [sourceTripId], references: [id])
@@ -1603,4 +1645,30 @@ model AiUsageDaily {
 
   @@id([usageDate, userId, providerId])
   @@map("ai_usage_daily")
+}
+
+// Admin-curated content (home highlights, etc.).
+model FeaturedSection {
+  key       String   @id
+  maxItems  Int      @default(8) @map("max_items")
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("featured_sections")
+}
+
+model FeaturedItem {
+  id         String   @id @default(uuid()) @db.Uuid
+  sectionKey String   @map("section_key")
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  sortOrder  Int      @default(0) @map("sort_order")
+  active     Boolean  @default(true)
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([sectionKey, entityType, entityId])
+  @@index([sectionKey, sortOrder])
+  @@map("featured_items")
 }

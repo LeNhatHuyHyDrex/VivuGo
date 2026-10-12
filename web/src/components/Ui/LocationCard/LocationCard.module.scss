@@ -14,7 +14,7 @@
 
 .locationCard {
   width: 100%;
-  background: #ffffff;
+  background: var(--surface);
   border-radius: 24px;
   overflow: hidden;
   position: relative;
@@ -133,7 +133,7 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 
   &:hover {
-    background: white;
+    background: var(--surface);
     color: #ef4444;
     transform: scale(1.1);
   }
@@ -183,7 +183,7 @@
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #0f172a;
+  color: var(--text);
   padding: 8px 14px;
   border-radius: 12px;
   font-size: 0.9375rem;
@@ -233,7 +233,7 @@
     gap: 4px;
     font-size: 0.875rem;
     font-weight: 800;
-    color: #1e293b;
+    color: var(--text);
     background: linear-gradient(135deg, #fffbeb, #fef3c7);
     padding: 5px 10px;
     border-radius: 8px;
@@ -264,7 +264,7 @@
     text-align: left;
     transition: color 0.3s ease;
     font-size: 0.8125rem;
-    color: #64748b;
+    color: var(--text-muted);
     line-height: 1.6;
     margin: 0 0 16px;
     display: -webkit-box;
@@ -282,7 +282,7 @@
   justify-content: space-between;
   align-items: center;
   padding-top: 14px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--border);
 
   .locationName {
     display: flex;
@@ -290,7 +290,7 @@
     gap: 6px;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: #64748b;
+    color: var(--text-muted);
     overflow: hidden;
     white-space: nowrap;
     flex: 1;

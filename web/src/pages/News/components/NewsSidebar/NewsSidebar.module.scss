@@ -19,7 +19,7 @@ $lightText: #718096;
     gap: 10px;
     font-size: 20px;
     font-weight: 800;
-    color: $navy;
+    color: var(--text);
     margin-bottom: 25px;
     padding-bottom: 10px;
     border-bottom: 2px solid #edf2f7;
@@ -53,7 +53,7 @@ $lightText: #718096;
       h4 {
         font-size: 15px;
         font-weight: 700;
-        color: $navy;
+        color: var(--text);
         margin-bottom: 4px;
         line-height: 1.4;
         display: -webkit-box;
@@ -65,7 +65,7 @@ $lightText: #718096;
 
       span {
         font-size: 12px;
-        color: $lightText;
+        color: var(--text-muted);
       }
     }
 
@@ -86,7 +86,7 @@ $lightText: #718096;
   gap: 10px;
 
   .catLink {
-    background: #fff;
+    background: var(--surface);
     border: 1px solid #edf2f7;
     padding: 8px 16px;
     border-radius: 10px;

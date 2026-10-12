@@ -228,7 +228,7 @@ export default function PromptTab({ hub, feature, setFeature, reload, notify, fa
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           <label>
             <span className="field-label">Độ sáng tạo (temperature): {draft.temperature.toFixed(1)}</span>
-            <input type="range" min={0} max={1.5} step={0.1} value={draft.temperature} onChange={(e) => setDraft((d) => ({ ...d, temperature: Number(e.target.value) }))} className="w-full accent-[#7C3AED]" />
+            <input type="range" min={0} max={1.5} step={0.1} value={draft.temperature} onChange={(e) => setDraft((d) => ({ ...d, temperature: Number(e.target.value) }))} className="w-full accent-[#0F9D94]" />
             <span className="field-hint">Thấp = bám sát dữ liệu, cao = diễn đạt đa dạng hơn.</span>
           </label>
           <label>

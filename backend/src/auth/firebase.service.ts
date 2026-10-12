@@ -84,6 +84,21 @@ export class FirebaseService implements OnModuleInit {
     }
   }
 
+  /** Firebase Admin Auth client, or null when Firebase is not configured (test/CI). */
+  getAuthClient(): any | null {
+    if (!this.initialized) return null;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { getAuth } = require('firebase-admin/auth');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const admin = require('firebase-admin');
+      const app = admin.getApps()[0];
+      return app ? getAuth(app) : null;
+    } catch {
+      return null;
+    }
+  }
+
   isInitialized(): boolean {
     return this.initialized;
   }

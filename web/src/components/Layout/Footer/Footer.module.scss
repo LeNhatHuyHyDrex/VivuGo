@@ -2,9 +2,9 @@
 @use "./Footer.mobile.scss";
 
 .footer {
-  background-color: vars.$bg-white;
+  background-color: var(--surface);
   padding: 80px 0 30px;
-  border-top: 1px solid vars.$border-color;
+  border-top: 1px solid var(--border-solid);
   margin-top: 80px;
 }
 
@@ -34,7 +34,7 @@
     gap: 8px;
     font-weight: 700;
     font-size: 1.25rem;
-    color: vars.$text-dark;
+    color: var(--text);
     text-decoration: none;
 
     .logoIcon {
@@ -57,7 +57,7 @@
 
 .footerDesc {
   font-size: 0.95rem;
-  color: vars.$text-gray;
+  color: var(--text-muted);
   line-height: 1.6;
   max-width: 300px;
   text-align: left;
@@ -70,12 +70,12 @@
   .socialIcon {
     width: 36px;
     height: 36px;
-    background-color: vars.$bg-main;
+    background-color: var(--surface-2);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: vars.$text-gray;
+    color: var(--text-muted);
     transition: all 0.3s ease;
 
     &:hover {
@@ -89,7 +89,7 @@
 .footerHeading {
   font-size: 1.1rem;
   font-weight: 700;
-  color: vars.$text-dark;
+  color: var(--text);
   margin-bottom: 8px;
 }
 
@@ -103,7 +103,7 @@
     align-items: center;
     gap: 10px;
     font-size: 0.95rem;
-    color: vars.$text-gray;
+    color: var(--text-muted);
     position: relative;
     cursor: pointer;
     &::before {
@@ -154,7 +154,7 @@
     align-items: center;
     gap: 8px;
     font-size: 0.95rem;
-    color: vars.$text-gray;
+    color: var(--text-muted);
     text-align: left;
 
     .contactIcon {
@@ -175,8 +175,8 @@
     flex: 1;
     padding: 12px 16px;
     border-radius: 12px;
-    border: 1px solid vars.$border-color;
-    background-color: vars.$bg-main;
+    border: 1px solid var(--border-solid);
+    background-color: var(--surface-2);
     outline: none;
     font-size: 0.9rem;
 
@@ -191,7 +191,7 @@
     background-color: vars.$primary-blue;
     border: none;
     border-radius: 12px;
-    color: #0f172a;
+    color: var(--text);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -214,7 +214,7 @@
 
 .footerBottom {
   padding-top: 30px;
-  border-top: 1px solid vars.$border-color;
+  border-top: 1px solid var(--border-solid);
 }
 
 .footerBottomContent {
@@ -226,7 +226,7 @@
 
   p {
     font-size: 0.9rem;
-    color: vars.$text-light;
+    color: var(--text-muted);
   }
 }
 
@@ -236,7 +236,7 @@
 
   a {
     font-size: 0.9rem;
-    color: vars.$text-light;
+    color: var(--text-muted);
     text-decoration: none;
 
     &:hover {

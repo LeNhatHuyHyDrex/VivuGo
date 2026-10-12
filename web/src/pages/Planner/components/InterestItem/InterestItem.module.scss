@@ -2,7 +2,7 @@ $orange: #ff7e00;
 
 .item {
   padding: 24px 12px;
-  background: white;
+  background: var(--surface);
   border: 1px solid #eef2f6; 
   border-radius: 12px;
   display: flex;
@@ -22,7 +22,7 @@ $orange: #ff7e00;
 
   span {
     font-weight: 600;
-    color: #64748b;
+    color: var(--text-muted);
     font-size: 13px;
   }
 
@@ -32,14 +32,14 @@ $orange: #ff7e00;
 
   &.active {
     border: 2px solid var(--item-color, #ff7e00);
-    background: white;
+    background: var(--surface);
 
     .iconWrapper {
       color: var(--item-color);
     }
 
     span {
-      color: #1e293b;
+      color: var(--text);
       font-weight: 700;
     }
   }

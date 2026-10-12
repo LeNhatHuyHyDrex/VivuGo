@@ -42,7 +42,7 @@ describe('AdminService (Prisma-backed)', () => {
       claims: { total: 6, pendingReview: 2 },
     });
     expect(typeof overview.generatedAt).toBe('string');
-    expect(prisma.$transaction).toHaveBeenCalled();
+    expect(prisma.user.count).toHaveBeenCalled();
   });
 
   it('scopes the pending-review claim count to the review queue statuses', async () => {

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Armchair, Buildings, CalendarCheck, ForkKnife, CaretLeft, CaretRight, House, List, MapPinArea, Plus, SignOut, SquaresFour, X } from '@phosphor-icons/react';
+import { Armchair, Buildings, Newspaper, CalendarCheck, ForkKnife, CaretLeft, CaretRight, House, List, MapPinArea, Plus, SignOut, SquaresFour, X } from '@phosphor-icons/react';
 import { useSession } from '@/lib/session';
 import { WEB_URL } from '@/lib/partner-api';
 
@@ -13,6 +13,7 @@ const NAV = [
   { href: '/booking-inbox', label: 'Đặt phòng', icon: CalendarCheck, title: 'Đặt phòng', subtitle: 'Đơn đặt phòng tại các cơ sở của bạn' },
   { href: '/restaurants', label: 'Nhà hàng', icon: ForkKnife, title: 'Nhà hàng', subtitle: 'Hồ sơ, ảnh và khung giờ nhận đặt bàn' },
   { href: '/reservations', label: 'Đặt bàn', icon: Armchair, title: 'Đặt bàn', subtitle: 'Yêu cầu đặt bàn từ du khách' },
+  { href: '/posts', label: 'Bài viết quảng bá', icon: Newspaper, title: 'Bài viết quảng bá', subtitle: 'Giới thiệu cơ sở của bạn trên trang Tin tức & Cảm hứng' },
   { href: '/claim', label: 'Nhận quản lý địa điểm', icon: MapPinArea, title: 'Nhận quản lý địa điểm', subtitle: 'Chứng minh bạn là chủ một địa điểm đã có trên VivuGo' },
 ] as const;
 

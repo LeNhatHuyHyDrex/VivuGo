@@ -27,7 +27,7 @@ export class AdminService {
       confirmedBookings,
       claims,
       pendingReviewClaims,
-    ] = await this.prisma.$transaction([
+    ] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.user.count({ where: { status: 'ACTIVE' } }),
       this.prisma.place.count({ where: { deletedAt: null } }),
@@ -75,6 +75,7 @@ export class AdminService {
       reportsOpen,
       claimsPending,
       listingsPending,
+      newsPending,
       userDays,
       tripDays,
       bookingDays,
@@ -90,6 +91,7 @@ export class AdminService {
       this.prisma.moderationReport.count({ where: { status: 'OPEN' } }),
       this.prisma.accommodationClaim.count({ where: { status: { in: [...CLAIM_PENDING_REVIEW] } } }),
       this.prisma.accommodation.count({ where: { status: 'PENDING_REVIEW', deletedAt: null } }),
+      this.prisma.newsArticle.count({ where: { status: 'PENDING' } }),
       this.prisma.$queryRaw<Array<{ day: Date; n: bigint }>>`SELECT date_trunc('day', created_at) AS day, count(*)::bigint AS n FROM users WHERE created_at >= ${since} GROUP BY 1`,
       this.prisma.$queryRaw<Array<{ day: Date; n: bigint }>>`SELECT date_trunc('day', created_at) AS day, count(*)::bigint AS n FROM trips WHERE created_at >= ${since} AND deleted_at IS NULL GROUP BY 1`,
       this.prisma.$queryRaw<Array<{ day: Date; n: bigint }>>`SELECT date_trunc('day', created_at) AS day, count(*)::bigint AS n FROM bookings WHERE created_at >= ${since} GROUP BY 1`,
@@ -125,7 +127,7 @@ export class AdminService {
       .slice(0, 8);
 
     return {
-      queues: { tripsPending, reviewsPending, mediaPending, reportsOpen, claimsPending, listingsPending },
+      queues: { tripsPending, reviewsPending, mediaPending, reportsOpen, claimsPending, listingsPending, newsPending },
       trends: { days, users: series(userDays), trips: series(tripDays), bookings: series(bookingDays) },
       topDestinations: destinations.map((row) => ({ name: row.destinationSummary ?? '—', trips: row._count._all })),
       revenueMinor: Number(revenue._sum.totalMinor ?? 0),

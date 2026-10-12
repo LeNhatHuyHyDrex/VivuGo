@@ -33,11 +33,10 @@ const ItineraryCard: React.FC<Props> = ({ data }) => {
   const [isExpanded, setIsExpanded] = React.useState(false);
 
   const handleViewDetail = () => {
-    // Ưu tiên id số, nếu BE chưa có thì dùng tạm itineraryId (hiện BE đang trả về số ở đây)
+    // Samples are other people's shared trips: open the public community view (works for guests),
+    // not the owner-only editor at /itinerary-detail.
     const finalId = data.id || data.itineraryId;
-    navigate(`/itinerary-detail/${finalId}`, {
-      state: { itineraryData: data },
-    });
+    navigate(`/review?tab=trips&trip=${finalId}`);
   };
 
   const hasMoreDays = data.itineraryDays.length > 1;

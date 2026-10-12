@@ -1,8 +1,8 @@
 @use "../../../../components/styles/variables.scss" as vars;
 
 .newsSection {
-  background: #ffffff;
-  color: #1e293b;
+  background: var(--surface);
+  color: var(--text);
   padding: 120px 0;
   width: 100%;
 }
@@ -25,7 +25,7 @@
     font-size: 3rem;
     font-weight: 900;
     margin-bottom: 15px;
-    color: #0f172a;
+    color: var(--text);
 
     .highlight {
       background: vars.$primary-cyan-gradient;
@@ -40,7 +40,7 @@
 
   .subtitle {
     font-size: 1.1rem;
-    color: #64748b;
+    color: var(--text-muted);
     font-weight: 400;
   }
 }
@@ -60,8 +60,8 @@
 }
 
 .newsCard {
-  background: #ffffff;
-  border: 1px solid #f1f5f9;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 40px;
   padding: 24px;
   cursor: pointer;
@@ -69,7 +69,7 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
 
   &:hover {
-    background: #ffffff;
+    background: var(--surface);
     border-color: rgba(51, 215, 209, 0.3);
     transform: translateY(-10px);
     box-shadow: 0 25px 50px rgba(51, 215, 209, 0.1);
@@ -85,7 +85,7 @@
     border-radius: 32px;
     overflow: hidden;
     margin-bottom: 24px;
-    background: #f1f5f9;
+    background: var(--surface-2);
   }
 
   .cardImage {
@@ -100,7 +100,7 @@
 
     .date {
       font-size: 0.85rem;
-      color: #64748b;
+      color: var(--text-muted);
       display: block;
       margin-bottom: 12px;
       letter-spacing: 1px;
@@ -111,7 +111,7 @@
       font-size: 1.4rem;
       font-weight: 800;
       line-height: 1.4;
-      color: #0f172a;
+      color: var(--text);
       margin: 0;
       display: -webkit-box;
       -webkit-line-clamp: 2;

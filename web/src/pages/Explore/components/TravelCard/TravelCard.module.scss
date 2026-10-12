@@ -10,7 +10,7 @@ $dark: #1a1717;
   aspect-ratio: 4 / 5.8;
   border-radius: 28px;
   overflow: hidden;
-  background-color: white;
+  background-color: var(--surface);
   box-shadow:
     0 10px 40px rgba(0, 0, 0, 0.04),
     0 2px 4px rgba(0, 0, 0, 0.02);
@@ -58,7 +58,7 @@ $dark: #1a1717;
     position: relative;
     height: 220px;
     overflow: hidden;
-    background: #f1f5f9; // Màu nền khi ảnh chưa tải
+    background: var(--surface-2); // Màu nền khi ảnh chưa tải
 
     img {
       width: 100%;
@@ -88,8 +88,8 @@ $dark: #1a1717;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      color: #64748b;
-      background: #e2e8f0;
+      color: var(--text-muted);
+      background: var(--border-solid);
       font-size: 0.8rem;
       font-weight: 700;
     }
@@ -240,14 +240,14 @@ $dark: #1a1717;
     color: #475569;
 
     &:hover {
-      background: white;
+      background: var(--surface);
       transform: scale(1.1) rotate(5deg);
       border-color: white;
       box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
     }
 
     &.liked {
-      background: white;
+      background: var(--surface);
       color: #ff4d4d;
       box-shadow: 0 8px 15px rgba(255, 77, 77, 0.2);
     }
@@ -293,7 +293,7 @@ $dark: #1a1717;
 
   .cardInfo {
     padding: 24px;
-    background: white;
+    background: var(--surface);
     transition: all 0.4s ease;
     flex: 1;
     display: flex;
@@ -347,7 +347,7 @@ $dark: #1a1717;
     .title {
       font-size: 1.25rem;
       font-weight: 900;
-      color: #1e293b;
+      color: var(--text);
       margin: 0 0 8px 0;
       line-height: 1.2;
       letter-spacing: -0.01em;
@@ -360,7 +360,7 @@ $dark: #1a1717;
 
     .shortDesc {
       font-size: 0.85rem;
-      color: #64748b;
+      color: var(--text-muted);
       margin-bottom: 20px;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -377,7 +377,7 @@ $dark: #1a1717;
       justify-content: space-between;
       align-items: center;
       padding-top: 18px;
-      border-top: 1px dashed #e2e8f0;
+      border-top: 1px dashed var(--border);
 
       .btnVideo {
         background: transparent;

@@ -9,7 +9,7 @@
 .dropdownHeader {
   width: 100%;
   padding: 12px 16px;
-  background: #f8fafc;
+  background: var(--surface-2);
   border: 1px solid #eef2f6;
   border-radius: 12px;
   display: flex;
@@ -30,7 +30,7 @@
   }
 
   &.active {
-    background: white;
+    background: var(--surface);
     border-color: vars.$brand-cyan;
     box-shadow: 0 0 0 4px rgba(vars.$brand-cyan, 0.1);
   }
@@ -91,7 +91,7 @@
   top: calc(100% + 8px);
   left: 0;
   width: 100%;
-  background: white;
+  background: var(--surface);
   border: 1px solid #eef2f6;
   border-radius: 16px;
   box-shadow: 0 15px 40px -10px rgba(0, 0, 0, 0.12);
@@ -108,7 +108,7 @@
     width: 6px;
   }
   &::-webkit-scrollbar-thumb {
-    background: #e2e8f0;
+    background: var(--border-solid);
     border-radius: 10px;
   }
 }

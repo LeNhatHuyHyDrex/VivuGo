@@ -40,7 +40,7 @@ $shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 .modalHeader {
   padding: 24px 32px;
   background: $white;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -53,7 +53,7 @@ $shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
     .iconBox {
       width: 48px;
       height: 48px;
-      background: #f1f5f9;
+      background: var(--surface-2);
       border-radius: 14px;
       display: flex;
       align-items: center;
@@ -90,7 +90,7 @@ $shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
     height: 40px;
     border-radius: 50%;
     border: none;
-    background: #f1f5f9;
+    background: var(--surface-2);
     color: $slate;
     cursor: pointer;
     display: flex;
@@ -108,7 +108,7 @@ $shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 
 .mapBody {
   flex: 1;
-  background: #f8fafc;
+  background: var(--surface-2);
   position: relative;
   
   iframe {
@@ -132,7 +132,7 @@ $shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 .modalFooter {
   padding: 24px 32px;
   background: $white;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;

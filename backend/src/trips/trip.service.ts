@@ -83,6 +83,16 @@ export class TripService {
     return rows.map((row) => this.toDomain(row));
   }
 
+  /** Admin-pinned sample itineraries (still public + approved), in curated order; empty when none are pinned. */
+  async listSamples(): Promise<Trip[]> {
+    const rows = await this.prisma.trip.findMany({
+      where: { isSample: true, sampleHidden: false, visibility: 'PUBLIC', moderationState: 'APPROVED', deletedAt: null },
+      include: TRIP_INCLUDE,
+      orderBy: [{ sampleOrder: 'asc' }, { publishedAt: 'desc' }],
+    });
+    return rows.map((row) => this.toDomain(row));
+  }
+
   /** Admin/moderator approves a trip that is pending moderation. */
   async approveModeration(id: string, actorId: string): Promise<Trip> {
     const row = await this.loadRow(id);

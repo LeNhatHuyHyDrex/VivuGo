@@ -1,5 +1,5 @@
 .card {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid #f0f0f0;
   border-radius: 24px;
   padding: 1.75rem;
@@ -37,7 +37,7 @@
   border: 1px dashed #cbd5e1;
   border-radius: 18px;
   text-align: center;
-  color: #64748b;
+  color: var(--text-muted);
   svg { color: #00a8a2; }
   p { margin: 0; max-width: 360px; }
 }
@@ -92,7 +92,7 @@
 
 .name {
   font-weight: 800;
-  color: #1e293b;
+  color: var(--text);
   text-decoration: none;
   &:hover { color: #00a8a2; }
 }
@@ -115,7 +115,7 @@
   gap: 0.35rem 0.9rem;
   margin: 0.4rem 0 0;
   font-size: 0.8rem;
-  color: #64748b;
+  color: var(--text-muted);
   span, a { display: inline-flex; align-items: center; gap: 0.25rem; }
   a { color: #00a8a2; font-weight: 700; text-decoration: none; }
 }
@@ -129,7 +129,7 @@
   margin: 0.5rem 0 0;
   padding: 0.5rem 0.7rem;
   border-radius: 10px;
-  background: #f8fafc;
+  background: var(--surface-2);
   font-size: 0.8rem;
   color: #475569;
 }
@@ -139,7 +139,7 @@
   padding: 0.45rem 0.9rem;
   border-radius: 10px;
   border: 1px solid #fecaca;
-  background: #fff;
+  background: var(--surface);
   color: #dc2626;
   font-weight: 700;
   cursor: pointer;

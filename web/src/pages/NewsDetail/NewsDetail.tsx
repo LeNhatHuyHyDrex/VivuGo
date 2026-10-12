@@ -12,11 +12,19 @@ import {
   LinkedinLogo, 
   ArrowRight, 
   MagicWand,
-  LinkSimple
+  LinkSimple,
+  Heart,
+  Bed,
+  ForkKnife,
+  MapTrifold,
+  BookmarkSimple
 } from "@phosphor-icons/react";
 import { motion } from 'framer-motion';
 import styles from './NewsDetail.module.scss';
-import { getNewsDetail, getNewsList } from '../../services/newsService';
+import { getNewsDetail, getNewsList, likeNews, unlikeNews, recordNewsView } from '../../services/newsService';
+import { useSharedTrip } from '../../services/communityService';
+import { useSession } from '../../context/SessionContext';
+import AuthorBadge from '../News/components/AuthorBadge/AuthorBadge';
 import type { NewsItem } from '../News/types';
 import { toast } from 'react-toastify';
 
@@ -26,6 +34,10 @@ const NewsDetail: React.FC = () => {
   const [newsItem, setNewsItem] = useState<NewsItem | null>(null);
   const [relatedPosts, setRelatedPosts] = useState<NewsItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { status: sessionStatus } = useSession();
+  const loggedIn = sessionStatus === 'authenticated';
+  const [likeBusy, setLikeBusy] = useState(false);
+  const [savingTrip, setSavingTrip] = useState<string | null>(null);
 
   useEffect(() => {
     // Cuộn mượt lên đầu trang khi chuyển bài viết
@@ -39,6 +51,11 @@ const NewsDetail: React.FC = () => {
         if (res.data?.data) {
           const detail = res.data.data as NewsItem;
           setNewsItem(detail);
+          if (detail.status === 'PUBLISHED') {
+            recordNewsView(detail.id)
+              .then((v) => v.counted && setNewsItem((cur) => (cur ? { ...cur, viewCount: v.viewCount } : cur)))
+              .catch(() => undefined);
+          }
           
           // Lấy tin tức liên quan cùng chuyên mục
           const listRes = await getNewsList(0, 6, detail.category);
@@ -66,6 +83,47 @@ const NewsDetail: React.FC = () => {
 
     fetchDetailAndRelated();
   }, [id]);
+
+  const handleLike = async () => {
+    if (!newsItem || likeBusy) return;
+    if (!loggedIn) {
+      toast.info('Vui lòng đăng nhập để thích bài viết.');
+      navigate('/auth');
+      return;
+    }
+    const was = !!newsItem.liked;
+    const before = newsItem.likeCount ?? 0;
+    setLikeBusy(true);
+    // Optimistic update, reconciled with the server counter below.
+    setNewsItem({ ...newsItem, liked: !was, likeCount: Math.max(0, before + (was ? -1 : 1)) });
+    try {
+      const res = was ? await unlikeNews(newsItem.id) : await likeNews(newsItem.id);
+      setNewsItem((cur) => (cur ? { ...cur, liked: res.liked, likeCount: res.likeCount } : cur));
+    } catch {
+      setNewsItem((cur) => (cur ? { ...cur, liked: was, likeCount: before } : cur));
+      toast.error('Không thể cập nhật lượt thích. Vui lòng thử lại.');
+    } finally {
+      setLikeBusy(false);
+    }
+  };
+
+  const handleSaveTrip = async (tripId: string) => {
+    if (!loggedIn) {
+      toast.info('Vui lòng đăng nhập để lưu lịch trình.');
+      navigate('/auth');
+      return;
+    }
+    setSavingTrip(tripId);
+    try {
+      const copy = await useSharedTrip(tripId);
+      toast.success('Đã sao chép về lịch trình của bạn.');
+      navigate(`/itinerary-detail/${copy.id}`);
+    } catch {
+      toast.error('Không sao chép được lịch trình.');
+    } finally {
+      setSavingTrip(null);
+    }
+  };
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -142,14 +200,9 @@ const NewsDetail: React.FC = () => {
 
           {/* Premium Meta Row */}
           <div className={styles.metaRow}>
-            {newsItem.authorName && (
-              <div className={styles.metaItem}>
-                <div className={styles.authorAvatarMini}>
-                  {newsItem.authorName.charAt(0)}
-                </div>
-                <span>{newsItem.authorName}</span>
-              </div>
-            )}
+            <div className={styles.metaItem}>
+              <AuthorBadge item={newsItem} />
+            </div>
             <div className={styles.metaItem}>
               <CalendarBlank size={18} weight="bold" />
               <span>
@@ -181,6 +234,16 @@ const NewsDetail: React.FC = () => {
                 <span>{newsItem.viewCount} lượt xem</span>
               </div>
             )}
+            <button
+              type="button"
+              className={`${styles.likeBtn} ${newsItem.liked ? styles.likeActive : ''}`}
+              onClick={handleLike}
+              aria-pressed={!!newsItem.liked}
+              disabled={newsItem.status !== 'PUBLISHED'}
+            >
+              <Heart size={18} weight={newsItem.liked ? 'fill' : 'bold'} />
+              <span>{newsItem.likeCount ?? 0}</span>
+            </button>
           </div>
         </motion.div>
 

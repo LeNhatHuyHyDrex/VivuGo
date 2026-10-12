@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo } from "react";
 import AOS from "aos";
 import "aos/dist/aos.css";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, PencilSimpleLine } from "@phosphor-icons/react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import styles from "./News.module.scss";
 
 import FeaturedPost from "./components/FeaturedPost/FeaturedPost";
@@ -9,14 +11,37 @@ import NewsCard from "./components/NewsCard/NewsCard";
 import Newsletter from "./components/Newsletter/Newsletter";
 import CategoryTabs from "./components/CategoryTabs/CategoryTabs";
 import NewsSidebar from "./components/NewsSidebar/NewsSidebar";
-import type { NewsItem } from "./types";
+import type { NewsAuthorType, NewsItem, NewsSort } from "./types";
+import PostEditor from "./components/PostEditor/PostEditor";
+import MyPosts from "./components/MyPosts/MyPosts";
+import PressFeed from "./components/PressFeed/PressFeed";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
+import { useSession } from "../../context/SessionContext";
 import StatusState from "../../components/Ui/StatusState/StatusState";
 
-import { getNewsList, getFeaturedNewsList } from "../../services/newsService";
+import { getNewsList, getFeaturedNewsList, getMyNews } from "../../services/newsService";
+
+const FEED_TABS: Array<{ key: string; label: string; sort: NewsSort; authorType?: NewsAuthorType }> = [
+  { key: "recommended", label: "Đề xuất", sort: "recommended" },
+  { key: "latest", label: "Mới nhất", sort: "latest" },
+  { key: "community", label: "Từ cộng đồng", sort: "latest", authorType: "USER" },
+  { key: "partner", label: "Từ đối tác", sort: "latest", authorType: "PARTNER" },
+  { key: "editorial", label: "VivuGo biên soạn", sort: "latest", authorType: "EDITORIAL" },
+];
+const PRESS_TAB = { key: "press", label: "Tin báo chí" };
 
 
 
 const News: React.FC = () => {
+  const navigate = useNavigate();
+  const { status: sessionStatus } = useSession();
+  const loggedIn = sessionStatus === "authenticated";
+  const { pressFeedEnabled } = useSiteSettings();
+  const [feedTab, setFeedTab] = useState<string>(FEED_TABS[0].key);
+  const isPress = feedTab === PRESS_TAB.key && pressFeedEnabled;
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editing, setEditing] = useState<NewsItem | null>(null);
+  const [myPosts, setMyPosts] = useState<NewsItem[]>([]);
   const [activeTab, setActiveTab] = useState("Tất cả");
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -70,11 +95,16 @@ const News: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (isPress) return;
     const fetchNews = async () => {
       setIsLoading(true);
       setError(false);
       try {
-        const res = await getNewsList(0, 100, activeTab, debouncedSearchQuery);
+        const feed = FEED_TABS.find((t) => t.key === feedTab) ?? FEED_TABS[0];
+        const res = await getNewsList(0, 100, activeTab, debouncedSearchQuery, {
+          sort: feed.sort,
+          authorType: feed.authorType,
+        });
 
         if (res.data?.data) {
           if ('content' in res.data.data) {
@@ -93,7 +123,24 @@ const News: React.FC = () => {
     };
 
     fetchNews();
-  }, [activeTab, debouncedSearchQuery]);
+  }, [activeTab, debouncedSearchQuery, feedTab, isPress]);
+
+  const loadMine = () => {
+    if (!loggedIn) return setMyPosts([]);
+    getMyNews().then(setMyPosts).catch(() => setMyPosts([]));
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(loadMine, [loggedIn]);
+
+  const openEditor = (post: NewsItem | null) => {
+    if (!loggedIn) {
+      toast.info("Vui lòng đăng nhập để viết bài.");
+      navigate("/auth");
+      return;
+    }
+    setEditing(post);
+    setEditorOpen(true);
+  };
 
   const featured = useMemo(() => newsData.find((n) => n.isFeatured), [newsData]);
   
@@ -122,6 +169,12 @@ const News: React.FC = () => {
     window.scrollTo({ top: 500, behavior: "smooth" });
   };
 
+  const handleFeedChange = (label: string) => {
+    if (label === PRESS_TAB.label) setFeedTab(PRESS_TAB.key);
+    else setFeedTab(FEED_TABS.find((t) => t.label === label)?.key ?? FEED_TABS[0].key);
+    setCurrentPage(1);
+  };
+
   const handleTabChange = (cat: string) => {
     setActiveTab(cat);
     setCurrentPage(1);
@@ -139,10 +192,13 @@ const News: React.FC = () => {
             Cập nhật những thông tin mới nhất và những câu chuyện thú vị về du
             lịch khắp thế giới.
           </p>
+          <button type="button" className={styles.writeBtn} onClick={() => openEditor(null)}>
+            <PencilSimpleLine size={20} weight="bold" /> Viết bài
+          </button>
         </div>
       </header>
 
-      {featured && (
+      {featured && feedTab === "recommended" && !isPress && (
         <div className={styles.featuredSection}>
           <div className={styles.container}>
             <FeaturedPost data={featured} />
@@ -152,13 +208,23 @@ const News: React.FC = () => {
 
       <div className={styles.contentSection}>
         <div className={styles.container}>
-          <CategoryTabs 
-            categories={categories} 
-            activeCategory={activeTab} 
-            onCategoryChange={handleTabChange} 
+          {loggedIn && <MyPosts posts={myPosts} onEdit={(p) => openEditor(p)} />}
+          <CategoryTabs
+            categories={[...FEED_TABS.map((t) => t.label), ...(pressFeedEnabled ? [PRESS_TAB.label] : [])]}
+            activeCategory={isPress ? PRESS_TAB.label : FEED_TABS.find((t) => t.key === feedTab)?.label ?? ""}
+            onCategoryChange={handleFeedChange}
           />
+          {isPress ? (
+            <PressFeed />
+          ) : (
+            <CategoryTabs
+              categories={categories}
+              activeCategory={activeTab}
+              onCategoryChange={handleTabChange}
+            />
+          )}
 
-          <div className={styles.layoutWrapper}>
+          <div className={styles.layoutWrapper} style={isPress ? { display: "none" } : undefined}>
             <main className={styles.mainGrid}>
               <div className={styles.grid}>
                 {isLoading ? (
@@ -245,6 +311,17 @@ const News: React.FC = () => {
       </div>
 
       <Newsletter />
+
+      {editorOpen && (
+        <PostEditor
+          initial={editing}
+          onClose={() => setEditorOpen(false)}
+          onSaved={() => {
+            setEditorOpen(false);
+            loadMine();
+          }}
+        />
+      )}
     </div>
   );
 };
