@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowClockwise, Crown, Handshake, LockKey, LockKeyOpen, MagnifyingGlass, ShieldCheck, UserCircle, UsersThree, X } from '@phosphor-icons/react';
+import { ArrowClockwise, Crown, Handshake, LockKey, LockKeyOpen, MagnifyingGlass, Key, SignOut, ShieldCheck, UserCircle, UsersThree, X } from '@phosphor-icons/react';
 import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
 import { useSession } from '@/lib/session';
 import { EmptyState, PageHeader, Skeleton, StatCard, timeAgo } from '@/components/ui/admin-ui';
@@ -58,6 +58,14 @@ function Avatar({ user, size = 'h-10 w-10 text-sm' }: { user: IdentityUser; size
   );
 }
 
+interface UserDetail extends IdentityUser {
+  phone: string | null;
+  _count?: { trips: number; bookings: number; reviews: number };
+  auth: { available: boolean; providers: string[]; hasPassword: boolean; emailVerified?: boolean; lastSignInTime?: string | null };
+}
+
+const PROVIDER_LABEL: Record<string, string> = { password: 'Email & mật khẩu', 'google.com': 'Google', phone: 'Số điện thoại', 'facebook.com': 'Facebook' };
+
 const topRole = (u: IdentityUser) => ORDER.find((r) => u.roles.some((a) => a.role === r)) ?? 'USER';
 
 export default function IdentityPage() {
@@ -73,6 +81,12 @@ export default function IdentityPage() {
   const [pending, setPending] = useState<Action | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [detail, setDetail] = useState<UserDetail | null>(null);
+  const [form, setForm] = useState({ displayName: '', phone: '', avatarUrl: '' });
+  const [newPassword, setNewPassword] = useState('');
+  const [resetLink, setResetLink] = useState('');
+  const [busy, setBusy] = useState('');
+  const [panelMsg, setPanelMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async (q?: string) => {
     setError('');
@@ -92,6 +106,36 @@ export default function IdentityPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const loadDetail = useCallback(async (id: string) => {
+    try {
+      const res = await apiClient.get<{ data: UserDetail }>(`/admin/identity/users/${id}`);
+      setDetail(res.data);
+      setForm({ displayName: res.data.displayName ?? '', phone: res.data.phone ?? '', avatarUrl: res.data.avatarUrl ?? '' });
+    } catch (caught) {
+      setPanelMsg({ ok: false, text: describe(caught, 'Không tải được chi tiết tài khoản.') });
+    }
+  }, []);
+
+  useEffect(() => {
+    setDetail(null);
+    setNewPassword('');
+    setResetLink('');
+    setPanelMsg(null);
+    if (selectedId) void loadDetail(selectedId);
+  }, [selectedId, loadDetail]);
+
+  async function runAccountAction(key: string, fn: () => Promise<string>) {
+    setBusy(key);
+    setPanelMsg(null);
+    try {
+      setPanelMsg({ ok: true, text: await fn() });
+    } catch (caught) {
+      setPanelMsg({ ok: false, text: describe(caught, 'Thao tác thất bại.') });
+    } finally {
+      setBusy('');
+    }
+  }
 
   const all = users ?? [];
   const counts = useMemo(
@@ -264,8 +308,68 @@ export default function IdentityPage() {
               </section>
 
               <section className="grid grid-cols-2 gap-3 text-sm">
-                <div className="rounded-2xl bg-vivugo-neutral-50 p-4"><p className="label">Tham gia</p><p className="mt-1 font-bold">{new Date(selected.createdAt).toLocaleString('vi-VN')}</p></div>
-                <div className="rounded-2xl bg-vivugo-neutral-50 p-4"><p className="label">Đăng nhập gần nhất</p><p className="mt-1 font-bold">{selected.lastLoginAt ? new Date(selected.lastLoginAt).toLocaleString('vi-VN') : '—'}</p></div>
+                <div className="rounded-2xl bg-vivugo-neutral-50 p-4 dark:bg-white/5"><p className="label">Tham gia</p><p className="mt-1 font-bold">{new Date(selected.createdAt).toLocaleString('vi-VN')}</p></div>
+                <div className="rounded-2xl bg-vivugo-neutral-50 p-4 dark:bg-white/5"><p className="label">Đăng nhập gần nhất</p><p className="mt-1 font-bold">{selected.lastLoginAt ? new Date(selected.lastLoginAt).toLocaleString('vi-VN') : '—'}</p></div>
+                <div className="rounded-2xl bg-vivugo-neutral-50 p-4 dark:bg-white/5"><p className="label">Hoạt động</p><p className="mt-1 font-bold">{detail?._count ? `${detail._count.trips} chuyến · ${detail._count.bookings} đặt chỗ · ${detail._count.reviews} đánh giá` : '—'}</p></div>
+                <div className="rounded-2xl bg-vivugo-neutral-50 p-4 dark:bg-white/5"><p className="label">Đăng nhập bằng</p><p className="mt-1 font-bold">{detail?.auth.available ? (detail.auth.providers.map((x) => PROVIDER_LABEL[x] ?? x).join(', ') || '—') : 'Không rõ'}</p></div>
+              </section>
+
+              {panelMsg && <div className={`alert ${panelMsg.ok ? 'alert-ok' : 'alert-error'}`} role="status">{panelMsg.text}</div>}
+
+              <section className="space-y-3 rounded-2xl border border-vivugo-neutral-200 p-4 dark:border-white/10">
+                <p className="font-bold text-vivugo-neutral-900 dark:text-white">Thông tin tài khoản</p>
+                <div><label className="label" htmlFor="uf-name">Tên hiển thị</label><input id="uf-name" className="input-field" maxLength={80} value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} /></div>
+                <div><label className="label" htmlFor="uf-phone">Số điện thoại</label><input id="uf-phone" className="input-field" placeholder="+84901234567" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+                <div><label className="label" htmlFor="uf-avatar">Ảnh đại diện (URL)</label><input id="uf-avatar" className="input-field" placeholder="https://…" value={form.avatarUrl} onChange={(e) => setForm({ ...form, avatarUrl: e.target.value })} /></div>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={!detail || busy === 'save'}
+                  onClick={() => void runAccountAction('save', async () => {
+                    await apiClient.patch(`/admin/identity/users/${selected.id}`, { displayName: form.displayName, phone: form.phone, avatarUrl: form.avatarUrl });
+                    await Promise.all([load(draft.trim()), loadDetail(selected.id)]);
+                    return 'Đã lưu thông tin tài khoản.';
+                  })}
+                >{busy === 'save' ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
+              </section>
+
+              <section className="space-y-3 rounded-2xl border border-vivugo-neutral-200 p-4 dark:border-white/10">
+                <p className="font-bold text-vivugo-neutral-900 dark:text-white">Mật khẩu & phiên đăng nhập</p>
+                {detail && detail.auth.available && !detail.auth.hasPassword ? (
+                  <p className="text-xs text-vivugo-neutral-500">Tài khoản này đăng nhập bằng {detail.auth.providers.map((x) => PROVIDER_LABEL[x] ?? x).join(', ') || 'nhà cung cấp ngoài'} nên không có mật khẩu để đặt lại.</p>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button type="button" className="btn-secondary text-xs" disabled={busy === 'reset'} onClick={() => void runAccountAction('reset', async () => {
+                        const res = await apiClient.post<{ data: { link: string; email: string } }>(`/admin/identity/users/${selected.id}/password-reset-link`);
+                        setResetLink(res.data.link);
+                        return 'Đã tạo liên kết đặt lại mật khẩu. Sao chép và gửi cho người dùng (hệ thống chưa tự gửi email).';
+                      })}><Key size={14} /> Tạo liên kết đặt lại mật khẩu</button>
+                    </div>
+                    {resetLink && (
+                      <div className="flex gap-2">
+                        <input className="input-field text-xs" readOnly value={resetLink} onFocus={(e) => e.currentTarget.select()} />
+                        <button type="button" className="btn-secondary text-xs" onClick={() => { void navigator.clipboard?.writeText(resetLink); setPanelMsg({ ok: true, text: 'Đã sao chép liên kết.' }); }}>Sao chép</button>
+                      </div>
+                    )}
+                    {isOwner ? (
+                      <div className="flex gap-2">
+                        <input type="password" autoComplete="new-password" className="input-field" placeholder="Mật khẩu mới (tối thiểu 8 ký tự)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                        <button type="button" className="btn-primary whitespace-nowrap text-xs" disabled={newPassword.length < 8 || busy === 'pw'} onClick={() => void runAccountAction('pw', async () => {
+                          await apiClient.post(`/admin/identity/users/${selected.id}/password`, { password: newPassword });
+                          setNewPassword('');
+                          return 'Đã đặt mật khẩu mới và đăng xuất mọi thiết bị của tài khoản.';
+                        })}>Đặt mật khẩu</button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-vivugo-neutral-500">Chỉ Chủ hệ thống được đặt mật khẩu trực tiếp.</p>
+                    )}
+                  </>
+                )}
+                <button type="button" className="btn-secondary text-xs" disabled={busy === 'revoke'} onClick={() => void runAccountAction('revoke', async () => {
+                  await apiClient.post(`/admin/identity/users/${selected.id}/revoke-sessions`);
+                  return 'Đã thu hồi mọi phiên đăng nhập của tài khoản.';
+                })}><SignOut size={14} /> Thu hồi phiên đăng nhập</button>
               </section>
 
               {isOwner && !isSelf && (

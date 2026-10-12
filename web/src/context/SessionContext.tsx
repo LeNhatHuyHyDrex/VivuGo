@@ -50,12 +50,14 @@ async function loadBackendSession(firebaseUser: User): Promise<{
   user: UserData;
   preferences: BackendPreferences;
 }> {
-  const session = await instance.post<BackendResponse<BackendAuthUser>>("/auth/session", {});
-  const authMe = await instance.get<BackendResponse<BackendAuthUser>>("/auth/me");
-  const profile = await instance.get<BackendResponse<BackendProfile>>("/me");
-  const preferences = await instance.get<BackendResponse<BackendPreferences>>("/me/preferences");
+  // Every guarded request provisions the user, so the session probe and profile reads can run together.
+  const [session, profile, preferences] = await Promise.all([
+    instance.post<BackendResponse<BackendAuthUser>>("/auth/session", {}),
+    instance.get<BackendResponse<BackendProfile>>("/me"),
+    instance.get<BackendResponse<BackendPreferences>>("/me/preferences"),
+  ]);
 
-  const rawAuth = authMe.data.data ?? session.data.data;
+  const rawAuth = session.data.data;
   const rawProfile = profile.data.data;
   const rawPreferences = preferences.data.data ?? {
     travelStyles: [],
@@ -77,14 +79,41 @@ async function loadBackendSession(firebaseUser: User): Promise<{
   };
 }
 
+// Last confirmed user, shown immediately on reload while Firebase + the backend re-confirm the session.
+const CACHE_KEY = "vivugo-session-user";
+
+function readCachedUser(): UserData | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? (JSON.parse(raw) as UserData) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(user: UserData | null) {
+  try {
+    if (user) localStorage.setItem(CACHE_KEY, JSON.stringify(user));
+    else localStorage.removeItem(CACHE_KEY);
+  } catch {
+    // Storage unavailable (private mode): fall back to the normal loading state.
+  }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const dispatch = useDispatch();
-  const [status, setStatus] = useState<SessionStatus>("loading");
-  const [user, setUser] = useState<UserData | null>(null);
+  const [cachedUser] = useState(readCachedUser);
+  const [status, setStatus] = useState<SessionStatus>(cachedUser ? "authenticated" : "loading");
+  const [user, setUser] = useState<UserData | null>(cachedUser);
   const [preferences, setPreferences] = useState<BackendPreferences | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (cachedUser) dispatch(loginSuccess(cachedUser));
+  }, [cachedUser, dispatch]);
+
   const applyUnauthenticated = useCallback(() => {
+    writeCachedUser(null);
     setUser(null);
     setPreferences(null);
     setError(null);
@@ -98,15 +127,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setStatus("loading");
+    // Keep showing a cached user while revalidating instead of flashing the login buttons.
+    setStatus((prev) => (prev === "authenticated" ? prev : "loading"));
     setError(null);
     try {
       const result = await loadBackendSession(firebaseUser);
+      writeCachedUser(result.user);
       setUser(result.user);
       setPreferences(result.preferences);
       setStatus("authenticated");
       dispatch(loginSuccess(result.user));
     } catch (reason) {
+      writeCachedUser(null);
       setUser(null);
       setPreferences(null);
       setStatus("error");

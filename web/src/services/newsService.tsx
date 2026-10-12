@@ -1,6 +1,6 @@
 import type { AxiosResponse } from "axios";
 import instance from "../utils/AxiosCustomize";
-import type { NewsItem } from "../pages/News/types";
+import type { NewsItem, NewsAttachedTrip, NewsAuthorType, NewsListingLink, NewsSort } from "../pages/News/types";
 import { type BackendResponse } from "../types/backend";
 
 export interface PageInfo {
@@ -97,24 +97,36 @@ Kinh nghiệm thuê phòng: Hãy chọn các homestay ven sông hoặc gần là
 /**
  * Lấy danh sách tin tức
  */
-export const getNewsList = async (page = 0, size = 100, category?: string, keyword?: string): Promise<AxiosResponse<BackendResponse<NewsResponse>>> => {
-  let url = `/news?page=${page}&size=${size}`;
-  
-  if (keyword && keyword.trim() !== "") {
-    url = `/news/search?keyword=${encodeURIComponent(keyword)}&page=${page}&size=${size}`;
-  } else if (category && category !== "Tất cả") {
-    url = `/news/category/${encodeURIComponent(category)}?page=${page}&size=${size}`;
-  }
-  
-  const response = await instance.get<BackendResponse<NewsResponse>>(url);
+export interface NewsListQuery {
+  sort?: NewsSort;
+  authorType?: NewsAuthorType;
+}
+
+export const getNewsList = async (
+  page = 0,
+  size = 100,
+  category?: string,
+  keyword?: string,
+  query: NewsListQuery = {},
+): Promise<AxiosResponse<BackendResponse<NewsResponse>>> => {
+  const url = `/news`;
+  const params: Record<string, string | number> = { page, size };
+  if (keyword && keyword.trim() !== "") params.keyword = keyword.trim();
+  if (category && category !== "Tất cả") params.category = category;
+  if (query.sort) params.sort = query.sort;
+  if (query.authorType) params.authorType = query.authorType;
+
+  const response = await instance.get<BackendResponse<NewsResponse>>(url, { params });
   if (!response.data?.data?.content) throw new Error("News response is invalid");
-  response.data.data.content = response.data.data.content.map(item => ({
-    ...item,
-    date: item.createdAt ? formatDate(item.createdAt) : "",
-    image: item.image || ""
-  }));
+  response.data.data.content = response.data.data.content.map(withDate);
   return response;
 };
+
+const withDate = (item: NewsItem): NewsItem => ({
+  ...item,
+  date: item.createdAt ? formatDate(item.createdAt) : "",
+  image: item.image || "",
+});
 
 /**
  * Lấy danh sách tin tức nổi bật
@@ -140,3 +152,41 @@ export const getNewsDetail = async (id: number | string): Promise<AxiosResponse<
   response.data.data = { ...item, date: item.createdAt ? formatDate(item.createdAt) : "", image: item.image || "" };
   return response;
 };
+
+
+export interface NewsDraft {
+  title: string;
+  excerpt?: string;
+  content: string;
+  image?: string;
+  category?: string;
+  destination?: string;
+  attachedTripIds?: string[];
+  accommodationId?: string;
+  restaurantId?: string;
+}
+
+const unwrap = <T,>(res: AxiosResponse<BackendResponse<T>>): T => res.data.data as T;
+
+export const likeNews = async (id: number) =>
+  unwrap(await instance.post<BackendResponse<{ liked: boolean; likeCount: number }>>(`/news/${id}/like`));
+
+export const unlikeNews = async (id: number) =>
+  unwrap(await instance.delete<BackendResponse<{ liked: boolean; likeCount: number }>>(`/news/${id}/like`));
+
+export const recordNewsView = async (id: number) =>
+  unwrap(await instance.post<BackendResponse<{ viewCount: number; counted: boolean }>>(`/news/${id}/view`));
+
+export const submitNewsPost = async (draft: NewsDraft) =>
+  withDate(unwrap(await instance.post<BackendResponse<NewsItem>>(`/news`, draft)));
+
+export const updateNewsPost = async (id: number, draft: NewsDraft) =>
+  withDate(unwrap(await instance.patch<BackendResponse<NewsItem>>(`/news/${id}`, draft)));
+
+export const getMyNews = async (): Promise<NewsItem[]> =>
+  unwrap(await instance.get<BackendResponse<NewsItem[]>>(`/news/mine`)).map(withDate);
+
+export const getShareableTrips = async (): Promise<NewsAttachedTrip[]> =>
+  unwrap(await instance.get<BackendResponse<NewsAttachedTrip[]>>(`/news/mine/trips`));
+
+export type { NewsListingLink };

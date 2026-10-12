@@ -17,6 +17,7 @@ export interface AdminPulse {
     reportsOpen: number;
     claimsPending: number;
     listingsPending: number;
+    newsPending: number;
   };
   /** Daily counts for the last 14 UTC days, aligned with `days`. */
   trends: { days: string[]; users: number[]; trips: number[]; bookings: number[] };

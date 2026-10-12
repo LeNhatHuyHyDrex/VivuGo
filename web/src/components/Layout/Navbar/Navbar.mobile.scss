@@ -57,7 +57,7 @@
     right: -100%;
     width: 300px;
     height: 100vh;
-    background: rgba(255, 255, 255, 0.85);
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
     backdrop-filter: blur(25px) saturate(180%);
     -webkit-backdrop-filter: blur(25px) saturate(180%);
     z-index: 99001;
@@ -99,12 +99,13 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    gap: 12px;
     padding: 16px 20px;
-    background: white;
+    background: var(--surface);
     border-bottom: 1px solid rgba(0, 0, 0, 0.05);
 
     .drawerCloseBtn {
-      background: #f1f5f9;
+      background: var(--surface-2);
       border: none;
       width: 40px;
       height: 40px;
@@ -120,7 +121,7 @@
 
       &:active {
         transform: scale(0.9);
-        background: #e2e8f0;
+        background: var(--border-solid);
       }
     }
   }
@@ -160,7 +161,7 @@
       }
 
       &:hover:not(.active) {
-        background: #f8fafc;
+        background: var(--surface-2);
         transform: translateX(5px);
       }
     }
@@ -171,7 +172,7 @@
   }
 
   .mobileAccountBox {
-    background: white;
+    background: var(--surface);
     border-radius: 20px;
     padding: 20px;
     border: 1px solid rgba(0, 0, 0, 0.05);
@@ -225,7 +226,7 @@
     width: 100%;
     padding: 16px;
     text-align: center;
-    background: #f8fafc;
+    background: var(--surface-2);
     border: 1px solid vars.$border-color;
     border-radius: 16px;
     color: vars.$text-dark;
@@ -240,7 +241,7 @@
     text-align: center;
     background: vars.$primary-blue;
     border-radius: 16px;
-    color: #0f172a;
+    color: var(--text);
     font-weight: 800;
     text-decoration: none;
     box-shadow: 0 8px 16px rgba(0, 255, 255, 0.25);

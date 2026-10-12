@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Star, MapPin, Quotes } from "phosphor-react";
+import { Link } from "react-router-dom";
 import styles from "./Testimonials.module.scss";
 import Marquee from "../../../../components/Ui/Marquee/Marquee";
 import {
@@ -38,8 +39,10 @@ const Testimonials: React.FC = () => {
     fetchData();
   }, []);
 
-  const firstColumn = reviews.slice(0, Math.ceil(reviews.length / 2));
-  const secondColumn = reviews.slice(Math.ceil(reviews.length / 2));
+  // Two rows only once there is enough feedback; otherwise one row so no marquee renders empty.
+  const twoRows = reviews.length >= 6;
+  const firstColumn = twoRows ? reviews.slice(0, Math.ceil(reviews.length / 2)) : reviews;
+  const secondColumn = twoRows ? reviews.slice(Math.ceil(reviews.length / 2)) : [];
 
   const TestimonialCard = ({ rev }: { rev: TestimonialItem }) => (
     <div className={styles.testimonialCard}>
@@ -55,13 +58,13 @@ const Testimonials: React.FC = () => {
         
         <div className={styles.serviceTag}>
           <span className={styles.serviceName}>
-            {rev.nameService || "Travel AI Service"}
+            {rev.nameService || "VivuGo"}
           </span>
         </div>
 
         <div className={styles.stars}>
           {[...Array(5)].map((_, i) => (
-            <Star key={i} weight="fill" />
+            <Star key={i} weight={i < Math.round(rev.rating ?? 5) ? "fill" : "regular"} />
           ))}
         </div>
       </div>
@@ -131,11 +134,13 @@ const Testimonials: React.FC = () => {
                   <TestimonialCard key={rev.id} rev={rev} />
                 ))}
               </Marquee>
-              <Marquee reverse pauseOnHover duration="45s" className={styles.marqueeRow}>
-                {secondColumn.map((rev) => (
-                  <TestimonialCard key={rev.id} rev={rev} />
-                ))}
-              </Marquee>
+              {secondColumn.length > 0 && (
+                <Marquee reverse pauseOnHover duration="45s" className={styles.marqueeRow}>
+                  {secondColumn.map((rev) => (
+                    <TestimonialCard key={rev.id} rev={rev} />
+                  ))}
+                </Marquee>
+              )}
               
               <div className={styles.fadeLeft}></div>
               <div className={styles.fadeRight}></div>
@@ -146,6 +151,13 @@ const Testimonials: React.FC = () => {
               title="Chưa có đánh giá nào từ cộng đồng"
               description="Hệ thống đang chờ đợi những chia sẻ đầu tiên của các bạn!"
             />
+          )}
+          {!loading && !error && (
+            <p style={{ textAlign: "center", marginTop: 24 }}>
+              <Link to="/review" style={{ color: "#20b2aa", fontWeight: 700 }}>
+                Viết đánh giá của bạn →
+              </Link>
+            </p>
           )}
         </div>
       </div>

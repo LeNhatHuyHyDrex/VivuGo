@@ -2,12 +2,12 @@ $primary: #33d7d1;
 $navy: #1e293b;
 
 .insightCard {
-  background: white;
+  background: var(--surface);
   border-radius: 30px;
   padding: 25px;
   position: relative;
   overflow: hidden;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.04);
   display: flex;
   flex-direction: column;

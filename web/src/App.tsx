@@ -15,24 +15,49 @@ import PreferenceModal from "./components/Modals/PreferenceModal/PreferenceModal
 import { useSession } from "./context/SessionContext";
 import { useSiteSettings } from "./context/SiteSettingsContext";
 
+// A page chunk can go stale after a deploy or a dev re-optimize; reload once instead of rendering blank.
+const pageLoaders: Array<() => Promise<unknown>> = [];
+function page<T extends React.ComponentType<any>>(loader: () => Promise<{ default: T }>) {
+  pageLoaders.push(loader);
+  const key = "vivugo-chunk-reload";
+  return lazy(() =>
+    loader().then((mod) => {
+      try { sessionStorage.removeItem(key); } catch { /* ignore */ }
+      return mod;
+    }, (error) => {
+      try {
+        if (!sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, "1");
+          window.location.reload();
+          return new Promise<{ default: T }>(() => undefined);
+        }
+        sessionStorage.removeItem(key);
+      } catch {
+        // storage unavailable: surface the error
+      }
+      throw error;
+    }),
+  );
+}
+
 // Lazy loading pages
 const Home = lazy(() => import("./pages/Home/Home"));
-const Auth = lazy(() => import("./pages/Auth/Auth"));
-const Explore = lazy(() => import("./pages/Explore/Explore"));
-const Review = lazy(() => import("./pages/Review/Review"));
-const SampleItinerary = lazy(() => import("./pages/SampleItinerary/SampleItinerary"));
-const DestinationDetail = lazy(() => import("./pages/DestinationDetail/DestinationDetail"));
-const News = lazy(() => import("./pages/News/News"));
-const NewsDetail = lazy(() => import("./pages/NewsDetail/NewsDetail"));
-const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard"));
-const Planner = lazy(() => import("./pages/Planner/Planner"));
-const Profile = lazy(() => import("./pages/Profile/Profile"));
-const ForgotPassword = lazy(() => import("./pages/Auth/ForgotPassword/ForgotPassword"));
-const ItineraryDetail = lazy(() => import("./pages/ItineraryDetail/ItineraryDetail"));
-const NearbyServiceDetail = lazy(() => import("./pages/NearbyServiceDetail/NearbyServiceDetail"));
-const NearbyServices = lazy(() => import("./pages/NearbyServices/NearbyServices"));
-const Stays = lazy(() => import("./pages/Stays/Stays"));
-const Partner = lazy(() => import("./pages/Partner/Partner"));
+const Auth = page(() => import("./pages/Auth/Auth"));
+const Explore = page(() => import("./pages/Explore/Explore"));
+const Review = page(() => import("./pages/Review/Review"));
+const SampleItinerary = page(() => import("./pages/SampleItinerary/SampleItinerary"));
+const DestinationDetail = page(() => import("./pages/DestinationDetail/DestinationDetail"));
+const News = page(() => import("./pages/News/News"));
+const NewsDetail = page(() => import("./pages/NewsDetail/NewsDetail"));
+const Dashboard = page(() => import("./pages/Dashboard/Dashboard"));
+const Planner = page(() => import("./pages/Planner/Planner"));
+const Profile = page(() => import("./pages/Profile/Profile"));
+const ForgotPassword = page(() => import("./pages/Auth/ForgotPassword/ForgotPassword"));
+const ItineraryDetail = page(() => import("./pages/ItineraryDetail/ItineraryDetail"));
+const NearbyServiceDetail = page(() => import("./pages/NearbyServiceDetail/NearbyServiceDetail"));
+const NearbyServices = page(() => import("./pages/NearbyServices/NearbyServices"));
+const Stays = page(() => import("./pages/Stays/Stays"));
+const Partner = page(() => import("./pages/Partner/Partner"));
 
 // Component để quản lý NProgress khi chuyển trang
 const SuspenseLayout = ({ children }: { children: React.ReactNode }) => {
@@ -45,6 +70,15 @@ const SuspenseLayout = ({ children }: { children: React.ReactNode }) => {
 
   return <>{children}</>;
 };
+
+// Once the first page is up, fetch the other page chunks in idle time so menu navigation is instant.
+if (typeof window !== "undefined") {
+  const warm = () => pageLoaders.forEach((load) => void load().catch(() => undefined));
+  window.addEventListener("load", () => {
+    if ("requestIdleCallback" in window) window.requestIdleCallback(warm, { timeout: 4000 });
+    else setTimeout(warm, 2500);
+  });
+}
 
 function App() {
   const [showPreferenceModal, setShowPreferenceModal] = useState(false);

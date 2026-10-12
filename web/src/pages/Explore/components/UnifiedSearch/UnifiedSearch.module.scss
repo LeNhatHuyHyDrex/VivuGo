@@ -36,7 +36,7 @@
   }
 
   &.active {
-    color: #1e293b;
+    color: var(--text);
     
     &::after {
       content: '';
@@ -118,7 +118,7 @@
 
 .moodChip {
   background: transparent;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   color: #94a3b8;
   padding: 4px 12px;
   border-radius: 20px;
@@ -152,11 +152,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background: #f8fafc;
+  background: var(--surface-2);
   padding: 4px 10px;
   border-radius: 100px;
   pointer-events: none;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border);
   
   span {
     font-size: 0.6rem;

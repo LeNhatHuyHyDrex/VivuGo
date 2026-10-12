@@ -4,10 +4,10 @@ $dark: #1a1a1a;
 $lightText: #718096;
 
 .tripCard {
-  background: white;
+  background: var(--surface);
   border-radius: 24px;
   overflow: hidden;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
@@ -110,7 +110,7 @@ $lightText: #718096;
 }
 
 .timelineSection {
-  background: #f8fafc;
+  background: var(--surface-2);
   padding: 15px;
   border-radius: 20px;
   margin-bottom: 20px;
@@ -121,7 +121,7 @@ $lightText: #718096;
     gap: 8px;
     font-size: 11px;
     font-weight: 800;
-    color: #64748b;
+    color: var(--text-muted);
     margin-bottom: 12px;
     svg { color: $primary; }
     .progressText { margin-left: auto; color: $primary; font-size: 12px; }
@@ -130,7 +130,7 @@ $lightText: #718096;
   .progressBar {
      width: 100%;
      height: 6px;
-     background: #e2e8f0;
+     background: var(--border-solid);
      border-radius: 100px;
      margin-bottom: 15px;
      overflow: hidden;
@@ -157,7 +157,7 @@ $lightText: #718096;
       .customCheckbox {
         position: absolute;
         inset: 0;
-        background: white;
+        background: var(--surface);
         border: 2px solid #cbd5e1;
         border-radius: 50%;
         display: flex; align-items: center; justify-content: center;
@@ -178,7 +178,7 @@ $lightText: #718096;
   align-items: center;
   gap: 10px;
   padding-top: 20px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--border);
 
   .btnView {
     flex: 1;
@@ -206,10 +206,10 @@ $lightText: #718096;
   .btnCircle {
     width: 38px; height: 38px;
     border-radius: 10px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
     display: flex; align-items: center; justify-content: center;
-    color: #64748b;
+    color: var(--text-muted);
     cursor: pointer;
     transition: 0.3s;
     &:hover { background: white; color: $primary; border-color: $primary; }

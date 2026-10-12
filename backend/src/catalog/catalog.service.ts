@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import {
   CatalogBookability,
@@ -133,7 +133,7 @@ const DEMO_ITEMS: CatalogItem[] = [
 ];
 
 @Injectable()
-export class CatalogService {
+export class CatalogService implements OnApplicationBootstrap {
   private readonly serpApiCache = new Map<string, { expiresAt: number; response: CatalogListResponse }>();
   private readonly googlePlacesCache = new Map<string, { expiresAt: number; response: CatalogListResponse }>();
   private readonly providerTimeoutMs = 8_000;
@@ -158,7 +158,30 @@ export class CatalogService {
     return this.filterAndRank(DEMO_ITEMS, query);
   }
 
-  async listPersisted(query: CatalogListQuery = {}): Promise<CatalogListResponse> {
+  /**
+   * The persisted catalog is loaded whole and filtered in memory, which costs three sequential DB phases.
+   * Concurrent and back-to-back requests share one load for a few seconds; admin approvals show up
+   * within that window.
+   */
+  private persistedSnapshot?: { items: Promise<CatalogItem[]>; expiresAt: number };
+
+  /** Warm the snapshot so the first visitor after a restart doesn't pay the cold load. */
+  onApplicationBootstrap(): void {
+    if (this.prisma) void this.loadPersistedItems().catch(() => undefined);
+  }
+
+  private loadPersistedItems(): Promise<CatalogItem[]> {
+    const now = Date.now();
+    if (this.persistedSnapshot && this.persistedSnapshot.expiresAt > now) return this.persistedSnapshot.items;
+    const items = this.queryPersistedItems();
+    this.persistedSnapshot = { items, expiresAt: now + 15_000 };
+    items.catch(() => {
+      if (this.persistedSnapshot?.items === items) this.persistedSnapshot = undefined;
+    });
+    return items;
+  }
+
+  private async queryPersistedItems(): Promise<CatalogItem[]> {
     let persisted: CatalogItem[] = [];
     if (this.prisma) {
       const [places, restaurants, accommodations] = await Promise.all([
@@ -189,6 +212,31 @@ export class CatalogService {
     } else if (!this.demoDataAllowed) {
       throw new Error('Catalog database is not configured.');
     }
+    return persisted;
+  }
+
+  /** Drops the cached persisted snapshot so the next read reflects admin edits. */
+  invalidatePersisted(): void {
+    this.persistedSnapshot = undefined;
+  }
+
+  /** Persisted (database) items only, filtered/ranked like the public list. Used by admin curation search. */
+  async searchPersisted(query: CatalogListQuery): Promise<CatalogListResponse> {
+    return this.filterAndRank(await this.loadPersistedItems(), query);
+  }
+
+  /** Resolves `(type, id)` refs to active persisted items, keeping the caller's order and skipping unknown ones. */
+  async resolvePersisted(refs: Array<{ type: string; id: string }>): Promise<CatalogItem[]> {
+    const all = await this.loadPersistedItems();
+    const byKey = new Map(all.map((item) => [`${item.type}:${item.id}`, item]));
+    return refs.flatMap((ref) => {
+      const item = byKey.get(`${ref.type}:${ref.id}`);
+      return item ? [item] : [];
+    });
+  }
+
+  async listPersisted(query: CatalogListQuery = {}): Promise<CatalogListResponse> {
+    let persisted = await this.loadPersistedItems();
     if (persisted.length === 0 && this.demoDataAllowed) persisted = DEMO_ITEMS;
 
     const external: CatalogItem[] = [];

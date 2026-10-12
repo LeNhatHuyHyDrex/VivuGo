@@ -4,14 +4,14 @@
   width: 100%;
   height: 100%;
   position: relative;
-  background: #f8fafc;
+  background: var(--surface-2);
   z-index: 1;
 
   :global {
     .leaflet-container {
       width: 100%;
       height: 100%;
-      background: #f1f5f9;
+      background: var(--surface-2);
     }
 
     // MODERN MARKER STYLES
@@ -58,7 +58,7 @@
     .iti-map-marker-pin {
       width: 36px;
       height: 36px;
-      background: #fff;
+      background: var(--surface);
       border-radius: 50% 50% 50% 0;
       transform: rotate(-45deg);
       display: flex;
@@ -161,7 +161,7 @@
   transition: all 0.3s;
 
   &:hover {
-    background: #fff;
+    background: var(--surface);
     color: vars.$brand-cyan;
     transform: scale(1.05);
   }
@@ -249,7 +249,7 @@
 .exploreMarkerIcon {
   width: 28px;
   height: 28px;
-  background: #fff;
+  background: var(--surface);
   border-radius: 50%;
   transform: rotate(45deg);
   display: flex;
@@ -264,7 +264,7 @@
 }
 
 .exploreMarkerLabel {
-  background: #fff;
+  background: var(--surface);
   padding: 6px 14px;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.1);
@@ -272,7 +272,7 @@
   z-index: -1;
   white-space: nowrap;
   font-weight: 800;
-  color: #1e293b;
+  color: var(--text);
   font-size: 12px;
   border: 1px solid rgba(0,0,0,0.05);
   transition: all 0.3s;
@@ -383,13 +383,13 @@
         margin: 0;
         font-size: 15px;
         font-weight: 850;
-        color: #1e293b;
+        color: var(--text);
       }
 
       .popupAddr {
         margin: 0;
         font-size: 11px;
-        color: #64748b;
+        color: var(--text-muted);
         line-height: 1.4;
       }
 
@@ -414,9 +414,9 @@
         .popupBadge {
           font-size: 10px;
           padding: 2px 8px;
-          background: #f1f5f9;
+          background: var(--surface-2);
           border-radius: 4px;
-          color: #64748b;
+          color: var(--text-muted);
           font-weight: 700;
         }
       }

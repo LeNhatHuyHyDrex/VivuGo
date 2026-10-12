@@ -15,9 +15,9 @@
   .tabBtn {
     padding: 12px 28px;
     border-radius: 16px;
-    border: 1px solid #e2e8f0;
-    background: #ffffff;
-    color: #64748b;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
     font-weight: 700;
     font-size: 14px;
     white-space: nowrap;

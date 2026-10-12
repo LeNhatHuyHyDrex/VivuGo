@@ -109,8 +109,8 @@
   z-index: 100;
   transition: all 0.3s;
   &:hover {
-    background: white;
-    color: #0f172a;
+    background: var(--surface);
+    color: var(--text);
     transform: translateX(-5px);
   }
 }
@@ -138,7 +138,7 @@
   cursor: pointer;
   transition: all 0.3s;
   &:hover {
-    background: white;
+    background: var(--surface);
     color: #ef4444;
     transform: translateY(-3px);
   }
@@ -177,8 +177,8 @@
 
 .getDirectionsBtn {
   padding: 14px 32px;
-  background: white;
-  color: #0f172a;
+  background: var(--surface);
+  color: var(--text);
   border-radius: 16px;
   font-weight: 800;
   text-decoration: none;
@@ -205,7 +205,7 @@
   align-items: center;
   gap: 14px;
   padding: 12px 24px;
-  background: white;
+  background: var(--surface);
   border-radius: 20px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
   
@@ -269,7 +269,7 @@
   gap: 14px;
   font-size: 1.5rem;
   font-weight: 900;
-  color: #0f172a;
+  color: var(--text);
   margin: 0 0 24px;
   svg { color: #33d7d1; }
 }
@@ -282,7 +282,7 @@
 }
 
 .aiInsightBox {
-  background: white;
+  background: var(--surface);
   padding: 24px;
   border-radius: 20px;
   display: flex;
@@ -298,14 +298,14 @@
 }
 
 .infoGlassItem {
-  background: white;
+  background: var(--surface);
   padding: 24px;
   border-radius: 24px;
   display: flex;
   align-items: center;
   gap: 20px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.02);
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border);
   transition: all 0.3s;
   
   &:hover {
@@ -368,10 +368,10 @@
   }
   
   .reviewItemSmall {
-    background: white;
+    background: var(--surface);
     padding: 20px;
     border-radius: 20px;
-    border: 1px solid #f1f5f9;
+    border: 1px solid var(--border);
     
     .revHeader {
       display: flex;
@@ -387,10 +387,10 @@
     width: 100%;
     padding: 14px;
     background: transparent;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border);
     border-radius: 16px;
     font-weight: 700;
-    color: #64748b;
+    color: var(--text-muted);
     cursor: pointer;
     &:hover { background: #f8fafc; color: #0f172a; border-color: #94a3b8; }
   }
@@ -431,12 +431,12 @@
   align-items: center;
   justify-content: center;
   gap: 24px;
-  background: #f8fafc;
+  background: var(--surface-2);
   
   .loader {
     width: 60px;
     height: 60px;
-    border: 6px solid #e2e8f0;
+    border: 6px solid var(--border);
     border-top: 6px solid #33d7d1;
     border-radius: 50%;
     animation: spin 1s linear infinite;

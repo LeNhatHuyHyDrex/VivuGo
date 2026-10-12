@@ -2,6 +2,7 @@
 
 import { FormEvent, useState, type ReactNode } from 'react';
 import { useSession, type Role } from '@/lib/session';
+import ThemeToggle from '@/components/theme-toggle';
 
 /**
  * Session-aware route gate.
@@ -61,11 +62,11 @@ export default function AuthGate({
 
   const shell = (content: ReactNode) => (
     <main className="grid min-h-screen bg-vivugo-neutral-50 lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-vivugo-space-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <section className="relative hidden overflow-hidden bg-vivugo-space-900 bg-gradient-to-br from-vivugo-space-800 to-vivugo-space-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-vivugo-purple-600/30 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-vivugo-sky-500/20 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl text-lg font-black shadow-violet" style={{ backgroundImage: 'linear-gradient(135deg,#7C3AED,#4F46E5)' }}>V</span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl text-lg font-black shadow-violet" style={{ backgroundImage: 'linear-gradient(135deg,#33D7D1,#14B8A6)' }}>V</span>
           <p className="text-lg font-black">VivuGo <span className="text-vivugo-purple-400">{portalName}</span></p>
         </div>
         <div className="relative max-w-md">
@@ -79,7 +80,8 @@ export default function AuthGate({
         </div>
         <p className="relative text-xs text-slate-500">Mọi thao tác được bảo vệ bởi Firebase và phân quyền theo vai trò.</p>
       </section>
-      <section className="flex items-center justify-center p-6">
+      <section className="relative flex items-center justify-center p-6">
+        <ThemeToggle className="absolute right-5 top-5" />
         <div className="w-full max-w-md animate-fade-up">{content}</div>
       </section>
     </main>

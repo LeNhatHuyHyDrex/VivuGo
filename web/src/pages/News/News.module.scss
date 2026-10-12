@@ -6,7 +6,7 @@ $lightText: #718096;
 $bg: #f0f7f9;
 
 .newsPage {
-  background: $bg;
+  background: var(--bg);
   min-height: 100vh;
   margin-top: 0; // Xóa margin để ảnh tràn lên trên
 }
@@ -156,14 +156,14 @@ $bg: #f0f7f9;
   grid-column: 1 / -1;
   text-align: center;
   padding: 100px 20px;
-  background: #fff;
+  background: var(--surface);
   border-radius: 32px;
   width: 100%;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
 
   p {
     font-size: 20px;
-    color: $lightText;
+    color: var(--text-muted);
   }
 }
 
@@ -181,8 +181,8 @@ $bg: #f0f7f9;
     padding: 10px 20px;
     border-radius: 12px;
     border: 1px solid #edf2f7;
-    background: #fff;
-    color: $dark;
+    background: var(--surface);
+    color: var(--text);
     font-weight: 700;
     cursor: pointer;
     transition: all 0.3s;
@@ -210,8 +210,8 @@ $bg: #f0f7f9;
       justify-content: center;
       border-radius: 12px;
       border: 1px solid #edf2f7;
-      background: #fff;
-      color: $dark;
+      background: var(--surface);
+      color: var(--text);
       font-weight: 700;
       cursor: pointer;
       transition: all 0.3s;
@@ -239,4 +239,25 @@ $bg: #f0f7f9;
   display: flex;
   justify-content: center;
   padding: 40px 0;
+}
+
+.writeBtn {
+  margin-top: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 30px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #00ced1 0%, #008b8b 100%);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 168, 162, 0.4);
+  transition: transform 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
 }

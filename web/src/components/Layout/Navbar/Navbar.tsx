@@ -18,6 +18,8 @@ import {
   YoutubeLogo,
   ShieldCheck,
   Storefront,
+  Sun,
+  Moon,
 } from "@phosphor-icons/react";
 import { toast } from "react-toastify";
 import styles from "./Navbar.module.scss";
@@ -27,6 +29,7 @@ import {
   fetchExploreCatalog,
   type ExploreCatalogItem,
 } from "../../../services/exploreCatalogService";
+import { useTheme } from "../../../context/ThemeContext";
 import { useSession } from "../../../context/SessionContext";
 import { useSiteSettings } from "../../../context/SiteSettingsContext";
 
@@ -47,6 +50,8 @@ const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const site = useSiteSettings();
+  const { theme, toggleTheme } = useTheme();
+  const themeLabel = theme === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
 
   useEffect(() => {
     const handleScroll = () => {
@@ -140,6 +145,9 @@ const Navbar: React.FC = () => {
         </nav>
 
         <div className={styles.navActions}>
+          <button type="button" className={styles.themeToggle} onClick={toggleTheme} aria-label={themeLabel} title={themeLabel}>
+            {theme === "dark" ? <Sun size={20} weight="bold" /> : <Moon size={20} weight="bold" />}
+          </button>
         
           
           {isLoggedIn ? (
@@ -195,6 +203,9 @@ const Navbar: React.FC = () => {
         <div className={`${styles.mobileDrawer} ${isMenuOpen ? styles.open : ""}`}>
           <div className={styles.mobileDrawerContent}>
             <div className={styles.drawerHeader}>
+              <button type="button" className={styles.themeToggle} onClick={toggleTheme} aria-label={themeLabel}>
+                {theme === "dark" ? <Sun size={22} weight="bold" /> : <Moon size={22} weight="bold" />}
+              </button>
               <button className={styles.drawerCloseBtn} onClick={() => setIsMenuOpen(false)} aria-label="Đóng menu">
                 <X size={24} weight="bold" />
               </button>

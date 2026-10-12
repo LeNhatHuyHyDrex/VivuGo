@@ -1,7 +1,7 @@
 @use "../../components/styles/variables.scss" as vars;
 
 .explorePage {
-  background-color: #ffffff;
+  background-color: var(--surface);
   min-height: 100vh;
 }
 
@@ -332,9 +332,9 @@
 
 /* TOP FILTER BAR */
 .topFilterBar {
-  background: white;
+  background: var(--surface);
   padding: 40px 60px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border);
   position: relative;
   z-index: 50;
 
@@ -359,7 +359,7 @@
 
 .viewModeToggle {
   display: flex;
-  background: #f1f5f9;
+  background: var(--surface-2);
   padding: 4px;
   border-radius: 8px;
 
@@ -371,13 +371,13 @@
     justify-content: center;
     border: none;
     background: transparent;
-    color: #64748b;
+    color: var(--text-muted);
     cursor: pointer;
     border-radius: 6px;
     transition: all 0.3s ease;
 
     &.active {
-      background: white;
+      background: var(--surface);
       color: #33d7d1;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
     }
@@ -409,7 +409,7 @@
   border-radius: 24px;
   overflow: hidden;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border);
 }
 
 /* FLOATING ROUTE PANEL */

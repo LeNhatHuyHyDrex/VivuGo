@@ -6,7 +6,7 @@
 
   .inputContainer {
     position: relative;
-    background: white;
+    background: var(--surface);
     padding: 8px 15px;
     display: flex;
     justify-content: center;
@@ -17,12 +17,12 @@
     transition: all 400ms cubic-bezier(0.23, 1, 0.32, 1);
     transform-style: preserve-3d;
     transform: rotateX(8deg) rotateY(-10deg); // Reduced tilt
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.04);
 
     &:hover, &:focus-within {
       transform: rotateX(0deg) rotateY(0deg) scale(1.02);
-      background: white;
+      background: var(--surface);
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
     }
   }
@@ -84,7 +84,7 @@
     background: transparent;
     font-size: 15px;
     font-weight: 600;
-    color: #1e293b;
+    color: var(--text);
 
     &::placeholder {
       color: #94a3b8;

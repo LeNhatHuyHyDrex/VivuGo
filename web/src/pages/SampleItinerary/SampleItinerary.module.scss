@@ -5,7 +5,7 @@ $dark: #1a1a1a;
 $lightText: #718096;
 
 .pageWrapper {
-  background: #f8fafc;
+  background: var(--surface-2);
   min-height: 100vh;
   // margin-top: 70px;
 }
@@ -37,14 +37,14 @@ $lightText: #718096;
   grid-column: 1 / -1;
   text-align: center;
   padding: 80px 20px;
-  background: #fff;
+  background: var(--surface);
   border-radius: 30px;
   width: 100%;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
 
   p {
     font-size: 18px;
-    color: #64748b;
+    color: var(--text-muted);
     margin-bottom: 24px;
   }
 
@@ -73,13 +73,13 @@ $lightText: #718096;
   gap: 16px;
   margin-top: 80px;
   padding: 12px;
-  background: #fff;
+  background: var(--surface);
   border-radius: 20px;
   width: fit-content;
   margin-left: auto;
   margin-right: auto;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border);
 
   .pageNavBtn {
     display: flex;
@@ -87,8 +87,8 @@ $lightText: #718096;
     gap: 8px;
     padding: 10px 16px;
     border-radius: 12px;
-    border: 1px solid #f1f5f9;
-    background: #fff;
+    border: 1px solid var(--border);
+    background: var(--surface);
     color: $dark;
     font-weight: 700;
     font-size: 14px;
@@ -120,13 +120,13 @@ $lightText: #718096;
       border-radius: 12px;
       border: 1px solid transparent;
       background: transparent;
-      color: #64748b;
+      color: var(--text-muted);
       font-weight: 700;
       cursor: pointer;
       transition: all 0.3s;
 
       &:hover {
-        background: #f1f5f9;
+        background: var(--surface-2);
         color: $primary;
       }
 
@@ -153,7 +153,7 @@ $lightText: #718096;
   grid-column: 1 / -1;
   text-align: center;
   padding: 60px;
-  background: #fff;
+  background: var(--surface);
   border-radius: 30px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
 

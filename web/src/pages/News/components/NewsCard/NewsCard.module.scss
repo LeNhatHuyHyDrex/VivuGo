@@ -4,7 +4,7 @@ $dark: #1a1a1a;
 $lightText: #718096;
 
 .card {
-  background: white;
+  background: var(--surface);
   border-radius: 24px;
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
@@ -62,8 +62,8 @@ $lightText: #718096;
       position: absolute;
       top: 15px;
       left: 15px;
-      background: #fff;
-      color: $dark;
+      background: var(--surface);
+      color: var(--text);
       padding: 6px 14px;
       border-radius: 10px;
       font-size: 12px;
@@ -85,7 +85,7 @@ $lightText: #718096;
       margin-bottom: 12px;
       font-size: 12px;
       font-weight: 700;
-      color: $lightText;
+      color: var(--text-muted);
 
       span {
         display: flex;
@@ -96,7 +96,7 @@ $lightText: #718096;
 
     .title {
       font-size: 16px;
-      color: $navy;
+      color: var(--text);
       margin-bottom: 12px;
       line-height: 1.4;
       font-weight: 700;
@@ -119,11 +119,41 @@ $lightText: #718096;
       overflow: hidden;
     }
 
-    .link {
+    .authorRow {
+      margin-bottom: 10px;
+      min-width: 0;
+    }
+
+    .footer {
       margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stats {
+      display: inline-flex;
+      gap: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+
+      span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .liked {
+        color: #e11d48;
+      }
+    }
+
+    .link {
       background: none;
       border: none;
-      color: $navy;
+      color: var(--text);
       font-weight: 800;
       display: flex;
       align-items: center;

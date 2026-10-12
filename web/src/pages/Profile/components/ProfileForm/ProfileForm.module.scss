@@ -62,12 +62,12 @@
     h3 {
       font-size: 1.15rem;
       font-weight: 700;
-      color: #1e293b;
+      color: var(--text);
       margin: 0;
     }
     p {
       font-size: 13px;
-      color: #64748b;
+      color: var(--text-muted);
       margin: 2px 0 0;
     }
   }
@@ -83,13 +83,13 @@
   background: rgba(248, 250, 252, 0.5);
   padding: 20px;
   border-radius: 16px;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border);
   transition: all 0.3s ease;
 
   &:hover {
-    background: white;
+    background: var(--surface);
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.03);
-    border-color: #e2e8f0;
+    border-color: var(--border);
   }
 }
 
@@ -137,12 +137,12 @@
   textarea {
     width: 100%;
     padding: 16px 20px;
-    border: 1.5px solid #f1f5f9;
+    border: 1.5px solid var(--border);
     border-radius: 12px;
     font-family: inherit;
     font-size: 14px;
-    color: #1e293b;
-    background: white;
+    color: var(--text);
+    background: var(--surface);
     outline: none;
     transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
     resize: none;
@@ -211,8 +211,8 @@
     border-radius: 14px;
     font-size: 14px;
     font-weight: 500;
-    color: #1e293b;
-    background: white;
+    color: var(--text);
+    background: var(--surface);
     outline: none;
     transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 
@@ -223,7 +223,7 @@
     &:focus {
       border-color: #33d7d1;
       box-shadow: 0 0 0 4px rgba(51, 215, 209, 0.1);
-      background: white;
+      background: var(--surface);
     }
   }
 

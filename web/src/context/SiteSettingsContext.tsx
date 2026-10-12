@@ -9,6 +9,7 @@ export interface SiteSettings {
   mobileLogoUrl: string | null;
   faviconUrl: string | null;
   chatbotEnabled: boolean;
+  pressFeedEnabled: boolean;
   chatbotGreeting: string;
   noDataFallbackMessage: string;
   contactEmail: string;
@@ -33,6 +34,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   mobileLogoUrl: null,
   faviconUrl: null,
   chatbotEnabled: true,
+  pressFeedEnabled: true,
   chatbotGreeting: "Xin chào! Mình có thể giúp gì cho chuyến đi của bạn?",
   noDataFallbackMessage: "Chưa có dữ liệu cho mục này — vui lòng quay lại sau.",
   contactEmail: "",

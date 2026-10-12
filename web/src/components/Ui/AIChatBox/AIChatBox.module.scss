@@ -275,7 +275,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-    background: white;
+    background: var(--surface);
 
     h3 {
       font-size: 16px;
@@ -285,9 +285,9 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
     }
 
     .closeHistoryBtn {
-      background: #f1f5f9;
+      background: var(--surface-2);
       border: none;
-      color: #64748b;
+      color: var(--text-muted);
       cursor: pointer;
       width: 28px;
       height: 28px;
@@ -298,7 +298,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
       transition: all 0.2s ease;
 
       &:hover {
-        background: #e2e8f0;
+        background: var(--border-solid);
         color: $dark;
       }
     }
@@ -311,7 +311,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
     display: flex;
     flex-direction: column;
     gap: 12px;
-    background: #f8fafc;
+    background: var(--surface-2);
 
     .historyLoading {
       display: flex;
@@ -320,7 +320,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
       justify-content: center;
       gap: 12px;
       height: 200px;
-      color: #64748b;
+      color: var(--text-muted);
       font-size: 14px;
 
       .spinner {
@@ -334,7 +334,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
     }
 
     .sessionCard {
-      background: white;
+      background: var(--surface);
       border: 1px solid rgba(0, 0, 0, 0.03);
       padding: 16px;
       border-radius: 16px;
@@ -364,7 +364,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
         display: flex;
         align-items: center;
         gap: 16px;
-        color: #64748b;
+        color: var(--text-muted);
 
         svg {
           color: $primary;
@@ -442,7 +442,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background: #f8fafc;
+  background: var(--surface-2);
   scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: rgba($primary, 0.2) transparent;
@@ -551,7 +551,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
       }
 
       .bubble {
-        background: white;
+        background: var(--surface);
         color: $dark;
         border-radius: 24px 24px 24px 4px;
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
@@ -591,7 +591,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
       animation: fadeIn 0.5s ease-out both;
 
       .chip {
-        background: white;
+        background: var(--surface);
         border: 1px solid rgba($primary, 0.15);
         color: $primary;
         padding: 8px 16px;
@@ -625,7 +625,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
       width: 100%;
 
       .hotelCard {
-        background: #f8fafc;
+        background: var(--surface-2);
         border-radius: 20px;
         overflow: hidden;
         display: flex;
@@ -635,7 +635,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
         transition: all 0.3s ease;
 
         &:hover {
-          background: white;
+          background: var(--surface);
           transform: translateY(-3px);
           box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
           border-color: rgba($primary, 0.2);
@@ -743,7 +743,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
 
 .footer {
   padding: 16px 20px 20px;
-  background: white;
+  background: var(--surface);
   border-top: 1px solid rgba(0, 0, 0, 0.05);
 }
 
@@ -756,7 +756,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
   input {
     flex: 1;
     height: 48px;
-    background: #f8fafc;
+    background: var(--surface-2);
     border: 1.5px solid transparent;
     border-radius: 24px;
     padding: 0 20px;
@@ -771,7 +771,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
     }
 
     &:focus {
-      background: white;
+      background: var(--surface);
       border-color: $primary;
       box-shadow: 0 8px 25px rgba($primary, 0.15);
     }
@@ -805,7 +805,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
 
 // Selection Form & Dashboard
 .selectionForm {
-  background: white;
+  background: var(--surface);
   border-radius: 24px;
   padding: 20px;
   border: 1px solid rgba(0, 0, 0, 0.05);
@@ -826,7 +826,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
     }
 
     .backBtn {
-      background: #f1f5f9;
+      background: var(--surface-2);
       color: $slate;
       border: none;
       padding: 6px 14px;
@@ -851,7 +851,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
 }
 
 .actionCard {
-  background: #f8fafc;
+  background: var(--surface-2);
   border: 1px solid transparent;
   border-radius: 20px;
   padding: 20px 12px;
@@ -876,7 +876,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
   }
 
   &:hover {
-    background: white;
+    background: var(--surface);
     border-color: $primary;
     transform: translateY(-4px);
     box-shadow: 0 12px 25px rgba($primary, 0.12);
@@ -928,7 +928,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
 }
 
 .formCard {
-  background: #f8fafc;
+  background: var(--surface-2);
   border: 1px solid transparent;
   border-radius: 18px;
   padding: 12px;
@@ -1007,7 +1007,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
   }
 
   &:hover {
-    background: white;
+    background: var(--surface);
     border-color: $primary;
     box-shadow: 0 8px 20px rgba($primary, 0.08);
     transform: translateY(-2px);
@@ -1023,7 +1023,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
   width: 100%;
 
   .activityCard {
-    background: #f8fafc;
+    background: var(--surface-2);
     border-radius: 20px;
     padding: 16px;
     border: 1px solid rgba(0, 0, 0, 0.03);
@@ -1032,7 +1032,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
     box-sizing: border-box;
 
     &:hover {
-      background: white;
+      background: var(--surface);
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
       border-color: rgba($primary, 0.2);
     }
@@ -1193,7 +1193,7 @@ $shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.25);
 }
 
 .quickActionChip {
-  background: white;
+  background: var(--surface);
   border: 1px solid rgba($primary, 0.15);
   color: $primary;
   padding: 8px 16px;

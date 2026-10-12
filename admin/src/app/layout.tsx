@@ -21,6 +21,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <html lang="vi" className="scroll-smooth" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem('vivugo-admin-theme');if(t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`,
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -28,7 +33,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-vivugo-neutral-50 antialiased">
+      <body className="min-h-screen bg-vivugo-neutral-50 text-vivugo-neutral-800 antialiased">
         <SessionProvider>
           <AuthGate requiredRole="ADMIN" portalName="Admin">
             <AdminShell>{children}</AdminShell>

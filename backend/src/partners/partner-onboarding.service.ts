@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { AuthService } from '../auth/auth.service';
 import { PrismaService } from '../database/prisma.service';
 
 /**
@@ -80,7 +81,10 @@ const view = (row: ProfileRow) => ({
 
 @Injectable()
 export class PartnerOnboardingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly auth?: AuthService,
+  ) {}
 
   // ─── Applicant (web) ───
 
@@ -216,6 +220,8 @@ export class PartnerOnboardingService {
         await tx.restaurant.updateMany({ where: { partnerId: id, partnerStatus: 'ACTIVE' }, data: { partnerStatus: 'SUSPENDED', status: 'INACTIVE', reviewReason: `Đối tác bị tạm ngưng: ${note}` } });
       }
     });
+    // Partner role/scope just changed; don't let a cached principal keep the old portal access.
+    this.auth?.invalidatePrincipal(partner.userId);
     return this.prisma.partnerProfile.findUnique({ where: { id }, select: PROFILE_SELECT }).then((row) => (row ? view(row) : null));
   }
 

@@ -5,14 +5,14 @@ $primary: $brand-cyan;
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #f8fafc;
+  background: var(--surface-2);
   overflow: hidden;
 }
 
 .header {
   padding: 16px 24px;
-  background: white;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -34,8 +34,8 @@ $primary: $brand-cyan;
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    border: 1px solid #e2e8f0;
-    background: white;
+    border: 1px solid var(--border);
+    background: var(--surface);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -43,7 +43,7 @@ $primary: $brand-cyan;
     transition: all 0.2s;
 
     &:hover {
-      background: #f1f5f9;
+      background: var(--surface-2);
       transform: translateX(-2px);
     }
   }
@@ -51,13 +51,13 @@ $primary: $brand-cyan;
   h1 {
     font-size: 20px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--text);
     margin: 0;
   }
 
   p {
     font-size: 13px;
-    color: #64748b;
+    color: var(--text-muted);
     margin: 0;
   }
 }
@@ -76,7 +76,7 @@ $primary: $brand-cyan;
 .searchBar {
   display: flex;
   align-items: center;
-  background: #f1f5f9;
+  background: var(--surface-2);
   border-radius: 12px;
   padding: 8px 16px;
   gap: 12px;
@@ -91,7 +91,7 @@ $primary: $brand-cyan;
     background: transparent;
     outline: none;
     font-size: 14px;
-    color: #1e293b;
+    color: var(--text);
     width: 100%;
 
     &::placeholder {
@@ -100,13 +100,13 @@ $primary: $brand-cyan;
   }
 
   svg {
-    color: #64748b;
+    color: var(--text-muted);
   }
 }
 
 .viewToggle {
   display: flex;
-  background: #f1f5f9;
+  background: var(--surface-2);
   padding: 4px;
   border-radius: 10px;
 
@@ -120,11 +120,11 @@ $primary: $brand-cyan;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: #64748b;
+    color: var(--text-muted);
     transition: all 0.2s;
 
     &.active {
-      background: white;
+      background: var(--surface);
       color: $primary;
       box-shadow: 0 2px 6px rgba(0,0,0,0.1);
     }
@@ -135,9 +135,9 @@ $primary: $brand-cyan;
   display: flex;
   gap: 12px;
   padding: 12px 24px;
-  background: white;
+  background: var(--surface);
   overflow-x: auto;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
 
   &::-webkit-scrollbar {
     display: none;
@@ -146,12 +146,12 @@ $primary: $brand-cyan;
   button {
     padding: 8px 16px;
     border-radius: 20px;
-    border: 1px solid #e2e8f0;
-    background: white;
+    border: 1px solid var(--border);
+    background: var(--surface);
     white-space: nowrap;
     font-size: 14px;
     font-weight: 500;
-    color: #64748b;
+    color: var(--text-muted);
     cursor: pointer;
     transition: all 0.2s;
 
@@ -192,7 +192,7 @@ $primary: $brand-cyan;
 .listSection {
   padding: 24px;
   overflow-y: auto;
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 .grid {
@@ -202,7 +202,7 @@ $primary: $brand-cyan;
 }
 
 .serviceCard {
-  background: white;
+  background: var(--surface);
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 4px 12px rgba(0,0,0,0.05);
@@ -253,7 +253,7 @@ $primary: $brand-cyan;
     h3 {
       font-size: 16px;
       font-weight: 700;
-      color: #0f172a;
+      color: var(--text);
       margin: 0;
       flex: 1;
     }
@@ -270,7 +270,7 @@ $primary: $brand-cyan;
 
   .address {
     font-size: 13px;
-    color: #64748b;
+    color: var(--text-muted);
     margin-bottom: 16px;
     display: flex;
     gap: 6px;
@@ -314,7 +314,7 @@ $primary: $brand-cyan;
 .markerCircle {
   width: 38px;
   height: 38px;
-  background: white;
+  background: var(--surface);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -355,12 +355,12 @@ $primary: $brand-cyan;
     font-size: 15px;
     font-weight: 700;
     margin: 0 0 6px 0;
-    color: #0f172a;
+    color: var(--text);
   }
 
   p {
     font-size: 12px;
-    color: #64748b;
+    color: var(--text-muted);
     margin: 0 0 12px 0;
   }
 
@@ -383,7 +383,7 @@ $primary: $brand-cyan;
   align-items: center;
   justify-content: center;
   font-size: 18px;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .empty {

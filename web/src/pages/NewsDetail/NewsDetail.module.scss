@@ -13,7 +13,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
 // ─── Main Layout Wrapper ────────────────────────────────────────────────────
 .newsDetailPage {
-  background: $bg;
+  background: var(--bg);
   min-height: 100vh;
   padding-top: 120px;
   padding-bottom: 100px;
@@ -71,7 +71,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: $card-shadow;
   padding: 40px;
   text-align: center;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border);
 
   p {
     color: $lightText;
@@ -132,7 +132,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   gap: 8px;
   background: $white;
   color: $lightText;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   padding: 8px 16px;
   border-radius: 30px;
   font-size: 14px;
@@ -191,7 +191,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   color: $lightText;
   font-size: 14px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border);
 
   .metaItem {
     display: flex;
@@ -263,7 +263,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   padding: 48px;
   text-align: left;
   box-shadow: $card-shadow;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border);
 }
 
 .excerptBox {
@@ -345,7 +345,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     padding: 16px 24px;
     margin: 32px 0;
     font-style: italic;
-    background: #f8fafc;
+    background: var(--surface-2);
     border-radius: 0 12px 12px 0;
     color: $lightText;
   }
@@ -356,7 +356,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border);
   margin-top: 48px;
   padding-top: 24px;
   flex-wrap: wrap;
@@ -388,7 +388,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   background: $white;
   color: $lightText;
   cursor: pointer;
@@ -436,7 +436,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   border-radius: 24px;
   padding: 30px;
   box-shadow: $card-shadow;
-  border: 1px solid #f1f5f9;
+  border: 1px solid var(--border);
 }
 
 .sidebarTitle {
@@ -699,5 +699,185 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
   .sidebar {
     grid-template-columns: 1fr;
+  }
+}
+
+// ─── Community / partner additions ──────────────────────────────────────────
+.likeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-solid);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: $transition-smooth;
+
+  &:hover:not(:disabled) {
+    border-color: #e11d48;
+    color: #e11d48;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.likeActive {
+  background: rgba(225, 29, 72, 0.1);
+  border-color: #e11d48;
+  color: #e11d48;
+}
+
+.partnerCta {
+  margin-top: 36px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 24px 26px;
+  border-radius: 22px;
+  color: #fff;
+  background: $accent-gradient;
+  box-shadow: 0 18px 40px rgba(0, 168, 162, 0.28);
+}
+
+.partnerCtaIcon {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.partnerCtaText {
+  flex: 1 1 200px;
+  min-width: 0;
+
+  h4 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 0;
+    opacity: 0.9;
+    font-size: 14px;
+  }
+}
+
+.partnerCtaBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 26px;
+  border-radius: 999px;
+  background: #fff;
+  color: #007f7a;
+  font-weight: 800;
+  text-decoration: none;
+  transition: $transition-smooth;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.tripsSection {
+  margin-top: 40px;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 18px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+  }
+}
+
+.tripGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.tripCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: $card-shadow;
+
+  h4 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+}
+
+.tripStats {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.tripActions {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tripGhost,
+.tripPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.tripGhost {
+  border: 1px solid var(--border-solid);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.tripPrimary {
+  border: none;
+  background: $primary;
+  color: #fff;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
   }
 }

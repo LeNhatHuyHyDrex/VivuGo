@@ -14,7 +14,7 @@
 }
 
 .premiumSearchWidget {
-  background: #ffffff;
+  background: var(--surface);
   padding: 12px 12px 12px 32px;
   border-radius: 100px;
   display: flex;
@@ -43,7 +43,7 @@
   @media (max-width: 1024px) {
     width: 100%;
     padding: 0;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--border);
     padding-bottom: 16px;
     &:last-of-type {
       border-bottom: none;
@@ -85,7 +85,7 @@
       border: none;
       font-size: 1rem;
       font-weight: 800;
-      color: #0f172a;
+      color: var(--text);
       padding: 0;
       background: transparent;
       outline: none;
@@ -99,7 +99,7 @@
     .unitText {
       font-size: 1rem;
       font-weight: 800;
-      color: #0f172a;
+      color: var(--text);
     }
   }
 }
@@ -110,7 +110,7 @@
     background: transparent;
     border: none;
     font-weight: 800;
-    color: #0f172a;
+    color: var(--text);
     font-size: 1rem;
     &:hover {
       background: transparent;
@@ -121,7 +121,7 @@
 .divider {
   width: 1px;
   height: 50px;
-  background: #f1f5f9;
+  background: var(--surface-2);
   margin: 0 32px;
 
   @media (max-width: 1024px) {

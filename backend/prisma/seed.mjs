@@ -121,6 +121,11 @@ const permissionKeys = [
   'reservation.create.own',
   'restaurant.approve.global',
   'reservation.read.global',
+  'news.create.own',
+  'news.like.own',
+  'news.create.own_property',
+  'news.manage.global',
+  'content.curate.global',
 ];
 
 function permissionScope(key) {

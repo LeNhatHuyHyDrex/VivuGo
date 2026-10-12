@@ -875,3 +875,29 @@ Remaining items from this entry were completed in C-2026-10-12-PARTNER-PORTAL be
 - **Tests**: backend 58 suites / 436 tests pass (new restaurant.service.spec, calendar + cover tests, partner suspend → restaurants); tsc clean for backend/admin/partner/web; eslint clean for partner/admin and new web files.
 - **Test data left in dev DB**: listing "Mây Chiều Homestay Sơn Trà", restaurant "Bếp Mây Hải Sản Sơn Trà" and reservation TB52F2FD3 (owned by qa.partner). Remove together with the qa.* accounts before launch.
 - **Not done / follow-ups**: no notification (email/push) is sent on reservation decisions — traveller sees status in profile only; partner restaurants have no menu/price list; `next build` was not run (dev servers share `.next`), only tsc; the "Cá nhân hoá trải nghiệm" onboarding modal pops for any user without preferences (pre-existing).
+
+---
+
+## C-2026-10-12-PERF-THEME — Claude Code (2026-10-12)
+
+**Done**
+- Perf: backend `.env.local` DATABASE_URL `connection_limit` 1 → 8 (pgbouncer pooler; local untracked config, no credential change) — was serializing every query. `AuthService` caches resolved principals 30s per Firebase uid and only writes `lastLoginAt` every 10 min; `invalidatePrincipal(userId)` called from partner decisions and admin identity mutations. Catalog persisted snapshot shared 15s + warmed on bootstrap (`/catalog/items` 2.6s → ~3ms warm). Admin overview counts parallel (`Promise.all`), weather status no longer blocks dashboard cards.
+- Web session: `/auth/session`, `/me`, `/me/preferences` in parallel (dropped redundant `/auth/me`); last confirmed user cached in localStorage `vivugo-session-user` so header shows avatar instantly while revalidating.
+- Home "Khách hàng nói gì?" now reads real published site feedback (`GET /v1/feedback`), no fake fallback; single marquee row when < 6 entries; link to `/review`.
+- Admin re-themed to brand teal + light/dark (`darkMode: 'class'`, CSS-variable neutral scale, toggle in top bar + login, key `vivugo-admin-theme`).
+- Web client light/dark: tokens in `web/src/index.css`, ~94 SCSS modules switched to vars, header toggle, pre-paint script.
+- Admin user drawer: detail (counts, providers), edit name/phone/avatar, password reset link, OWNER-only set password, revoke sessions; audit logged; RBAC rank checks.
+- Admin "M_ID" runtime error in owner screenshot comes from a Chrome extension (`chrome-extension://eppioc…`), not VivuGo code.
+
+**Verify**: backend tsc + jest (444) pass after spec fix; admin tsc + eslint pass; web `tsc -b` pass.
+**Open**: dark-mode visual polish on pages with inline colours (admin AI control/media; some web gradients).
+
+### C-2026-10-12-NEWS-COMMUNITY (same day)
+- Migration `202610120005_news_community` (additive; `migrate deploy` also recorded 5 earlier already-applied idempotent migrations). News now has authorType EDITORIAL/USER/PARTNER, moderation (PENDING/PUBLISHED/REJECTED/HIDDEN), likes, recommended ranking, partner listing CTA (ownership-checked), attached shared trips. Web News tabs + editor + my posts; admin `/news`; partner `/posts`. Perms `news.create.own`, `news.like.own`, `news.create.own_property`, `news.manage.global`.
+- Admin sidebar contrast raised; admin/partner `dev` use Turbopack; web Vite `optimizeDeps.entries` covers lazy pages (fixed blank /sample on first visit), lazy chunk reload-once guard, idle prefetch of page chunks; stays label "VivuGo biên tập" → "VivuGo tổng hợp".
+- Not browser-clicked: news editor/moderation/partner posts flows.
+
+### C-2026-10-12-CURATION + PRESS (same day)
+- Migration `202610120006_content_curation`: featured_sections/featured_items, trips.is_sample/sample_order/sample_hidden, perm `content.curate.global`. Backend `src/content/**`: `GET /v1/featured/home-highlights`, `GET /v1/sample-trips`, admin `/admin/featured`, `/admin/sample-trips`, `/admin/places`. Admin pages `/featured`, `/sample-itineraries`, `/destinations`. Sample cards open public `/review?tab=trips&trip=<id>`.
+- Press feed: `GET /v1/news/press` (VnExpress/Tuổi Trẻ/Dân Trí RSS, title+excerpt+link only, 3h cache), site setting `pressFeedEnabled`, web News tab "Tin báo chí".
+- Backend jest 483/483 pass; web/admin tsc pass. Admin curation pages not clicked through in a browser.

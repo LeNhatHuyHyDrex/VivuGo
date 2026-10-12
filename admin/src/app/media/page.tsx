@@ -150,7 +150,7 @@ export default function AdminMediaPage() {
                 <span className={`badge absolute right-2 top-2 ${STATE[i.moderationState].badge}`}>{STATE[i.moderationState].text}</span>
                 {i.moderationState === 'PENDING' && (
                   <label className="absolute left-2 top-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-white/95 shadow">
-                    <input type="checkbox" className="h-4 w-4 accent-[#7C3AED]" checked={picked.has(i.id)} onChange={() => toggle(i.id)} aria-label="Chọn ảnh" />
+                    <input type="checkbox" className="h-4 w-4 accent-[#0F9D94]" checked={picked.has(i.id)} onChange={() => toggle(i.id)} aria-label="Chọn ảnh" />
                   </label>
                 )}
               </div>

@@ -14,7 +14,7 @@
   -webkit-backdrop-filter: blur(10px);
   
   &.scrolled {
-    background-color: rgba(255, 255, 255, 0.8) !important;
+    background-color: color-mix(in srgb, var(--surface) 85%, transparent) !important;
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     border-bottom: 1px solid rgba(0, 0, 0, 0.05);
@@ -27,7 +27,7 @@
     }
 
     .userTrigger {
-      background: rgba(255, 255, 255, 0.6);
+      background: color-mix(in srgb, var(--surface) 70%, transparent);
       border-color: rgba(0, 0, 0, 0.08);
     }
   }
@@ -207,7 +207,7 @@
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
 
     &:hover {
-      background: white;
+      background: var(--surface);
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
       border-color: rgba(vars.$brand-cyan, 0.3);
       transform: translateY(-1px);
@@ -256,7 +256,7 @@
   top: calc(100% + 12px);
   right: -30px;
   width: 280px;
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--surface);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-radius: 28px;
@@ -349,3 +349,18 @@
 }
 
 @include Navbar.mobile-styles();
+
+.themeToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  &:hover { color: #33d7d1; }
+}

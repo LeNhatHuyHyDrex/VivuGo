@@ -87,7 +87,7 @@ const TripsTab: React.FC<TabProps> = ({ viewerId, needLogin, onChanged }) => {
   const [feed, setFeed] = useState<CommunityEntry[] | null>(null);
   const [mine, setMine] = useState<SavedTrip[]>([]);
   const [error, setError] = useState("");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("trip"));
   const [sharing, setSharing] = useState<string | null>(null);
   const [liking, setLiking] = useState<Set<string>>(new Set());
 

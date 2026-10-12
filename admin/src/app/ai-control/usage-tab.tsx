@@ -12,7 +12,7 @@ const RANGES = [
   ['30d', '30 ngày'],
   ['all', 'Tất cả'],
 ] as const;
-const COLORS = ['#10B981', '#8B5CF6', '#0EA5E9', '#F59E0B', '#F43F5E'];
+const COLORS = ['#10B981', '#2CC5BF', '#14B8A6', '#F59E0B', '#F43F5E'];
 
 export default function UsageTab() {
   const [range, setRange] = useState<(typeof RANGES)[number][0]>('30d');

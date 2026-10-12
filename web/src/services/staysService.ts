@@ -118,7 +118,7 @@ function sourceLabel(
   verificationStatus: VerificationStatus,
 ): string {
   if (kind === "GOOGLE_PLACES") return "Google Maps";
-  if (kind === "MANUAL_IMPORT") return "VivuGo biên tập";
+  if (kind === "MANUAL_IMPORT") return "VivuGo tổng hợp";
   return ownership === "VIVUGO_OWNED" ? "Đối tác VivuGo" : "VivuGo";
 }
 

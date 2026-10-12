@@ -129,10 +129,35 @@ export interface PartnerApplication {
   submittedAt: string | null;
 }
 
+export interface PartnerPost {
+  id: number;
+  title: string;
+  excerpt: string;
+  image: string | null;
+  category: string;
+  destination: string | null;
+  status: 'PENDING' | 'PUBLISHED' | 'REJECTED' | 'HIDDEN';
+  moderationNote: string | null;
+  viewCount: number;
+  likeCount: number;
+  listing: { kind: 'ACCOMMODATION' | 'RESTAURANT'; id: string; name: string; city: string | null } | null;
+  createdAt: string;
+}
+
+export interface PostListing {
+  kind: 'ACCOMMODATION' | 'RESTAURANT';
+  id: string;
+  name: string;
+  city: string | null;
+}
+
 type Envelope<T> = { data: T };
 const unwrap = async <T,>(p: Promise<Envelope<T>>) => (await p).data;
 
 export const partnerApi = {
+  posts: () => unwrap(apiClient.get<Envelope<PartnerPost[]>>('/news/partner/mine')),
+  postListings: () => unwrap(apiClient.get<Envelope<PostListing[]>>('/news/partner/listings')),
+  createPost: (body: Record<string, unknown>) => unwrap(apiClient.post<Envelope<PartnerPost>>('/news/partner', body)),
   application: () => unwrap(apiClient.get<Envelope<PartnerApplication | null>>('/me/partner-application')),
 
   listings: () => unwrap(apiClient.get<Envelope<Listing[]>>('/partner/accommodations')),

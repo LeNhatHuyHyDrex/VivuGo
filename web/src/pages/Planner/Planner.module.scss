@@ -106,14 +106,14 @@
 
 .formCard {
   flex: 1.1; 
-  background: white;
+  background: var(--surface);
   padding: 40px 45px; // Reduced padding
   border-radius: 35px;
   border: 1px solid rgba(vars.$brand-cyan, 0.1);
   box-shadow: 0 30px 60px -15px rgba(vars.$brand-cyan, 0.1);
   .sectionSub {
     font-size: 0.9rem;
-    color: #64748b;
+    color: var(--text-muted);
     margin-top: -15px;
     margin-bottom: 20px;
     font-weight: 500;
@@ -151,7 +151,7 @@
 
   &:hover {
     transform: translateX(10px) scale(1.02);
-    background: white;
+    background: var(--surface);
   }
 
   .featureIcon {
@@ -238,14 +238,14 @@
   .inputContainer input {
     width: 100%;
     padding: 15px 16px 15px 44px; /* Reduced paddings to reclaim width */
-    border: 1px solid #f1f5f9;
+    border: 1px solid var(--border);
     border-radius: 16px;
     outline: none;
     font-size: 13.5px; /* Compact font size to avoid overflow */
     letter-spacing: -0.3px; /* Premium letter-spacing for crisp numeric look */
     font-weight: 600;
     color: vars.$text-dark;
-    background: #f8fafc;
+    background: var(--surface-2);
     transition: all 0.3s ease;
     position: relative;
     z-index: 1;
@@ -254,7 +254,7 @@
 
     &:focus {
       border-color: vars.$brand-cyan;
-      background: white;
+      background: var(--surface);
       box-shadow: 0 0 0 4px rgba(vars.$brand-cyan, 0.08);
     }
   }

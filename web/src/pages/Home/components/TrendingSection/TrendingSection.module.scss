@@ -1,8 +1,8 @@
 @use "../../../../components/styles/variables.scss" as vars;
 
 .trendingSection {
-  background: #ffffff;
-  color: #1e293b;
+  background: var(--surface);
+  color: var(--text);
   padding: 120px 0;
   width: 100%;
   overflow: hidden;
@@ -65,7 +65,7 @@
     font-weight: 900;
     line-height: 1.2;
     text-transform: uppercase;
-    color: #0f172a;
+    color: var(--text);
     
     .highlight {
       background: vars.$primary-cyan-gradient;
@@ -100,7 +100,7 @@
   position: relative;
   cursor: pointer;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-  background: #f8fafc;
+  background: var(--surface-2);
   transition: transform 0.4s ease, box-shadow 0.4s ease;
 
   &.nonInteractive {

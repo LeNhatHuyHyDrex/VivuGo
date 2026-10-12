@@ -70,6 +70,16 @@ export async function getFeaturedLocations(options: {
   limit?: number;
   signal?: AbortSignal;
 } = {}): Promise<FeaturedLocation[]> {
+  // Home (no city filter): admin-curated list first; fall back to the automatic list when it is empty.
+  if (!options.city?.trim()) {
+    try {
+      const curated = await instance.get<CatalogResponse>("/featured/home-highlights", { signal: options.signal });
+      const items = (curated.data?.data ?? []).map(mapCatalogItem).filter((item): item is FeaturedLocation => item !== null);
+      if (items.length > 0) return items;
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
+    }
+  }
   const params = new URLSearchParams();
   if (options.city?.trim()) params.set("city", options.city.trim());
   params.set("limit", String(options.limit ?? 10));
