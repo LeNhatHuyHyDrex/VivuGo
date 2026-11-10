@@ -208,3 +208,5 @@ export async function fetchExploreCatalogPage(query: ExploreCatalogQuery): Promi
 export async function fetchExploreCatalog(query: ExploreCatalogQuery): Promise<ExploreCatalogItem[]> {
   return (await fetchExploreCatalogPage(query)).items;
 }
+
+export const sourceDisplayLabel = (source?: string | null): string | undefined => ({ GOOGLE_PLACES: 'Google Maps', SERPAPI: 'Google Maps', VIVUGO: 'VivuGo', MANUAL_IMPORT: 'Nguồn tổng hợp' } as Record<string, string>)[source?.toUpperCase() ?? ''];

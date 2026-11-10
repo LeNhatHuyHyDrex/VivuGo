@@ -306,7 +306,7 @@ class _ExternalRating extends StatelessWidget {
             Text(
               [
                 if ((item.reviewCount ?? 0) > 0) '${item.reviewCount} đánh giá',
-                'trên ${item.sourceLabel}',
+                if (item.sourceLabel != null) 'trên ${item.sourceLabel}',
               ].join(' '),
               style: context.tt.bodySmall,
             ),

@@ -139,22 +139,13 @@ class _TopBar extends ConsumerWidget {
             bottom: BorderSide(color: c.border.withValues(alpha: progress))),
       ),
       child: Row(children: [
-        Container(
-          width: 72,
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(VRadius.sm)),
-          child: Image.asset('assets/images/logo.png',
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const SizedBox()),
-        ),
-        const SizedBox(width: 8),
-        Text('VivuGo',
-            style: context.tt.titleMedium?.copyWith(
-                color: Color.lerp(Colors.white, c.text, progress),
-                fontWeight: FontWeight.w800)),
+        if (ref.watch(siteSettingsProvider).valueOrNull?.logoUrl case final String logoUrl)
+          SizedBox(width: 72, height: 36, child: Image.network(logoUrl,
+              fit: BoxFit.contain, errorBuilder: (_, __, ___) => Text('VivuGo',
+                  style: context.tt.titleMedium?.copyWith(color: Color.lerp(Colors.white, c.text, progress), fontWeight: FontWeight.w800))))
+        else
+          Text('VivuGo', style: context.tt.titleMedium?.copyWith(
+              color: Color.lerp(Colors.white, c.text, progress), fontWeight: FontWeight.w800)),
         const Spacer(),
         VIconButton(
           icon: context.isDark

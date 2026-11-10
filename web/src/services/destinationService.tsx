@@ -1,3 +1,4 @@
+import { sourceDisplayLabel } from './exploreCatalogService';
 import type { AxiosResponse } from "axios";
 import instance from "../utils/AxiosCustomize";
 import { DEFAULT_TRAVEL_TIPS } from "./hotelService";
@@ -244,7 +245,7 @@ export function mapCatalogItemToDestination(item: CatalogItemResponse): Destinat
     locationRaw: location,
     mapScreenshot: "",
     quickInfo: [
-      { id: 1, label: "Nguồn dữ liệu", value: item.provenance.source.provider ?? item.provenance.source.kind },
+      ...(sourceDisplayLabel(item.provenance.source.provider) ?? sourceDisplayLabel(item.provenance.source.kind) ? [{ id: 1, label: 'Nguồn dữ liệu', value: (sourceDisplayLabel(item.provenance.source.provider) ?? sourceDisplayLabel(item.provenance.source.kind))! }] : []),
       { id: 2, label: "Độ mới", value: item.provenance.source.freshness },
       { id: 3, label: "Trạng thái", value: item.cta.canBook ? "Có thể đặt trên VivuGo" : item.bookability === "UNAVAILABLE" ? "Chưa khả dụng" : "Chỉ khám phá" },
     ],

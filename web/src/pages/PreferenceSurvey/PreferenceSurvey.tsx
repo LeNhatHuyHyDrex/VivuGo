@@ -1,3 +1,4 @@
+import { sourceDisplayLabel } from '../../services/exploreCatalogService';
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import instance from "../../utils/AxiosCustomize";
@@ -54,12 +55,6 @@ function categoryLabel(item: ExploreCatalogItem): string {
   return "Địa điểm tham quan";
 }
 
-function ratingSource(provenance?: string): string {
-  if (!provenance) return "nguồn dữ liệu của VivuGo";
-  if (/google/i.test(provenance)) return "Google Maps";
-  if (/vivugo|user|community/i.test(provenance)) return "đánh giá trên VivuGo";
-  return "nguồn dữ liệu bên ngoài";
-}
 
 async function loadSurveyItems(city: string): Promise<ExploreCatalogItem[]> {
   const cities = city ? [city] : ALL_CITIES;
@@ -266,7 +261,7 @@ const PreferenceSurvey: React.FC = () => {
                     <p className={styles.meta}>{categoryLabel(current)} · {current.city || "Chưa rõ thành phố"}</p>
                     <p className={styles.meta}>
                       {current.rating !== null
-                        ? `★ ${current.rating.toFixed(1)}${current.reviewCount ? ` (${current.reviewCount.toLocaleString("vi-VN")} đánh giá)` : ""} · theo ${ratingSource(current.ratingProvenance)}`
+                        ? `★ ${current.rating.toFixed(1)}${current.reviewCount ? ` (${current.reviewCount.toLocaleString("vi-VN")} đánh giá)` : ""}${sourceDisplayLabel(current.ratingProvenance) ? ` · theo ${sourceDisplayLabel(current.ratingProvenance)}` : ''}`
                         : "Chưa có đánh giá"}
                     </p>
                   </div>

@@ -36,6 +36,7 @@ export interface CatalogLocation {
 }
 
 export interface CatalogMedia {
+  provenance?: string;
   url: string;
   width: number;
   height: number;

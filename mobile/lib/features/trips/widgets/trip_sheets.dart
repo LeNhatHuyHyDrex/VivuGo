@@ -449,9 +449,7 @@ class _AddStopSheetState extends ConsumerState<_AddStopSheet> {
         costSource: cost > 0 ? CostSource.manual : CostSource.unknown,
         costNote: cost > 0 ? null : 'Chưa có giá',
         note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-        provider: item?.sourceKind == 'GOOGLE_PLACES'
-            ? 'Google Maps'
-            : (item != null ? 'VivuGo' : null),
+        provider: sourceDisplayLabel(item?.sourceKind),
       ),
     );
   }

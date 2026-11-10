@@ -12,6 +12,7 @@ class SiteSettings {
     this.heroTitle = 'Khám phá điểm đến\nTuyệt vời & Tận hưởng',
     this.heroSubtitle =
         'Lên kế hoạch cho chuyến đi mơ ước của bạn tại Đà Nẵng, Huế, Quảng Nam với sự trợ giúp hoàn hảo từ trí tuệ nhân tạo.',
+    this.logoUrl,
     this.announcementEnabled = false,
     this.announcementText = '',
     this.announcementLink = '',
@@ -19,6 +20,7 @@ class SiteSettings {
     this.announcementTone = 'info',
   });
 
+  final String? logoUrl;
   final String heroTitle;
   final String heroSubtitle;
   final bool announcementEnabled;
@@ -34,6 +36,7 @@ class SiteSettings {
     const d = SiteSettings();
     final a = asMap(json['announcement']);
     return SiteSettings(
+      logoUrl: strOrNull(json['logoUrl']),
       heroTitle: strOrNull(json['heroTitle']) ?? d.heroTitle,
       heroSubtitle: (strOrNull(json['heroSubtitle']) ?? d.heroSubtitle)
           .replaceAll(RegExp(r'\s*\n\s*'), ' '),

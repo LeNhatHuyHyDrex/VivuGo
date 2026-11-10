@@ -59,6 +59,7 @@ class _StaysScreenState extends ConsumerState<StaysScreen> {
   }
 
   Future<void> _pickSort() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final r = await showModalBottomSheet<ExploreSort>(
       context: context,
       showDragHandle: true,

@@ -35,6 +35,7 @@ function hoursOf(raw) {
 
 function common(it) {
   return {
+    sourceImageUrl: typeof it.thumbnail_url === 'string' && it.thumbnail_url.trim() ? it.thumbnail_url.trim() : null,
     name: it.name,
     nameNormalized: normalize(it.name),
     description: it.description?.trim() ? it.description.trim() : null, // never invented

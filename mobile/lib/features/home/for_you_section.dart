@@ -102,13 +102,17 @@ class _ForYouSectionState extends ConsumerState<ForYouSection> {
                                 .setString('for_you_city', city);
                             hidden.clear();
                           }))),
-            VChip(
-                label: 'Trời mưa',
-                selected: rain,
-                onTap: () => setState(() {
-                      rain = !rain;
-                      hidden.clear();
-                    })),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.umbrella_outlined, size: 20),
+              const SizedBox(width: 4),
+              const Text('Trời mưa'),
+              Material(
+                  color: Colors.transparent,
+                  child: Switch(value: rain, onChanged: (value) => setState(() {
+                    rain = value;
+                    hidden.clear();
+                  }))),
+            ]),
           ])),
       result.when(
         loading: () => const Padding(
@@ -213,10 +217,10 @@ class _ForYouSectionState extends ConsumerState<ForYouSection> {
                                                           rating: item.rating,
                                                           count:
                                                               item.reviewCount),
-                                                      if (item.sourceKind !=
+                                                      if (sourceDisplayLabel(item.sourceKind) !=
                                                           null)
                                                         Text(
-                                                            'Nguồn: ${item.sourceKind}',
+                                                            'Nguồn: ${sourceDisplayLabel(item.sourceKind)}',
                                                             maxLines: 1,
                                                             overflow:
                                                                 TextOverflow
@@ -267,7 +271,7 @@ class _ReasonLabel extends StatelessWidget {
           borderRadius: BorderRadius.circular(VRadius.pill),
         ),
         child: Text(label,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style:
                 context.tt.labelSmall?.copyWith(color: context.vc.primaryText)),
