@@ -7,7 +7,11 @@ export type ExploreBookability =
   | "VIVUGO_BOOKABLE"
   | "UNAVAILABLE";
 
+export interface Personalization { score: number | null; matchPercent: number | null; reasons: (string | { code: string; label: string })[]; modelVersion: string | null }
+export const reasonLabel = (reason: string | { code: string; label: string }) => typeof reason === "string" ? reason : reason.label;
+
 export interface ExploreCatalogItem {
+  personalization?: Personalization;
   /** Canonical catalog identity. Never derive an identity from display data. */
   id: string;
   slug: string;
@@ -35,6 +39,7 @@ export interface ExploreCatalogItem {
 }
 
 interface CatalogItemRaw {
+  personalization?: Personalization;
   id?: unknown;
   slug?: unknown;
   name?: unknown;
@@ -82,6 +87,7 @@ export interface ExploreCatalogQuery {
   city?: string;
   q?: string;
   accommodationType?: string;
+  sort?: "for_you";
   limit?: number;
   offset?: number;
 }
@@ -118,7 +124,7 @@ function presentationType(type: unknown): ExplorePresentationType | null {
   return null;
 }
 
-function mapCatalogItem(raw: CatalogItemRaw): ExploreCatalogItem | null {
+export function mapCatalogItem(raw: CatalogItemRaw): ExploreCatalogItem | null {
   const id = nonEmptyString(raw.id);
   const slug = nonEmptyString(raw.slug);
   const name = nonEmptyString(raw.name);
@@ -142,6 +148,7 @@ function mapCatalogItem(raw: CatalogItemRaw): ExploreCatalogItem | null {
       : "DISCOVERY_ONLY";
 
   return {
+    personalization: raw.personalization,
     id,
     slug,
     name,
@@ -171,6 +178,7 @@ export async function fetchExploreCatalogPage(query: ExploreCatalogQuery): Promi
   const params = new URLSearchParams();
   params.set("limit", String(query.limit ?? 50));
   if (query.offset) params.set("offset", String(query.offset));
+  if (query.sort) params.set("sort", query.sort);
   if (query.type) params.set("type", query.type);
   if (query.city) params.set("city", query.city);
   if (query.q?.trim()) params.set("q", query.q.trim());

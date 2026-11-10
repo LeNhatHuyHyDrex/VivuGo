@@ -9,6 +9,8 @@ import {
   X,
 } from "@phosphor-icons/react";
 import styles from "./Stays.module.scss";
+import forYouStyles from "../../components/ForYou/ForYouSection.module.scss";
+import { reasonLabel } from "../../services/exploreCatalogService";
 import TravelCard from "../Explore/components/TravelCard/TravelCard";
 import {
   accommodationLabel,
@@ -27,7 +29,7 @@ const ACCOMMODATION_TYPES = [
   { value: "GUESTHOUSE", label: "Guesthouse" },
 ];
 
-type SortMode = "relevance" | "price_asc" | "price_desc" | "rating";
+type SortMode = "relevance" | "price_asc" | "price_desc" | "rating" | "for_you";
 
 interface PriceFilter {
   min: string;
@@ -77,6 +79,7 @@ const Stays: React.FC = () => {
         city: city || undefined,
         accommodationType: accommodationType || undefined,
         bookableOnly,
+        sort: priceFilter.sort === "for_you" ? "for_you" : undefined,
         signal: controller.signal,
       });
       if (requestId !== requestIdRef.current) return;
@@ -91,7 +94,7 @@ const Stays: React.FC = () => {
     } finally {
       if (requestId === requestIdRef.current) setIsLoading(false);
     }
-  }, [term, city, accommodationType, bookableOnly]);
+  }, [term, city, accommodationType, bookableOnly, priceFilter.sort]);
 
   const loadMore = useCallback(async () => {
     if (isLoadingMore || !hasMore) return;
@@ -104,6 +107,7 @@ const Stays: React.FC = () => {
         city: city || undefined,
         accommodationType: accommodationType || undefined,
         bookableOnly,
+        sort: priceFilter.sort === "for_you" ? "for_you" : undefined,
         offset: nextOffset,
       });
       // A filter change while this was in flight bumps requestIdRef; drop the stale page.
@@ -120,7 +124,7 @@ const Stays: React.FC = () => {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [isLoadingMore, hasMore, term, city, accommodationType, bookableOnly, nextOffset]);
+  }, [isLoadingMore, hasMore, term, city, accommodationType, bookableOnly, nextOffset, priceFilter.sort]);
 
   useEffect(() => {
     controllerRef.current?.abort();
@@ -286,6 +290,7 @@ const Stays: React.FC = () => {
                           ["price_asc", "Giá thấp → cao"],
                           ["price_desc", "Giá cao → thấp"],
                           ["rating", "Đánh giá cao"],
+                          ["for_you", "Phù hợp với bạn"],
                         ] as [SortMode, string][]
                       ).map(([value, label]) => (
                         <button
@@ -361,6 +366,12 @@ const Stays: React.FC = () => {
           </div>
         </div>
       )}
+
+      <label> Sắp xếp: <select value={priceFilter.sort} onChange={(event) => {
+        const sort = event.target.value as SortMode;
+        setPriceFilter((filter) => ({ ...filter, sort }));
+        setDraftFilter((filter) => ({ ...filter, sort }));
+      }}><option value="relevance">Mặc định</option><option value="for_you">Phù hợp với bạn</option><option value="price_asc">Giá thấp → cao</option><option value="price_desc">Giá cao → thấp</option><option value="rating">Đánh giá cao</option></select></label>
 
       {isLoading ? (
         <div className={styles.skeletonGrid} aria-busy="true">
@@ -465,6 +476,7 @@ const Stays: React.FC = () => {
                       </button>
                     </div>
                   )}
+                  {stay.personalization?.matchPercent != null && <div className={forYouStyles.body}><strong>Phù hợp {stay.personalization.matchPercent}%</strong>{stay.personalization.reasons?.[0] && <small>{reasonLabel(stay.personalization.reasons[0])}</small>}</div>}
                 </TravelCard>
               </motion.div>
             ))

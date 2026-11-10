@@ -62,6 +62,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 
   CatalogQuery get _query => CatalogQuery(
+        sort: _filters.sort == ExploreSort.forYou ? 'for_you' : null,
         type: _type,
         city: _city,
         q: _q,

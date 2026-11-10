@@ -68,6 +68,7 @@ class InteractionLogger {
     String? surface,
     Map<String, dynamic>? context,
     String? dedupeKey,
+    String? modelVersion,
   }) {
     try {
       if (_disposed || entityId.isEmpty || !_isSignedIn()) return;
@@ -78,6 +79,7 @@ class InteractionLogger {
         'entityId': entityId,
         'event': event,
         if (surface != null) 'surface': surface,
+        if (modelVersion != null) 'modelVersion': modelVersion,
         if (context != null && context.isNotEmpty) 'context': context,
         'clientEventId': newClientEventId(),
       });
@@ -194,6 +196,8 @@ class ImpressionTracker extends ConsumerStatefulWidget {
     required this.surface,
     this.city,
     this.position,
+    this.requestId,
+    this.modelVersion,
     required this.child,
   });
 
@@ -202,6 +206,8 @@ class ImpressionTracker extends ConsumerStatefulWidget {
   final String surface;
   final String? city;
   final int? position;
+  final String? requestId;
+  final String? modelVersion;
   final Widget child;
 
   @override
@@ -244,12 +250,15 @@ class _ImpressionTrackerState extends ConsumerState<ImpressionTracker> {
           entityId: widget.entityId,
           event: 'impression',
           surface: widget.surface,
+          modelVersion: widget.modelVersion,
           context: {
             if (widget.city != null && widget.city!.isNotEmpty)
               'city': widget.city,
             if (widget.position != null) 'position': widget.position,
+            if (widget.requestId != null) 'rec_request_id': widget.requestId,
           },
-          dedupeKey: 'imp|${widget.surface}|${widget.entityId}',
+          dedupeKey:
+              'imp|${widget.surface}|${widget.requestId}|${widget.entityId}',
         );
   }
 
