@@ -15,6 +15,7 @@ import ExploreMap from "./components/ExploreMap/ExploreMap";
 import OptimizeConfigModal from "./components/OptimizeConfigModal/OptimizeConfigModal";
 import ExploreNewsSection from "./components/ExploreNewsSection/ExploreNewsSection";
 import StatusState from "../../components/Ui/StatusState/StatusState";
+import { logInteraction } from "../../services/interactionLogger";
 import TrendingSection from "../Home/components/TrendingSection/TrendingSection";
 
 import { useExplore } from "./hooks/useExplore";
@@ -62,6 +63,27 @@ const Explore: React.FC = () => {
   }, [firstId]);
 
   const activePlace = displayedData[activeIndex] || null;
+
+  // Hero spotlight counts as an impression once it has been on screen for 1 s.
+  const spotlightId = activePlace?.id;
+  const spotlightType = activePlace?.type;
+  const spotlightCity = activePlace?.city;
+  useEffect(() => {
+    if (!spotlightId || !spotlightType) return;
+    const timer = window.setTimeout(() => {
+      logInteraction(
+        {
+          entityType: spotlightType === "food" ? "RESTAURANT" : spotlightType === "bed" ? "ACCOMMODATION" : "PLACE",
+          entityId: spotlightId,
+          event: "impression",
+          surface: "explore",
+          context: { city: spotlightCity, position: activeIndex },
+        },
+        { dedupeKey: `imp|explore|${spotlightId}` },
+      );
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [spotlightId, spotlightType, spotlightCity, activeIndex]);
 
   return (
     <div className={styles.explorePage} onMouseMove={handleMouseMove}>
@@ -218,7 +240,7 @@ const Explore: React.FC = () => {
       )}
 
       {/* Trending Section (Minimalist TikTok Style) - Moved to TOP of content */}
-      {viewMode === 'grid' && <TrendingSection />}
+      {viewMode === 'grid' && <TrendingSection surface="explore" />}
 
       <main className={styles.mainContainer}>
         {viewMode === 'grid' && error && (

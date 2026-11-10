@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { CatalogModule } from '../catalog/catalog.module';
 import { LocationController } from './location.controller';
@@ -10,7 +10,7 @@ import { WeatherService } from './weather.service';
 import { WeatherAdminController } from './weather-admin.controller';
 
 @Module({
-  imports: [CatalogModule, ConfigModule],
+  imports: [forwardRef(() => CatalogModule), ConfigModule],
   controllers: [LocationController, WeatherAdminController],
   providers: [
     LocationService,

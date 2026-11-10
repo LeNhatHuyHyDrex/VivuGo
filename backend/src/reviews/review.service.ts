@@ -4,11 +4,13 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
+import { InteractionService } from '../interactions/interaction.service';
 import { distributionOf } from './site-feedback.service';
 import {
   CreateReviewInput,
@@ -58,7 +60,10 @@ const MODERATION_TARGET: Record<
 
 @Injectable()
 export class ReviewService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly interactions?: InteractionService,
+  ) {}
 
   /**
    * Public accommodation review list. Only `PUBLISHED`, non-deleted reviews are exposed, so a
@@ -226,7 +231,13 @@ export class ReviewService {
       },
       include: REVIEW_INCLUDE,
     });
+    this.trackReview(userId, 'ACCOMMODATION', booking.accommodationId, rating);
     return this.toView(created);
+  }
+
+  private trackReview(userId: string, type: 'PLACE' | 'RESTAURANT' | 'ACCOMMODATION', id: string, rating: number): void {
+    if (rating >= 4) this.interactions?.track(userId, type, id, 'review_positive', { rating });
+    else if (rating <= 2) this.interactions?.track(userId, type, id, 'review_negative', { rating });
   }
 
   // ─── Target (booking-less) reviews ───
@@ -334,6 +345,7 @@ export class ReviewService {
         },
         include: REVIEW_INCLUDE,
       });
+      this.trackReview(userId, target.type, target.id, rating);
       return this.toView(created);
     } catch (error) {
       if ((error as { code?: string }).code === 'P2002')

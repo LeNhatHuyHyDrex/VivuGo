@@ -8,6 +8,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { NotificationService } from '../notifications/notification.service';
+import { InteractionService } from '../interactions/interaction.service';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
@@ -77,6 +78,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly notifications?: NotificationService,
+    @Optional() private readonly interactions?: InteractionService,
   ) {}
 
   onModuleInit(): void {
@@ -186,6 +188,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
     );
+    if (booking.accommodationId) this.interactions?.track(input.userId, 'ACCOMMODATION', booking.accommodationId, 'book');
     return { booking: this.toDomain(booking), replayed: false };
   }
 

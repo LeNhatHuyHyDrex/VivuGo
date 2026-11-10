@@ -1,0 +1,21 @@
+﻿case,tier,city,group,item_name,lr_rank,popularity_rank,knn_rank,lr_probability,explanation
+case-01,Tier_A,Da Nang,attraction,The Time Gate Ba Na Hills,81,69,58,0.012352435745915961,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-02,Tier_A,Da Nang,attraction,Bãi Tắm Non Nước,74,60,32,0.03367190238279704,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-03,Tier_A,Hoi An,nature,Khu Phố Đua Xe Hội An,70,99,23,0.053572610607415506,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-04,Tier_A,Hoi An,nature,Khu Phố Đua Xe Hội An,68,98,98,0.042757085213567775,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-05,Tier_A,Hue,attraction,Di tích Nhà lưu niệm Bác Hồ,68,57,30,0.04475694087573419,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-06,Tier_A,Hoi An,nature,Khu Phố Đua Xe Hội An,66,98,44,0.041074732993139344,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-07,Tier_A,Hue,attraction,Cung Diên Thọ,65,52,33,0.044840979314313544,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-08,Tier_A,Hue,attraction,Điện Hòn Chén,65,48,43,0.05714769018335297,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-09,Tier_B,Hue,attraction,Điện Hòn Chén,65,48,43,0.11128132469317932,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-10,Tier_A,Hue,food,"Cơm hến 05 hàn mặc tử. Cơm hến, bún hến, bánh lọc, bánh Nậm",56,37,20,0.08135644273187555,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-11,Tier_A,Hue,culture,Bảo tàng văn hoá Huế,44,77,84,0.13832890364052478,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-12,Tier_A,Hoi An,attraction,Nhà cổ Tấn Ký,43,32,96,0.16965046452152738,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-13,Tier_A,Hue,cafe,Thành cafe - classic,40,39,48,0.1700102081666964,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-14,Tier_A,Hue,food,Quán ăn An Tâm,39,20,24,0.19087265545125096,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-15,Tier_B,Hoi An,cafe,Café Slow Hội An,33,33,82,0.21520196604383388,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-16,Tier_A,Hoi An,cafe,FeFe Coffee,33,35,66,0.24981014711782243,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-17,Tier_A,Hoi An,cafe,Café Slow Hội An,31,33,82,0.3192807492144246,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-18,Tier_B,Hoi An,attraction,Làng lụa Hội An,30,14,1,0.28230932787946367,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-19,Tier_A,Da Nang,beach,Bãi tắm Sơn Thủy,30,54,93,0.44490527084524123,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.
+case-20,Tier_A,Hoi An,shopping,Chợ Bà Lê,29,36,13,0.38239134194527036,Dương bị xếp thấp giữa 99 item chưa quan sát; cần thêm lịch sử và nhãn trong app.

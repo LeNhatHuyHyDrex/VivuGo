@@ -1,10 +1,14 @@
 import {
   BadRequestException,
   Injectable,
+  Optional,
+  Inject,
+  forwardRef,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { PersonalizationService } from '../personalization/personalization.service';
 import { CatalogService } from '../catalog/catalog.service';
 import { WeatherService } from '../location/weather.service';
 import { AiToolName, PlannerRequest, ToolResult } from './ai.types';
@@ -14,7 +18,8 @@ import { CatalogListQuery } from '../catalog/catalog.types';
 export class AiToolService {
   constructor(
     private readonly catalog: CatalogService,
-    private readonly weather: WeatherService
+    private readonly weather: WeatherService,
+    @Optional() @Inject(forwardRef(() => PersonalizationService)) private readonly personalization?: PersonalizationService
   ) {}
 
   async execute<T>(
@@ -34,7 +39,7 @@ export class AiToolService {
       case 'ranking.score':
         return (await this.ranking(input, traceId)) as ToolResult<T>;
       case 'plan.suggest_replacements':
-        return (await this.suggestReplacements(input, traceId)) as ToolResult<T>;
+        return (await this.suggestReplacements(input, traceId, actor)) as ToolResult<T>;
       case 'plan.estimate_price':
         return (await this.estimatePrice(input, traceId)) as ToolResult<T>;
       case 'plan.review_budget':
@@ -141,6 +146,7 @@ export class AiToolService {
   private async suggestReplacements(
     input: Record<string, unknown>,
     traceId: string,
+    actor: string,
   ): Promise<ToolResult<unknown>> {
     const entityId = String(input.entityId ?? '').trim();
     if (!entityId) throw new BadRequestException('entityId is required.');
@@ -167,13 +173,13 @@ export class AiToolService {
       );
       const seen = new Set(pool.map((item) => String(item.id)));
       for (const item of broad) {
-        if (pool.length >= limit) break;
         if (!seen.has(String(item.id))) {
           seen.add(String(item.id));
           pool.push(item);
         }
       }
     }
+    if (this.personalization) pool = await this.personalization.scoreItems(actor === 'ai-planner' ? null : actor, pool, { city });
     const data = pool.slice(0, limit).map((item) => ({
         entityId: item.id,
         title: item.name,

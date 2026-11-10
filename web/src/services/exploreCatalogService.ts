@@ -16,6 +16,8 @@ export interface ExploreCatalogItem {
   city: string;
   rating: number | null;
   reviewCount: number | null;
+  /** Raw `rating.provenance` from the catalog (rating source), when provided. */
+  ratingProvenance?: string;
   imageUrl: string;
   description: string;
   type: ExplorePresentationType;
@@ -46,7 +48,7 @@ interface CatalogItemRaw {
     addressLine?: unknown;
   };
   media?: Array<{ url?: unknown; isCover?: unknown }>;
-  rating?: { avg?: unknown; count?: unknown };
+  rating?: { avg?: unknown; count?: unknown; provenance?: unknown };
   bookability?: unknown;
   cta?: { canViewDetails?: unknown; canBook?: unknown };
   provenance?: {
@@ -147,6 +149,7 @@ function mapCatalogItem(raw: CatalogItemRaw): ExploreCatalogItem | null {
     city,
     rating,
     reviewCount,
+    ratingProvenance: nonEmptyString(raw.rating?.provenance) || undefined,
     imageUrl: nonEmptyString(cover?.url),
     description: nonEmptyString(raw.description),
     type,

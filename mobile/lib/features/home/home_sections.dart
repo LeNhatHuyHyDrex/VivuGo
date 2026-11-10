@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/analytics/interaction_logger.dart';
 import '../../core/widgets/catalog_card.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/catalog.dart';
@@ -239,8 +240,15 @@ class CatalogCarousel extends ConsumerWidget {
               itemBuilder: (_, i) {
                 final card = Align(
                   alignment: Alignment.topCenter,
-                  child:
-                      CatalogCard(item: items[i], width: 240, imageHeight: 150),
+                  child: ImpressionTracker(
+                    entityType: items[i].type.api,
+                    entityId: items[i].id,
+                    surface: 'home',
+                    city: items[i].city,
+                    position: i,
+                    child: CatalogCard(
+                        item: items[i], width: 240, imageHeight: 150),
+                  ),
                 );
                 return i < 4
                     ? card

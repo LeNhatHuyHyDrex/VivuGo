@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import "aos/dist/aos.css";
 import styles from "./Profile.module.scss";
 import ProfileHeader from "./components/ProfileHeader/ProfileHeader";
@@ -60,6 +61,12 @@ const Profile: React.FC = () => {
             setActiveTab={setActiveTab} 
           />
         </div>
+
+        <p style={{ margin: "16px 0 0" }}>
+          <Link to="/khao-sat-so-thich" style={{ color: "var(--primary)", fontWeight: 600 }}>
+            Khảo sát sở thích — giúp VivuGo gợi ý chính xác hơn
+          </Link>
+        </p>
 
         <div className={styles.profileGrid}>
           <div

@@ -24,6 +24,7 @@ import '../features/profile/favorites_screen.dart';
 import '../features/profile/my_reviews_screen.dart';
 import '../features/profile/preferences_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/profile/survey_screen.dart';
 import '../features/samples/samples_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/stays/stays_screen.dart';
@@ -129,6 +130,7 @@ GoRouter buildRouter() => GoRouter(
         _push('/favorites', (_) => const FavoritesScreen()),
         _push('/reviews/mine', (_) => const MyReviewsScreen()),
         _push('/preferences', (_) => const PreferencesScreen()),
+        _push('/survey', (_) => const SurveyScreen()),
         _push('/notifications', (_) => const NotificationsScreen()),
         _push('/chat', (_) => const ChatScreen(), fullscreenDialog: true),
         _push('/partner', (_) => const PartnerApplyScreen()),

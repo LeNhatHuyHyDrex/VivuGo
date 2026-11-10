@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/analytics/interaction_logger.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/catalog_card.dart';
 import '../../core/widgets/widgets.dart';
@@ -120,6 +121,17 @@ class _DetailViewState extends ConsumerState<_DetailView> {
   @override
   void initState() {
     super.initState();
+    // One view_detail per opened detail screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(interactionLoggerProvider).log(
+            entityType: item.type.api,
+            entityId: item.id,
+            event: 'view_detail',
+            surface: 'detail',
+            context: {if (item.city.isNotEmpty) 'city': item.city},
+          );
+    });
     _scroll.addListener(() {
       final collapsed = _scroll.hasClients &&
           _scroll.offset > _expanded - kToolbarHeight - 40;

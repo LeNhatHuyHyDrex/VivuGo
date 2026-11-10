@@ -17,6 +17,7 @@ import {
   Check,
   Users
 } from "@phosphor-icons/react";
+import { Link } from "react-router-dom";
 import styles from "./PreferenceModal.module.scss";
 import { usePreferenceModal } from "./hooks/usePreferenceModal";
 import type { PreferenceModalProps } from "./types";
@@ -225,6 +226,14 @@ const PreferenceModal: React.FC<PreferenceModalProps> = ({ userId, onClose, onCo
             )}
           </AnimatePresence>
         </div>
+
+        {step === 1 && (
+          <p style={{ textAlign: "center", margin: "0 0 8px", fontSize: "0.85rem" }}>
+            <Link to="/khao-sat-so-thich" onClick={onClose} style={{ color: "var(--primary)" }}>
+              Hoặc làm Khảo sát sở thích để gợi ý chính xác hơn
+            </Link>
+          </p>
+        )}
 
         <div className={styles.footer}>
           {step > 1 ? (

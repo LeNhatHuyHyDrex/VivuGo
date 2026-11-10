@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/providers.dart';
@@ -78,6 +79,16 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           if (signedIn) ...[
+            const SizedBox(height: VSpace.lg),
+            _Section(
+              title: 'Gợi ý cá nhân hoá',
+              child: ListTile(
+                leading: Icon(Icons.fact_check_outlined, color: c.textMuted),
+                title: const Text('Khảo sát sở thích'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/survey'),
+              ),
+            ),
             const SizedBox(height: VSpace.lg),
             _Section(
               title: 'Tài khoản',

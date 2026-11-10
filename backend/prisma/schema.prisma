@@ -317,6 +317,7 @@ model User {
   reportsFiled      ModerationReport[]      @relation("reporter")
   reportsHandled    ModerationReport[]      @relation("handler")
   notifications     Notification[]
+  interactions      UserInteraction[]
   emailLogs         EmailLog[]
   pushTokens        PushToken[]
   auditLogs         AuditLog[]
@@ -1679,4 +1680,26 @@ model FeaturedItem {
   @@unique([sectionKey, entityType, entityId])
   @@index([sectionKey, sortOrder])
   @@map("featured_items")
+}
+
+/// Implicit-feedback log for the recommender (ml/SPEC.md §3.3). Append-only; events are validated in code.
+model UserInteraction {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  entityType    String   @map("entity_type")
+  entityId      String   @map("entity_id") @db.Uuid
+  event         String
+  surface       String?
+  context       Json?
+  modelVersion  String?  @map("model_version")
+  clientEventId String?  @map("client_event_id")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientEventId])
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@index([event])
+  @@map("user_interactions")
 }

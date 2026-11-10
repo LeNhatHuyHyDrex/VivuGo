@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import styles from "./TrendingSection.module.scss";
+import ImpressionSentinel from "../../../../components/Ui/ImpressionSentinel/ImpressionSentinel";
 import { getFeaturedAttractions } from "../../../../services/highlightService";
 
 interface TrendingItem {
@@ -65,7 +66,7 @@ const DEFAULT_TRENDING_DATA: TrendingItem[] = [
   }
 ];
 
-const TrendingSection: React.FC = () => {
+const TrendingSection: React.FC<{ surface?: "home" | "explore" }> = ({ surface = "home" }) => {
   const navigate = useNavigate();
   const [trendingData, setTrendingData] = useState<TrendingItem[]>(DEFAULT_TRENDING_DATA);
 
@@ -154,6 +155,9 @@ const TrendingSection: React.FC = () => {
                   whileHover={hasDetailRoute ? { scale: 1.05, y: -10 } : undefined}
                   onClick={hasDetailRoute && item.slug ? () => navigate(`/catalog/${item.slug}`) : undefined}
                 >
+                  {hasDetailRoute && item.id && item.type && (
+                    <ImpressionSentinel entityType={item.type} entityId={String(item.id)} surface={surface} position={actualRank - 1} />
+                  )}
                   <div className={styles.rankBadge}>TOP {actualRank}</div>
                   <div className={styles.cardImage} style={{ backgroundImage: `url(${item.imageUrl})` }} />
                   <div className={styles.cardOverlay}>

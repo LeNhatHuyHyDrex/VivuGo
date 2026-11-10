@@ -1,0 +1,10 @@
+pandas>=2.2
+numpy
+scikit-learn>=1.6
+matplotlib
+requests
+python-dotenv
+pyarrow
+nbformat
+nbclient
+ipykernel

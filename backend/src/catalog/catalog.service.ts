@@ -236,6 +236,14 @@ export class CatalogService implements OnApplicationBootstrap {
   }
 
   async listPersisted(query: CatalogListQuery = {}): Promise<CatalogListResponse> {
+    return this.collectPersisted(query, false);
+  }
+
+  async listAllPersisted(query: CatalogListQuery = {}): Promise<CatalogListResponse> {
+    return this.collectPersisted(query, true);
+  }
+
+  private async collectPersisted(query: CatalogListQuery, all: boolean): Promise<CatalogListResponse> {
     let persisted = await this.loadPersistedItems();
     if (persisted.length === 0 && this.demoDataAllowed) persisted = DEMO_ITEMS;
 
@@ -265,7 +273,7 @@ export class CatalogService implements OnApplicationBootstrap {
       seenExternal.add(key);
       return true;
     });
-    return this.filterAndRank([...persisted, ...discovered], query);
+    return this.filterAndRank([...persisted, ...discovered], query, all);
   }
 
   getBySlug(slug: string): CatalogItem | undefined {
@@ -712,7 +720,7 @@ export class CatalogService implements OnApplicationBootstrap {
     return CITY_ALIASES[normalized] ?? normalized;
   }
 
-  private filterAndRank(items: CatalogItem[], query: CatalogListQuery): CatalogListResponse {
+  private filterAndRank(items: CatalogItem[], query: CatalogListQuery, all = false): CatalogListResponse {
     const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
     const offset = Math.max(Math.floor(query.offset ?? 0), 0);
     const normalizedCity = this.normalizeCity(query.city);
@@ -753,7 +761,7 @@ export class CatalogService implements OnApplicationBootstrap {
         return true;
       })
       .sort((a, b) => b.ranking.score - a.ranking.score);
-    const data = ranked.slice(offset, offset + limit);
+    const data = all ? ranked : ranked.slice(offset, offset + limit);
     return {
       data,
       meta: {
@@ -869,6 +877,8 @@ export class CatalogService implements OnApplicationBootstrap {
       slug: item.slug,
       name: item.name,
       type: 'PLACE',
+      categories: item.category ? [item.category] : [],
+      openingHours: item.openingHours as CatalogItem['openingHours'],
       description: item.description ?? '',
       lat: item.lat === null || item.lat === undefined ? null : Number(item.lat),
       lng: item.lng === null || item.lng === undefined ? null : Number(item.lng),
@@ -898,6 +908,8 @@ export class CatalogService implements OnApplicationBootstrap {
       slug: item.slug,
       name: item.name,
       type: 'RESTAURANT',
+      categories: item.cuisineTypes,
+      openingHours: item.openingHours as CatalogItem['openingHours'],
       description: item.description ?? '',
       lat: item.lat === null || item.lat === undefined ? null : Number(item.lat),
       lng: item.lng === null || item.lng === undefined ? null : Number(item.lng),
@@ -1075,6 +1087,8 @@ export class CatalogService implements OnApplicationBootstrap {
     bookability: CatalogBookability;
     verification: CatalogVerification;
     isPartner: boolean;
+    categories?: string[];
+    openingHours?: CatalogItem['openingHours'];
     accommodationType?:
       'HOTEL' | 'HOMESTAY' | 'VILLA' | 'RESORT' | 'HOSTEL' | 'APARTMENT' | 'GUESTHOUSE';
     media?: CatalogItem['media'];
@@ -1101,6 +1115,8 @@ export class CatalogService implements OnApplicationBootstrap {
       slug: input.slug,
       name: input.name,
       type: input.type,
+      categories: input.categories,
+      openingHours: input.openingHours,
       ...(input.accommodationType ? { accommodationType: input.accommodationType } : {}),
       description: input.description,
       location: {

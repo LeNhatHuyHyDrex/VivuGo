@@ -1,4 +1,5 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
+import { PersonalizationModule } from '../personalization/personalization.module';
 import { CatalogModule } from '../catalog/catalog.module';
 import { LocationModule } from '../location/location.module';
 import { AiController } from './ai.controller';
@@ -8,5 +9,5 @@ import { AiControlService } from './ai-control.service';
 import { ChatService } from './chat.service';
 import { PlannerService } from './planner.service';
 
-@Module({ imports: [CatalogModule, LocationModule], controllers: [AiController, AiControlController], providers: [AiToolService, AiControlService, PlannerService, ChatService], exports: [AiToolService, AiControlService, PlannerService, ChatService] })
+@Module({ imports: [forwardRef(() => CatalogModule), forwardRef(() => LocationModule), forwardRef(() => PersonalizationModule)], controllers: [AiController, AiControlController], providers: [AiToolService, AiControlService, PlannerService, ChatService], exports: [AiToolService, AiControlService, PlannerService, ChatService] })
 export class AiModule {}

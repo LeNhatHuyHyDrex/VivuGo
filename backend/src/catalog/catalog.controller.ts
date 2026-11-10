@@ -1,4 +1,6 @@
-import { BadRequestException, Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, NotFoundException, Param, Query, Req, Optional, Inject, forwardRef } from '@nestjs/common';
+import { Request } from 'express';
+import { PersonalizationService } from '../personalization/personalization.service';
 import { CatalogService } from './catalog.service';
 import { CatalogEntityType, CatalogItem, CatalogListResponse } from './catalog.types';
 
@@ -14,7 +16,7 @@ function invalidFilter(details: Array<{ field: string; issue: string; message: s
 
 @Controller('catalog')
 export class CatalogController {
-  constructor(private readonly catalogService: CatalogService) {}
+  constructor(private readonly catalogService: CatalogService, @Optional() @Inject(forwardRef(() => PersonalizationService)) private readonly personalization?: PersonalizationService) {}
 
   @Get('items')
   list(
@@ -25,6 +27,8 @@ export class CatalogController {
     @Query('bookable_only') bookableOnly?: string,
     @Query('limit') limitRaw?: string,
     @Query('offset') offsetRaw?: string,
+    @Query('sort') sort?: string,
+    @Req() req?: Request,
   ): Promise<CatalogListResponse> {
     if (type !== undefined && !(ALLOWED_TYPES as string[]).includes(type)) {
       throw invalidFilter([
@@ -56,7 +60,7 @@ export class CatalogController {
         { field: 'bookable_only', issue: String(bookableOnly), message: 'bookable_only must be true or false.' },
       ]);
     }
-    return this.catalogService.listPersisted({
+    const query = {
       type: type as CatalogEntityType | undefined,
       city,
       q,
@@ -64,7 +68,19 @@ export class CatalogController {
       bookableOnly: bookableOnly === 'true',
       limit,
       offset,
-    });
+    };
+    if (sort !== undefined && sort !== 'for_you') throw invalidFilter([{ field: 'sort', issue: sort, message: 'sort must be for_you.' }]);
+    if (sort === 'for_you' && this.personalization) return this.listForYou(query, req);
+    return this.catalogService.listPersisted(query);
+  }
+
+  private async listForYou(query: import('./catalog.types').CatalogListQuery, req?: Request): Promise<CatalogListResponse> {
+    const full = await this.catalogService.listAllPersisted(query);
+    const ranked = await this.personalization!.scoreItems(req?.user?.id ?? null, full.data, { city: query.city });
+    const pageLimit = Math.min(query.limit ?? 20, 50);
+    const pageOffset = query.offset ?? 0;
+    const data = ranked.slice(pageOffset, pageOffset + pageLimit);
+    return { data, meta: { ...full.meta, count: data.length, limit: pageLimit, offset: pageOffset, total: ranked.length, hasMore: pageOffset + data.length < ranked.length } };
   }
 
   @Get('items/:slug')

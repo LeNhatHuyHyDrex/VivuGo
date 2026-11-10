@@ -176,3 +176,13 @@ docs/evidence-samples/
 .claude/worktrees/
 /*-current.png
 /home-*.png
+
+# ML artefacts
+ml/data/
+ml/.env
+ml/**/__pycache__/
+
+# ML pipeline data (raw Google data, anonymised user keys)
+ml/data/
+ml/.env
+ml/.pytest_cache/

@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { NotificationService } from '../notifications/notification.service';
+import { InteractionService } from '../interactions/interaction.service';
 import { Prisma } from '@prisma/client';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
@@ -78,6 +79,7 @@ export class RestaurantService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly notifications?: NotificationService,
+    @Optional() private readonly interactions?: InteractionService,
   ) {}
 
   // ─── Partner: restaurant profile ───
@@ -302,6 +304,7 @@ export class RestaurantService {
         include: { restaurant: { select: { name: true } } },
       });
     });
+    this.interactions?.track(userId, 'RESTAURANT', row.id, 'reserve');
     return this.toReservation(created);
   }
 

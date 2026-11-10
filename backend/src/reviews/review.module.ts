@@ -1,3 +1,4 @@
+import { InteractionModule } from '../interactions/interaction.module';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../database/database.module';
 import { ReviewController } from './review.controller';
@@ -6,7 +7,7 @@ import { SiteFeedbackController } from './site-feedback.controller';
 import { SiteFeedbackService } from './site-feedback.service';
 
 @Module({
-  imports: [DatabaseModule],
+  imports: [DatabaseModule, InteractionModule],
   controllers: [ReviewController, SiteFeedbackController],
   providers: [ReviewService, SiteFeedbackService],
   exports: [ReviewService, SiteFeedbackService],

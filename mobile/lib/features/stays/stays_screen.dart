@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/analytics/interaction_logger.dart';
 import '../../core/api/json.dart';
 import '../../core/widgets/catalog_card.dart';
 import '../../core/widgets/widgets.dart';
@@ -82,6 +83,15 @@ class _StaysScreenState extends ConsumerState<StaysScreen> {
     );
     if (r != null && mounted) setState(() => _sort = r);
   }
+
+  Widget _tracked(CatalogItem item, int i) => ImpressionTracker(
+        entityType: item.type.api,
+        entityId: item.id,
+        surface: 'stays',
+        city: item.city,
+        position: i,
+        child: StayCard(item: item),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -213,11 +223,11 @@ class _StaysScreenState extends ConsumerState<StaysScreen> {
                         padding: const EdgeInsets.fromLTRB(
                             VSpace.gutter, 0, VSpace.gutter, VSpace.md),
                         child: i < 6
-                            ? StayCard(item: items[i])
+                            ? _tracked(items[i], i)
                                 .animate(delay: (50 * i).ms)
                                 .fadeIn(duration: 240.ms)
                                 .slideY(begin: .05)
-                            : StayCard(item: items[i]),
+                            : _tracked(items[i], i),
                       ),
                     LoadMoreFooter(
                         paged: paged,

@@ -13,6 +13,7 @@ export type AiFeatureKind =
   | 'RULES';
 
 export const AI_FEATURE_KEYS = [
+  'personalization.ranker',
   'chatbot.web',
   'ai.planner',
   'plan.review_budget',
@@ -61,6 +62,7 @@ export interface AiFeatureMeta {
 }
 
 export const AI_FEATURES: AiFeatureMeta[] = [
+  { key: 'personalization.ranker', name: 'Xếp hạng cá nhân hóa', description: 'Xếp hạng địa điểm theo sở thích và lịch sử.', location: 'Gợi ý và lịch trình', kind: 'RULES', supports: { prompt: false, model: false, history: false, knowledge: false } },
   {
     key: 'chatbot.web',
     name: 'Trợ lý chat AI',
@@ -104,6 +106,7 @@ export const AI_FEATURES: AiFeatureMeta[] = [
 ];
 
 const PROMPTS: Record<AiFeatureKey, string> = {
+  'personalization.ranker': '',
   'chatbot.web':
     'Bạn là trợ lý du lịch VivuGo, trả lời NGẮN GỌN bằng tiếng Việt, thân thiện, xưng "mình", gọi người dùng là "bạn".\n' +
     '## Quy tắc\n' +
@@ -124,6 +127,7 @@ const PROMPTS: Record<AiFeatureKey, string> = {
 };
 
 const DEFAULTS: Record<AiFeatureKey, Omit<AiFeatureConfig, 'systemPrompt' | 'updatedAt'>> = {
+  'personalization.ranker': { enabled: true, providerId: null, temperature: 0, maxTokens: 0, timeoutMs: 0, historyTurns: 0, maxInputChars: 0, blockedPhrases: [], knowledge: [] },
   'chatbot.web': { enabled: true, providerId: null, temperature: 0.4, maxTokens: 600, timeoutMs: 30_000, historyTurns: 6, maxInputChars: 1000, blockedPhrases: [], knowledge: [] },
   'ai.planner': { enabled: true, providerId: null, temperature: 0.3, maxTokens: 1800, timeoutMs: 75_000, historyTurns: 0, maxInputChars: 4000, blockedPhrases: [], knowledge: [] },
   'plan.review_budget': { enabled: true, providerId: null, temperature: 0.3, maxTokens: 300, timeoutMs: 15_000, historyTurns: 0, maxInputChars: 4000, blockedPhrases: [], knowledge: [] },

@@ -14,6 +14,7 @@ import PrivateRoute from "./routes/PrivateRoute";
 import PreferenceModal from "./components/Modals/PreferenceModal/PreferenceModal";
 import { useSession } from "./context/SessionContext";
 import { useSiteSettings } from "./context/SiteSettingsContext";
+import { setInteractionSignedIn } from "./services/interactionLogger";
 
 // A page chunk can go stale after a deploy or a dev re-optimize; reload once instead of rendering blank.
 const pageLoaders: Array<() => Promise<unknown>> = [];
@@ -58,6 +59,7 @@ const MyBookings = page(() => import("./pages/MyBookings/MyBookings"));
 const Stays = page(() => import("./pages/Stays/Stays"));
 const NotFound = page(() => import("./pages/NotFound/NotFound"));
 const Partner = page(() => import("./pages/Partner/Partner"));
+const PreferenceSurvey = page(() => import("./pages/PreferenceSurvey/PreferenceSurvey"));
 
 // Component để quản lý NProgress khi chuyển trang
 const SuspenseLayout = ({ children }: { children: React.ReactNode }) => {
@@ -85,6 +87,10 @@ function App() {
   const navigate = useNavigate();
   const { status, user, preferences, refresh } = useSession();
   const { chatbotEnabled } = useSiteSettings();
+
+  useEffect(() => {
+    setInteractionSignedIn(status === "authenticated");
+  }, [status]);
 
   useEffect(() => {
     if (status !== "authenticated" || !user || !preferences) return;
@@ -149,6 +155,14 @@ function App() {
               element={
                 <PrivateRoute>
                   <Profile />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/khao-sat-so-thich"
+              element={
+                <PrivateRoute>
+                  <PreferenceSurvey />
                 </PrivateRoute>
               }
             />
