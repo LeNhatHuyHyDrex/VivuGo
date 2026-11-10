@@ -58,6 +58,21 @@ interface CatalogItemRaw {
 
 interface CatalogListResponse {
   data?: unknown;
+  meta?: { limit?: unknown; total?: unknown; offset?: unknown; hasMore?: unknown; count?: unknown };
+}
+
+/** Paging metadata from `GET /v1/catalog/items` (limit is clamped server-side). */
+export interface CatalogPageMeta {
+  limit: number;
+  offset: number;
+  total: number | null;
+  hasMore: boolean;
+  count: number;
+}
+
+export interface ExploreCatalogPage {
+  items: ExploreCatalogItem[];
+  meta: CatalogPageMeta;
 }
 
 export interface ExploreCatalogQuery {
@@ -66,6 +81,7 @@ export interface ExploreCatalogQuery {
   q?: string;
   accommodationType?: string;
   limit?: number;
+  offset?: number;
 }
 
 const CITY_BY_PROVINCE: Record<string, string> = {
@@ -148,9 +164,10 @@ function mapCatalogItem(raw: CatalogItemRaw): ExploreCatalogItem | null {
   };
 }
 
-export async function fetchExploreCatalog(query: ExploreCatalogQuery): Promise<ExploreCatalogItem[]> {
+export async function fetchExploreCatalogPage(query: ExploreCatalogQuery): Promise<ExploreCatalogPage> {
   const params = new URLSearchParams();
-  params.set("limit", String(query.limit ?? 100));
+  params.set("limit", String(query.limit ?? 50));
+  if (query.offset) params.set("offset", String(query.offset));
   if (query.type) params.set("type", query.type);
   if (query.city) params.set("city", query.city);
   if (query.q?.trim()) params.set("q", query.q.trim());
@@ -158,7 +175,25 @@ export async function fetchExploreCatalog(query: ExploreCatalogQuery): Promise<E
 
   const response = await instance.get<CatalogListResponse>(`/catalog/items?${params.toString()}`);
   const data = Array.isArray(response.data?.data) ? response.data.data : [];
-  return data
+  const items = data
     .map((item) => mapCatalogItem((item ?? {}) as CatalogItemRaw))
     .filter((item): item is ExploreCatalogItem => item !== null);
+  const meta = response.data?.meta ?? {};
+  const limit = finiteNumber(meta.limit) ?? query.limit ?? 50;
+  const offset = finiteNumber(meta.offset) ?? query.offset ?? 0;
+  return {
+    items,
+    meta: {
+      limit,
+      offset,
+      total: finiteNumber(meta.total),
+      hasMore: meta.hasMore === true,
+      count: finiteNumber(meta.count) ?? data.length,
+    },
+  };
+}
+
+/** First page only. Callers that need more must use fetchExploreCatalogPage. */
+export async function fetchExploreCatalog(query: ExploreCatalogQuery): Promise<ExploreCatalogItem[]> {
+  return (await fetchExploreCatalogPage(query)).items;
 }

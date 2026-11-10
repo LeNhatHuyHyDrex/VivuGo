@@ -37,7 +37,7 @@
 
         :global(.value) {
           font-size: 0.875rem;
-          color: #334155;
+          color: var(--text);
         }
       }
 
@@ -135,7 +135,7 @@
     background: var(--surface);
     font-size: 13px;
     font-weight: 700;
-    color: #475569;
+    color: var(--text-muted);
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 

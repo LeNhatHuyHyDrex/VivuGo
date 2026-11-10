@@ -1,4 +1,5 @@
 import type { AxiosResponse } from "axios";
+import { fetchExploreCatalog } from "./exploreCatalogService";
 import instance from "../utils/AxiosCustomize";
 import { changeFirebasePassword } from "./firebase";
 import type { BackendResponse } from "../types/backend";
@@ -66,18 +67,18 @@ export interface ChangePasswordData {
 
 export type FavoriteEntityType = "ATTRACTION" | "HOTEL" | "RESTAURANT";
 
-/**
- * Favorite records are currently not exposed by the NestJS API. Keep this
- * type only for the compatibility boundary and do not populate it locally.
- */
+/** Mục yêu thích đã ghép với thông tin catalog thật (backend chỉ lưu entityType + entityId). */
 export interface FavoriteItem {
   id: string;
-  userId: string;
+  /** Catalog record id (UUID). */
   locationId: string;
+  /** Giá trị gửi cho `/me/favorites`: PLACE | RESTAURANT | ACCOMMODATION. */
+  entityType: string;
+  slug: string;
   locationType: FavoriteEntityType;
   locationName: string;
   imageUrl: string | null;
-  rating: number;
+  rating: number | null;
   address: string;
   createdAt: string;
 }
@@ -221,4 +222,37 @@ export const removeFavorite = async (
   return instance.delete<BackendResponse<{ deleted: boolean }>>(
     `/me/favorites/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}`,
   );
+};
+
+const ENTITY_TO_LEGACY: Record<string, FavoriteEntityType> = {
+  PLACE: "ATTRACTION",
+  ACCOMMODATION: "HOTEL",
+  RESTAURANT: "RESTAURANT",
+};
+
+/** Đọc yêu thích thật của người dùng rồi ghép với catalog để hiển thị tên, ảnh, địa chỉ. */
+export const loadFavoriteItems = async (): Promise<FavoriteItem[]> => {
+  const res = await getFavorites();
+  const refs = res.data?.data ?? [];
+  if (refs.length === 0) return [];
+  const catalog = await fetchExploreCatalog({ limit: 100 });
+  const byId = new Map(catalog.map((c) => [c.id, c]));
+  const items: FavoriteItem[] = [];
+  for (const ref of refs) {
+    const c = byId.get(ref.entityId);
+    if (!c) continue;
+    items.push({
+      id: `${ref.entityType}:${ref.entityId}`,
+      locationId: ref.entityId,
+      entityType: ref.entityType,
+      slug: c.slug,
+      locationType: ENTITY_TO_LEGACY[ref.entityType] ?? "ATTRACTION",
+      locationName: c.name,
+      imageUrl: c.imageUrl || null,
+      rating: c.rating,
+      address: c.location,
+      createdAt: ref.createdAt ?? "",
+    });
+  }
+  return items;
 };

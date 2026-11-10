@@ -23,7 +23,7 @@
 .error {
   padding: 0.7rem 0.9rem;
   border-radius: 12px;
-  background: #fef2f2;
+  background: rgba(239,68,68,0.12);
   color: #b91c1c;
   font-weight: 600;
   font-size: 0.9rem;
@@ -105,9 +105,9 @@
 }
 .amber { background: #fffbeb; color: #b45309; }
 .green { background: #ecfdf5; color: #047857; }
-.red { background: #fef2f2; color: #b91c1c; }
+.red { background: rgba(239,68,68,0.12); color: #b91c1c; }
 .sky { background: #f0f9ff; color: #0369a1; }
-.slate { background: #f1f5f9; color: #475569; }
+.slate { background: var(--surface-2); color: var(--text-muted); }
 
 .meta {
   display: flex;
@@ -131,7 +131,7 @@
   border-radius: 10px;
   background: var(--surface-2);
   font-size: 0.8rem;
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .cancel {

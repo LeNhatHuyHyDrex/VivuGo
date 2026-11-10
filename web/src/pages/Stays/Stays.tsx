@@ -53,6 +53,11 @@ const Stays: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [hasSearched, setHasSearched] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [nextOffset, setNextOffset] = useState(0);
+  const [total, setTotal] = useState<number | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState("");
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const requestIdRef = useRef(0);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -65,8 +70,9 @@ const Stays: React.FC = () => {
     controllerRef.current = controller;
     setIsLoading(true);
     setError("");
+    setMoreError("");
     try {
-      const items = await searchStays({
+      const page = await searchStays({
         q: term || undefined,
         city: city || undefined,
         accommodationType: accommodationType || undefined,
@@ -74,7 +80,10 @@ const Stays: React.FC = () => {
         signal: controller.signal,
       });
       if (requestId !== requestIdRef.current) return;
-      setStays(items);
+      setStays(page.items);
+      setHasMore(page.hasMore);
+      setNextOffset(page.nextOffset);
+      setTotal(page.total);
       setHasSearched(true);
     } catch {
       if (requestId !== requestIdRef.current || controller.signal.aborted) return;
@@ -84,9 +93,39 @@ const Stays: React.FC = () => {
     }
   }, [term, city, accommodationType, bookableOnly]);
 
+  const loadMore = useCallback(async () => {
+    if (isLoadingMore || !hasMore) return;
+    const requestId = requestIdRef.current;
+    setIsLoadingMore(true);
+    setMoreError("");
+    try {
+      const page = await searchStays({
+        q: term || undefined,
+        city: city || undefined,
+        accommodationType: accommodationType || undefined,
+        bookableOnly,
+        offset: nextOffset,
+      });
+      // A filter change while this was in flight bumps requestIdRef; drop the stale page.
+      if (requestId !== requestIdRef.current) return;
+      setStays((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...page.items.filter((item) => !seen.has(item.id))];
+      });
+      setHasMore(page.hasMore);
+      setNextOffset(page.nextOffset);
+      setTotal(page.total);
+    } catch {
+      if (requestId === requestIdRef.current) setMoreError("Không tải thêm được. Vui lòng thử lại.");
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [isLoadingMore, hasMore, term, city, accommodationType, bookableOnly, nextOffset]);
+
   useEffect(() => {
     controllerRef.current?.abort();
     requestIdRef.current += 1;
+    // A filter change bumps requestIdRef, so an in-flight "Xem thêm" page is discarded.
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     searchTimerRef.current = setTimeout(() => void load(), 350);
     return () => {
@@ -335,6 +374,9 @@ const Stays: React.FC = () => {
             <div className={styles.empty}>
               <h3>Có lỗi xảy ra</h3>
               <p>{error}</p>
+              <button type="button" className={styles.loadMoreBtn} onClick={() => void load()}>
+                Thử lại
+              </button>
             </div>
           ) : visibleStays.length === 0 ? (
             <div className={styles.empty}>
@@ -425,6 +467,26 @@ const Stays: React.FC = () => {
                 </TravelCard>
               </motion.div>
             ))
+          )}
+          {!error && (hasMore || (total !== null && stays.length > 0)) && (
+            <div className={styles.loadMoreWrap}>
+              {hasMore && (
+                <button
+                  type="button"
+                  className={styles.loadMoreBtn}
+                  onClick={() => void loadMore()}
+                  disabled={isLoadingMore}
+                >
+                  {isLoadingMore ? "Đang tải…" : "Xem thêm"}
+                </button>
+              )}
+              {total !== null && (
+                <span className={styles.loadMoreHint}>
+                  Đang hiển thị {stays.length} / {total} chỗ ở
+                </span>
+              )}
+              {moreError && <span role="alert" className={styles.loadMoreHint}>{moreError}</span>}
+            </div>
           )}
         </section>
       )}

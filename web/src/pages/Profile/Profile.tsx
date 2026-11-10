@@ -7,11 +7,14 @@ import ProfileForm from "./components/ProfileForm/ProfileForm";
 import ProfileSidebar from "./components/ProfileSidebar/ProfileSidebar";
 import UserReviews from "./components/UserReviews/UserReviews";
 import MyReservations from "./components/MyReservations/MyReservations";
+import StatusState from "../../components/Ui/StatusState/StatusState";
 import { useProfile } from "./hooks/useProfile";
 
 const Profile: React.FC = () => {
   const {
     profile,
+    loadError,
+    retry,
     activeTab,
     setActiveTab,
     handleAvatarUpdate,
@@ -19,6 +22,13 @@ const Profile: React.FC = () => {
     showPasswordForm,
     setShowPasswordForm,
   } = useProfile();
+
+  if (!profile && loadError)
+    return (
+      <div className={styles.loadingContainer}>
+        <StatusState type="error" title="Không tải được hồ sơ" description={loadError} retryLabel="Thử lại" onRetry={retry} />
+      </div>
+    );
 
   if (!profile)
     return (

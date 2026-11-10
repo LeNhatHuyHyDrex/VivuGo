@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../database/database.module';
 import { AdminRestaurantController, PartnerRestaurantController, RestaurantReservationController } from './restaurants.controller';
+import { NotificationModule } from '../notifications/notification.module';
 import { RestaurantService } from './restaurant.service';
 
 @Module({
-  imports: [DatabaseModule],
+  imports: [DatabaseModule, NotificationModule],
   controllers: [PartnerRestaurantController, RestaurantReservationController, AdminRestaurantController],
   providers: [RestaurantService],
   exports: [RestaurantService],

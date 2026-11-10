@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import styles from "./ProfileSidebar.module.scss";
 
 import { Star, MapPin, Tag, Heart, Trash } from "@phosphor-icons/react";
@@ -18,7 +19,6 @@ const ProfileSidebar: React.FC = () => {
     handleRemoveFavorite,
     confirmDelete,
     displayedFavorites,
-    handleNavigate
   } = useProfileSidebar();
 
   const getLocationTypeLabel = (type: string) => {
@@ -56,10 +56,11 @@ const ProfileSidebar: React.FC = () => {
             </div>
           ) : favorites.length > 0 ? (
             displayedFavorites.map((item) => (
-              <div 
-                key={item.id} 
-                className={styles.tripItem} 
-                onClick={() => handleNavigate(item)}
+              <div key={item.id} className={styles.favItem}>
+              <Link
+                to={`/catalog/${encodeURIComponent(item.slug)}`}
+                className={styles.tripItem}
+                style={{ textDecoration: "none", color: "inherit" }}
               >
                 <div className={styles.imageWrapper}>
                   <img 
@@ -74,19 +75,12 @@ const ProfileSidebar: React.FC = () => {
                 <div className={styles.tripInfo}>
                   <div className={styles.titleRow}>
                     <h4 className={styles.tripTitle}>{item.locationName}</h4>
-                    <button 
-                      className={styles.deleteBtn}
-                      onClick={(e) => handleRemoveFavorite(e, item)}
-                      title="Xóa khỏi yêu thích"
-                    >
-                      <Trash size={16} weight="bold" />
-                    </button>
                   </div>
                   
                   <div className={styles.metaRow}>
                     <div className={styles.rating}>
                       <Star size={14} weight="fill" />
-                      <span>{item.rating?.toFixed(1) || "0.0"}</span>
+                      <span>{item.rating != null && item.rating > 0 ? item.rating.toFixed(1) : "Chưa có"}</span>
                     </div>
                     <div className={styles.separator}>•</div>
                     <div className={styles.type}>
@@ -102,6 +96,17 @@ const ProfileSidebar: React.FC = () => {
                     </span>
                   </div>
                 </div>
+              </Link>
+              {/* Sibling of the link (not a child): interactive elements must not nest. */}
+              <button
+                className={styles.favDelete}
+                type="button"
+                onClick={(e) => handleRemoveFavorite(e, item)}
+                title="Xóa khỏi yêu thích"
+                aria-label={`Xóa ${item.locationName} khỏi yêu thích`}
+              >
+                <Trash size={16} weight="bold" />
+              </button>
               </div>
             ))
           ) : (

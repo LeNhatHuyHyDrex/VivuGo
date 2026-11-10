@@ -1,5 +1,5 @@
-import React from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import React, { useEffect } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "aos/dist/aos.css";
 
 // Import các Component con
@@ -9,7 +9,6 @@ import QuickStats from "./components/QuickStats/QuickStats";
 import DestTabs from "./components/DestTabs/DestTabs";
 import OverviewTab from "./components/OverviewTab/OverviewTab";
 import Sidebar from "./components/Sidebar/Sidebar";
-import ServicesTab from "./components/ServicesTab/ServicesTab";
 import ReviewsTab from "./components/ReviewsTab/ReviewsTab";
 import TipsTab from "./components/TipsTab/TipsTab";
 import HighlightLocations from "../Home/components/HighlightLocations/HighlightLocations";
@@ -27,18 +26,24 @@ const DestinationDetail: React.FC = () => {
     isLoading,
     activeTab,
     setActiveTab,
-    normalizedServices,
-    isCatalogRoute,
   } = useDestinationDetail();
   const { status, user } = useSession();
   const navigate = useNavigate();
-  const targetType = data?.catalog?.type === "ACCOMMODATION"
-    ? "hotel"
-    : data?.catalog?.type === "RESTAURANT"
-      ? "restaurant"
-      : "attraction";
+  const { hash, pathname, search } = useLocation();
+  const goLogin = (withHash?: string) =>
+    navigate("/auth", { state: { from: `${pathname}${search}${withHash ?? hash}` } });
   const canBook = data?.catalog?.type === "ACCOMMODATION" && data.catalog.cta.canBook === true;
   const canReserve = data?.catalog?.type === "RESTAURANT" && data.catalog.cta.canBook === true;
+
+  // "Đặt phòng" on a Stays card links to #booking — bring the booking widget into view.
+  useEffect(() => {
+    if (hash !== "#booking" || !(canBook || canReserve) || isLoading) return;
+    const timer = window.setTimeout(
+      () => document.getElementById("booking")?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      400,
+    );
+    return () => window.clearTimeout(timer);
+  }, [hash, canBook, canReserve, isLoading]);
 
   if (isLoading) return (
     <div className={styles.loadingWrapper}>
@@ -62,18 +67,11 @@ const DestinationDetail: React.FC = () => {
     <main className={styles.destMain}>
       <DestHero data={data} />
       <QuickStats data={data} />
-      <DestTabs activeTab={activeTab} onTabChange={setActiveTab} />
+      <DestTabs activeTab={activeTab} onTabChange={setActiveTab} hideServices />
 
       <div className={styles.destContentGrid}>
         <div className={styles.destLeft}>
           {activeTab === "overview" && <OverviewTab data={data} />}
-          {activeTab === "services" && (
-            <ServicesTab 
-              services={normalizedServices} 
-              targetId={data.id}
-              targetType={targetType}
-            />
-          )}
           {activeTab === "reviews" && (
             <ReviewsTab reviews={data.reviewsData} rating={data.rating} reviewsText={data.reviews} catalog={data.catalog} />
           )}
@@ -95,18 +93,23 @@ const DestinationDetail: React.FC = () => {
             </div>
           )}
           {canReserve && data.catalog && (
-            <ReservationWidget
-              restaurant={data.catalog.slug}
-              isAuthenticated={status === "authenticated"}
-              defaultName={user?.fullName || undefined}
-              onRequireLogin={() => navigate("/auth")}
-            />
+            <div id="booking" style={{ scrollMarginTop: 96 }}>
+              <ReservationWidget
+                restaurant={data.catalog.slug}
+                isAuthenticated={status === "authenticated"}
+                defaultName={user?.fullName || undefined}
+                onRequireLogin={() => goLogin("#booking")}
+              />
+            </div>
           )}
           {canBook && data?.id && (
+            <div id="booking" style={{ scrollMarginTop: 96 }}>
             <BookingWidget
               accommodationId={String(data.id)}
               isAuthenticated={status === "authenticated"}
-              onRequireLogin={() => navigate("/auth")}
+              onRequireLogin={() => goLogin("#booking")}
+              defaultName={user?.fullName || undefined}
+              defaultEmail={user?.email || undefined}
               initial={{
                 checkIn: searchParams.get("checkIn") ?? undefined,
                 checkOut: searchParams.get("checkOut") ?? undefined,
@@ -114,6 +117,7 @@ const DestinationDetail: React.FC = () => {
                 rooms: Number(searchParams.get("rooms")) || undefined,
               }}
             />
+            </div>
           )}
         </div>
       </div>

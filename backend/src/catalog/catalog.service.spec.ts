@@ -37,6 +37,20 @@ describe('CatalogService', () => {
     );
   });
 
+  it('paginates ranked results with offset and exposes total/hasMore', () => {
+    const all = service.list({});
+    const total = all.data.length;
+    expect(total).toBeGreaterThan(1);
+    const page1 = service.list({ limit: 1, offset: 0 });
+    const page2 = service.list({ limit: 1, offset: 1 });
+    expect(page1.data[0].id).toBe(all.data[0].id);
+    expect(page2.data[0].id).toBe(all.data[1].id);
+    expect(page1.meta).toEqual(expect.objectContaining({ total, limit: 1, offset: 0, hasMore: true }));
+    const last = service.list({ limit: 5, offset: total - 1 });
+    expect(last.meta).toEqual(expect.objectContaining({ count: 1, hasMore: false, offset: total - 1 }));
+    expect(service.list({ offset: 999 }).data).toEqual([]);
+  });
+
   it('returns undefined for unknown slug', () => {
     expect(service.getBySlug('does-not-exist')).toBeUndefined();
   });

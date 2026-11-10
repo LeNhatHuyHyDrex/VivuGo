@@ -1,5 +1,6 @@
 import { useState, useCallback, type ChangeEvent, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import { resolveAuthRedirect } from "../../../../utils/authRedirect";
 import { toast } from "react-toastify";
 import {
   postSignUp,
@@ -27,6 +28,11 @@ export const useRegister = ({ onToggle }: UseRegisterProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const goBack = () => {
+    const { to, state } = resolveAuthRedirect(location);
+    navigate(to, { replace: true, state });
+  };
 
   /** Project the backend session into Redux; Firebase owns the actual session/token. */
   const saveAuthData = useCallback((data: AuthResponseData) => {
@@ -47,7 +53,7 @@ export const useRegister = ({ onToggle }: UseRegisterProps) => {
       if ((response.data?.status === 200 || response.data?.status === 201) && response.data.data) {
         saveAuthData(response.data.data);
         toast.success(`Đăng ký qua ${provider === "google" ? "Google" : "Facebook"} thành công!`);
-        navigate("/");
+        goBack();
       } else {
         toast.error(response.data?.message || `Đăng ký qua ${provider} thất bại!`);
       }
@@ -102,7 +108,7 @@ export const useRegister = ({ onToggle }: UseRegisterProps) => {
       if ((res.data?.status === 200 || res.data?.status === 201) && res.data.data) {
         saveAuthData(res.data.data);
         toast.success(res.data.message || "Đăng ký thành công! Chào mừng bạn đến với VivuGo.");
-        navigate("/");
+        goBack();
       } else {
         toast.error(res.data?.message || "Đăng ký thất bại.");
       }
@@ -124,7 +130,7 @@ export const useRegister = ({ onToggle }: UseRegisterProps) => {
       if ((res.data?.status === 200 || res.data?.status === 201) && res.data.data) {
         saveAuthData(res.data.data);
         toast.success("Đăng ký bằng Google thành công! Chào mừng bạn đến với VivuGo.");
-        navigate("/");
+        goBack();
       } else {
         toast.error(res.data?.message || "Đăng ký Google thất bại.");
       }

@@ -129,6 +129,35 @@ describe('MediaService', () => {
     }));
   });
 
+  it('scopes generic UPLOAD signing to the uploader and keeps confirmed uploads PENDING', async () => {
+    const service = new MediaService(configWith(configured), {
+      mediaAsset: { create: jest.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ ...data, sortOrder: 0, isCover: false })) },
+    } as never);
+    const user = { id: 'vivugo-user-1', partnerId: null, roles: [UserRoleEnum.USER] } as never;
+
+    await expect(service.signUploadForUser({ ownerType: 'UPLOAD', ownerId: 'someone-else' }, user)).resolves.toEqual(
+      expect.objectContaining({ ownerId: 'vivugo-user-1', folder: 'vivugo/uploads' }),
+    );
+
+    const input = {
+      ownerType: 'UPLOAD' as const,
+      ownerId: 'vivugo-user-1',
+      publicId: 'vivugo/uploads/cover',
+      secureUrl: 'https://res.cloudinary.com/vivugo-cloud/image/upload/v1/vivugo/uploads/cover.jpg',
+      resourceType: 'image' as const,
+      format: 'jpg',
+      width: 800,
+      height: 600,
+      bytes: 1000,
+    };
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: async () => ({ public_id: input.publicId, resource_type: 'image', type: 'upload', secure_url: input.secureUrl, format: 'jpg', width: 800, height: 600, bytes: 1000 }),
+    } as Response);
+    await expect(service.confirmUpload(input, user)).resolves.toEqual(expect.objectContaining({ moderationState: 'PENDING' }));
+    await expect(service.confirmUpload({ ...input, ownerId: 'other-user' }, user)).rejects.toThrow('ownership');
+  });
+
   it('confirms an avatar only for the authenticated VivuGo user', async () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,

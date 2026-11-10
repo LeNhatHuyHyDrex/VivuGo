@@ -18,7 +18,7 @@ const AUTH_CONFIG: AuthConfig = {
   },
   login: {
     title: <>Chào mừng bạn <br /> quay trở lại.</>,
-    description: "Tiếp tục hành trình khám phá thế giới cùng TravelAi. Mọi kế hoạch của bạn vẫn đang chờ đợi:",
+    description: "Tiếp tục hành trình khám phá thế giới cùng VivuGo. Mọi kế hoạch của bạn vẫn đang chờ đợi:",
     features: [
       { icon: <MagicWand weight="duotone" />, text: "Tiếp tục các lịch trình đang dang dở" },
       { icon: <MapPinLine weight="duotone" />, text: "Xem lại các địa điểm yêu thích đã lưu" },

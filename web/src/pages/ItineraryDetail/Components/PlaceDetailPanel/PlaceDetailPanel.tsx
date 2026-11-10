@@ -338,8 +338,7 @@ const PlaceDetailPanel: React.FC<Props> = ({ pointId, points, onClose, onOpenNav
   // Pre-load voices for better reliability
   React.useEffect(() => {
     const loadVoices = () => {
-      const v = window.speechSynthesis.getVoices();
-      console.log("Available voices:", v.length);
+      window.speechSynthesis.getVoices();
     };
     loadVoices();
     if (window.speechSynthesis.onvoiceschanged !== undefined) {
@@ -609,7 +608,7 @@ const PlaceDetailPanel: React.FC<Props> = ({ pointId, points, onClose, onOpenNav
                     <div className={styles.aiInsightCard}>
                       <div className={styles.insightHeader}>
                         <div className={styles.sparkleIcon}><Sparkle size={20} weight="fill" /></div>
-                        <span>Lời khuyên từ LocalGo AI</span>
+                        <span>Lời khuyên từ VivuGo AI</span>
                       </div>
                       <div className={styles.insightContent}>
                         {((Array.isArray(point.tips) && point.tips.length > 0 && !point.tips[0].includes("Chỗ nghỉ chân")) || (typeof point.tips === 'string' && !point.tips.includes("Chỗ nghỉ chân"))) ? (

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   MapPin,
   Star,
@@ -10,10 +10,14 @@ import {
 
 import styles from "./DestHero.module.scss";
 import AddressDisplay from "../../../../components/Ui/AddressDisplay/AddressDisplay";
+import { useFavorite } from "../../../../hooks/useFavorite";
 import type { Destination } from "../../../../services/destinationService";
 
 const DestHero: React.FC<{ data: Destination }> = ({ data }) => {
-  const [isFavorite, setIsFavorite] = useState(false);
+  const { isFavorite, toggle, busy } = useFavorite(
+    data.catalog?.type,
+    data.catalog ? String(data.id) : undefined,
+  );
 
   return (
     <div className={styles.destHero} data-aos="zoom-out">
@@ -34,6 +38,11 @@ const DestHero: React.FC<{ data: Destination }> = ({ data }) => {
         <div className={styles.heroMeta}>
           <div className={styles.heroRating}>
             {(() => {
+              // The header rating is the provider's, not VivuGo community reviews: say where it comes from.
+              const provenance = `${data.catalog?.provenance?.sourceKind ?? ""} ${data.catalog?.provenance?.provider ?? ""}`.toLowerCase();
+              const sourceSuffix = /google|serp/.test(provenance)
+                ? " trên Google"
+                : " theo nguồn tổng hợp";
               const value = Number.parseFloat(data.rating);
               const isKnown = Number.isFinite(value) && value > 0;
               if (!isKnown) {
@@ -54,7 +63,7 @@ const DestHero: React.FC<{ data: Destination }> = ({ data }) => {
                     })}
                   </div>
                   <span>
-                    {clamped.toFixed(1)} ({data.reviews} đánh giá)
+                    {clamped.toFixed(1)} ({data.reviews} đánh giá{sourceSuffix})
                   </span>
                 </>
               );
@@ -76,7 +85,9 @@ const DestHero: React.FC<{ data: Destination }> = ({ data }) => {
         </button>
         <button
           className={`${styles.btnIconCircle} ${isFavorite ? styles.activeHeart : ""}`}
-          onClick={() => setIsFavorite(!isFavorite)}
+          onClick={() => void toggle()}
+          disabled={busy}
+          aria-pressed={isFavorite}
           title={isFavorite ? "Bỏ yêu thích" : "Yêu thích"}
           aria-label={isFavorite ? "Bỏ yêu thích địa điểm này" : "Yêu thích địa điểm này"}
         >

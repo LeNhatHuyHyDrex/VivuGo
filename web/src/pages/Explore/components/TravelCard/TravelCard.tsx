@@ -88,7 +88,11 @@ const TravelCard: React.FC<Props> = React.memo(
         }}
         data-is-playing={isPlaying}
       >
-        <div className={styles.imageContainer}>
+        <div
+          className={styles.imageContainer}
+          onClick={onDetail}
+          style={onDetail ? { cursor: "pointer" } : undefined}
+        >
           {image && !imageFailed ? (
             <img
               src={image}
@@ -196,7 +200,16 @@ const TravelCard: React.FC<Props> = React.memo(
             )}
           </div>
 
-          <h3 className={styles.title}>{title}</h3>
+          <h3
+            className={styles.title}
+            onClick={onDetail}
+            onKeyDown={(e) => onDetail && e.key === "Enter" && onDetail()}
+            role={onDetail ? "link" : undefined}
+            tabIndex={onDetail ? 0 : undefined}
+            style={onDetail ? { cursor: "pointer" } : undefined}
+          >
+            {title}
+          </h3>
           <p className={styles.shortDesc}>{description}</p>
           {children}
 

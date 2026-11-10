@@ -338,6 +338,52 @@ describe('BookingService (Prisma-backed)', () => {
       );
     });
 
+    describe('expiry scheduler', () => {
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('is skipped under test and sweeps without overlap or throwing', async () => {
+        jest.useFakeTimers();
+        service.onModuleInit();
+        const spy = jest.spyOn(service, 'expirePending').mockResolvedValue(0);
+        await jest.advanceTimersByTimeAsync(120_000);
+        expect(spy).not.toHaveBeenCalled(); // test env: no timer
+
+        let release: () => void = () => undefined;
+        spy.mockImplementationOnce(() => new Promise<number>((r) => (release = () => r(1))));
+        const first = service.runExpirySweep();
+        await service.runExpirySweep(); // overlapping call returns immediately
+        expect(spy).toHaveBeenCalledTimes(1);
+        release();
+        await first;
+
+        spy.mockRejectedValueOnce(new Error('db down'));
+        await expect(service.runExpirySweep()).resolves.toBeUndefined();
+        service.onModuleDestroy();
+      });
+
+      it('schedules a 60s interval outside the test env', async () => {
+        jest.useFakeTimers();
+        const saved = process.env.JEST_WORKER_ID;
+        const savedEnv = process.env.NODE_ENV;
+        delete process.env.JEST_WORKER_ID;
+        process.env.NODE_ENV = 'development';
+        const spy = jest.spyOn(service, 'expirePending').mockResolvedValue(0);
+        try {
+          service.onModuleInit();
+          await jest.advanceTimersByTimeAsync(60_000);
+          expect(spy).toHaveBeenCalledTimes(1);
+          service.onModuleDestroy();
+          await jest.advanceTimersByTimeAsync(120_000);
+          expect(spy).toHaveBeenCalledTimes(1);
+        } finally {
+          process.env.JEST_WORKER_ID = saved;
+          process.env.NODE_ENV = savedEnv;
+        }
+      });
+    });
+
     it('expires overdue pending bookings', async () => {
       prisma.booking.findMany.mockResolvedValue([bookingRow()]);
       prisma.booking.update.mockResolvedValue(bookingRow({ status: 'EXPIRED' }));

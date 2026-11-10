@@ -72,7 +72,7 @@ const FavoritePlaces: React.FC = () => {
                 <div className={styles.metaRow}>
                   <div className={styles.rating}>
                     <Star size={16} weight="fill" color="#f59e0b" />
-                    <span>{item.rating?.toFixed(1) || "0.0"}</span>
+                    <span>{item.rating != null && item.rating > 0 ? item.rating.toFixed(1) : "Chưa có"}</span>
                   </div>
                   <div className={styles.separator}>•</div>
                   <div className={styles.type}>

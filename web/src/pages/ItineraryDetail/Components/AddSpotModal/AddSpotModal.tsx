@@ -438,7 +438,6 @@ const AddSpotModal: React.FC<Props> = ({ onClose, onAdd, onPreviewSpot, maxDays 
       };
 
       
-      console.log(">>> Adding new spot to itinerary:", pointData);
       
       onAdd(pointData);
       onClose();

@@ -57,6 +57,8 @@ export interface Destination {
     lng: number | null;
   };
   locationRaw: string;
+  /** Thành phố/tỉnh của bản ghi catalog, nếu có. */
+  city?: string;
   mapScreenshot: string;
   quickInfo: {
     id: number;
@@ -218,6 +220,7 @@ export function mapCatalogItemToDestination(item: CatalogItemResponse): Destinat
     id: item.id,
     name: item.name,
     location,
+    city: item.location.city || undefined,
     heroImage: heroImage || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'%3E%3Crect width='1600' height='900' fill='%230f172a'/%3E%3Cpath d='M0 700 420 430 760 650 1050 340 1600 730V900H0Z' fill='%231e293b'/%3E%3Ccircle cx='1280' cy='220' r='90' fill='%2333d7d1' fill-opacity='.35'/%3E%3Ctext x='800' y='480' fill='white' fill-opacity='.78' font-family='Arial,sans-serif' font-size='42' text-anchor='middle'%3EẢnh đang được cập nhật%3C/text%3E%3C/svg%3E",
     rating: ratingIsKnown ? item.rating.avg.toFixed(1) : "Chưa có",
     reviews: ratingIsKnown ? item.rating.count.toLocaleString("vi-VN") : "Chưa có",

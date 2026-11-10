@@ -125,6 +125,15 @@ describe('PaymentService (Prisma-backed)', () => {
       expect(prisma.payment.create).not.toHaveBeenCalled();
     });
 
+    it('refuses to pay a booking whose hold has expired', async () => {
+      bookings.get.mockResolvedValue(booking({ expiresAt: '2000-01-01T00:00:00.000Z' }));
+
+      await expect(
+        payments.create({ bookingId: 'booking-1', userId: USER_ID }, 'key-1')
+      ).rejects.toThrow('hold expired');
+      expect(prisma.payment.create).not.toHaveBeenCalled();
+    });
+
     it('requires an idempotency key', async () => {
       await expect(
         payments.create({ bookingId: 'booking-1', userId: USER_ID }, '  ')
@@ -352,6 +361,73 @@ describe('PaymentService (Prisma-backed)', () => {
         'Only a booking awaiting payment can be reconciled.'
       );
       expect(prisma.payment.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('PayOS provider', () => {
+    let payos: PaymentService;
+    const fetchMock = jest.fn();
+    const reply = (data: unknown) =>
+      fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ code: '00', desc: 'success', data }) });
+
+    beforeEach(() => {
+      fetchMock.mockReset();
+      jest.spyOn(global, 'fetch').mockImplementation(fetchMock as unknown as typeof fetch);
+      payos = new PaymentService(
+        config({
+          PAYOS_CHECKSUM_KEY: CHECKSUM_KEY,
+          PAYOS_CLIENT_ID: 'cid',
+          PAYOS_API_KEY: 'akey',
+          PAYMENT_ENVIRONMENT: 'payos',
+          WEB_URL: 'http://localhost:3010/',
+        }),
+        prisma as unknown as PrismaService,
+        bookings as unknown as BookingService
+      );
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('creates a signed payment link and stores checkoutUrl + QR', async () => {
+      prisma.payment.findFirst.mockResolvedValueOnce(null);
+      reply({ checkoutUrl: 'https://pay.payos.vn/web/x', qrCode: 'QR', paymentLinkId: 'pl-1' });
+      prisma.payment.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) =>
+        paymentRow({ ...data, amountMinor: 2500000n })
+      );
+
+      const result = await payos.create({ bookingId: 'booking-1', userId: USER_ID }, 'k');
+
+      expect(result.checkoutUrl).toBe('https://pay.payos.vn/web/x');
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe('https://api-merchant.payos.vn/v2/payment-requests');
+      expect(init.headers['x-api-key']).toBe('akey');
+      const sent = JSON.parse(init.body);
+      expect(sent.returnUrl).toBe('http://localhost:3010/bookings?payment=return');
+      const expected = sign(
+        `amount=2500000&cancelUrl=${sent.cancelUrl}&description=VVG-2099-ABC123&orderCode=${sent.orderCode}&returnUrl=${sent.returnUrl}`
+      );
+      expect(sent.signature).toBe(expected);
+    });
+
+    it('settles a PENDING payment when PayOS reports PAID', async () => {
+      prisma.payment.findFirst.mockResolvedValueOnce(paymentRow());
+      reply({ status: 'PAID' });
+      prisma.payment.update.mockResolvedValue(paymentRow({ status: 'SUCCESS' }));
+
+      const result = await payos.syncByBooking('booking-1', USER_ID);
+
+      expect(result?.status).toBe('SUCCESS');
+      expect(bookings.markPaid).toHaveBeenCalledWith('booking-1', 'payos:1234567890');
+    });
+
+    it('marks the payment failed when the customer cancels at PayOS', async () => {
+      prisma.payment.findFirst.mockResolvedValueOnce(paymentRow());
+      reply({ status: 'CANCELLED' });
+      prisma.payment.update.mockResolvedValue(paymentRow({ status: 'FAILED' }));
+
+      const result = await payos.syncByBooking('booking-1', USER_ID);
+
+      expect(result?.status).toBe('FAILED');
+      expect(bookings.markPaid).not.toHaveBeenCalled();
     });
   });
 });

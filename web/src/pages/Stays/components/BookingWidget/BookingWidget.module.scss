@@ -1,5 +1,9 @@
 .widget {
-  background: rgba(255, 255, 255, 0.9);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  background: var(--surface);
   backdrop-filter: blur(14px);
   border: 1px solid rgba(13, 148, 136, 0.2);
   border-radius: 20px;
@@ -8,15 +12,23 @@
 }
 
 .title {
+  text-align: left;
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--text);
   margin-bottom: 1rem;
 }
 
+.labelText {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .grid {
   display: grid;
   gap: 0.9rem;
+  min-width: 0;
 
   label {
     display: flex;
@@ -24,10 +36,15 @@
     gap: 0.35rem;
     font-size: 0.82rem;
     font-weight: 600;
-    color: #475569;
+    color: var(--text-muted);
+
+    min-width: 0;
 
     input,
     select {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
       height: 42px;
       padding: 0 0.8rem;
       border-radius: 12px;
@@ -47,6 +64,7 @@
 }
 
 .datesRow {
+  min-width: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
@@ -142,10 +160,74 @@
   }
 
   code {
+    color: #0f766e;
+    font-family: inherit;
+    letter-spacing: 0.03em;
     background: rgba(13, 148, 136, 0.1);
     padding: 0.15rem 0.5rem;
     border-radius: 6px;
     font-weight: 700;
+  }
+}
+
+.steps {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem 0.25rem 0.3rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+
+  span {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.7rem;
+    color: #fff;
+    background: #94a3b8;
+  }
+
+  .done {
+    color: #047857;
+    background: rgba(16, 185, 129, 0.13);
+    span { background: #10b981; }
+  }
+
+  .current {
+    color: #0f766e;
+    background: rgba(13, 148, 136, 0.14);
+    span { background: linear-gradient(120deg, #0d9488, #14b8a6); }
+  }
+}
+
+.bigIcon {
+  color: #10b981;
+}
+
+.trackLink {
+  display: inline-block;
+  margin-top: 0.9rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0d9488;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
   }
 }
 

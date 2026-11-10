@@ -425,6 +425,7 @@ model Place {
   accommodations Accommodation[]
   claims         AccommodationClaim[]
   tripItems      TripItem[]
+  reviews        Review[]
 
   @@unique([source, externalId])
   @@index([city, category])
@@ -470,6 +471,7 @@ model Restaurant {
 
   partner      PartnerProfile?    @relation(fields: [partnerId], references: [id])
   tripItems    TripItem[]
+  reviews      Review[]
   reservations TableReservation[]
 
   @@unique([source, externalId])
@@ -1344,6 +1346,8 @@ model Review {
   id              String       @id @default(uuid()) @db.Uuid
   userId          String       @map("user_id") @db.Uuid
   accommodationId String?      @map("accommodation_id") @db.Uuid
+  placeId         String?      @map("place_id") @db.Uuid
+  restaurantId    String?      @map("restaurant_id") @db.Uuid
   bookingId       String?      @map("booking_id") @db.Uuid
   rating          Int          @db.SmallInt
   title           String?
@@ -1359,12 +1363,16 @@ model Review {
 
   user          User           @relation(fields: [userId], references: [id])
   accommodation Accommodation? @relation(fields: [accommodationId], references: [id])
+  place         Place?         @relation(fields: [placeId], references: [id])
+  restaurant    Restaurant?    @relation(fields: [restaurantId], references: [id])
   booking       Booking?       @relation(fields: [bookingId], references: [id])
   moderator     User?          @relation("reviewModerator", fields: [moderatedBy], references: [id])
   comments      Comment[]
 
   @@unique([userId, bookingId])
   @@index([accommodationId, status])
+  @@index([placeId, status])
+  @@index([restaurantId, status])
   @@map("reviews")
 }
 

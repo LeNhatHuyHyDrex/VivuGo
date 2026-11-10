@@ -1,87 +1,46 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import styles from "./UserReviews.module.scss";
 import {
   Star,
   PencilSimple,
-  Camera,
   X,
   ChatCircleText,
   CalendarBlank,
-  MapPin,
   Buildings,
   ForkKnife,
-  Globe,
-  MapTrifoldIcon,
+  MapPin,
 } from "@phosphor-icons/react";
-
-
 import { motion, AnimatePresence } from "framer-motion";
 
+import StatusState from "../../../../components/Ui/StatusState/StatusState";
+import { REVIEW_STATUS_LABEL, type ReviewTargetType } from "../../../../services/reviewService";
 import { useUserReviews } from "./hooks/useUserReviews";
+
+const TARGET_LABEL: Record<ReviewTargetType, { label: string; icon: React.ReactNode }> = {
+  ACCOMMODATION: { label: "Chỗ ở", icon: <Buildings /> },
+  RESTAURANT: { label: "Nhà hàng", icon: <ForkKnife /> },
+  PLACE: { label: "Địa điểm", icon: <MapPin /> },
+};
 
 const UserReviews: React.FC = () => {
   const {
     reviews,
     loading,
+    error,
+    reload,
+    saving,
     editingReview,
     setEditingReview,
     editRating,
     setEditRating,
+    editTitle,
+    setEditTitle,
     editComment,
     setEditComment,
-    editPreviews,
     handleStartEdit,
-    handleEditFileChange,
-    removeEditImage,
-    handleUpdate
+    handleUpdate,
   } = useUserReviews();
-
-  const getCategoryTag = (type?: string) => {
-    switch (type) {
-      case "HOTEL":
-        return {
-          label: "Khách sạn",
-          icon: <Buildings />,
-          color: "#3b82f6",
-          bg: "#eff6ff",
-        };
-      case "RESTAURANT":
-        return {
-          label: "Nhà hàng",
-          icon: <ForkKnife />,
-          color: "#ef4444",
-          bg: "#fef2f2",
-        };
-      case "ATTRACTION":
-        return {
-          label: "Địa điểm",
-          icon: <MapPin />,
-          color: "#10b981",
-          bg: "#ecfdf5",
-        };
-      case "WEBSITE":
-        return {
-          label: "Website",
-          icon: <Globe />,
-          color: "#8b5cf6",
-          bg: "#f5f3ff",
-        };
-      case "TRIP":
-        return {
-          label: "Chuyến đi",
-          icon: <MapTrifoldIcon />,
-          color: "#f59e0b",
-          bg: "#fffbeb",
-        };
-      default:
-        return {
-          label: "Đánh giá",
-          icon: <ChatCircleText />,
-          color: "#64748b",
-          bg: "#f8fafc",
-        };
-    }
-  };
 
   if (loading)
     return (
@@ -92,6 +51,13 @@ const UserReviews: React.FC = () => {
           className={styles.spinner}
         />
         <p>Đang tải đánh giá của bạn...</p>
+      </div>
+    );
+
+  if (error)
+    return (
+      <div className={styles.userReviewsContainer}>
+        <StatusState type="error" title="Không tải được đánh giá" description={error} retryLabel="Thử lại" onRetry={() => void reload()} />
       </div>
     );
 
@@ -129,7 +95,7 @@ const UserReviews: React.FC = () => {
                       key={star}
                       size={32}
                       weight={star <= editRating ? "fill" : "regular"}
-                      color={star <= editRating ? "#f59e0b" : "#cbd5e1"}
+                      color={star <= editRating ? "#f59e0b" : "currentColor"}
                       onClick={() => setEditRating(star)}
                       className={styles.starIcon}
                     />
@@ -138,6 +104,15 @@ const UserReviews: React.FC = () => {
               </div>
 
               <div className={styles.textField}>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  placeholder="Tiêu đề (không bắt buộc)"
+                  aria-label="Tiêu đề đánh giá"
+                  className={styles.titleField}
+                />
                 <textarea
                   value={editComment}
                   onChange={(e) => setEditComment(e.target.value)}
@@ -145,40 +120,6 @@ const UserReviews: React.FC = () => {
                 />
               </div>
 
-              <div className={styles.uploadField}>
-                <label className={styles.uploadTrigger}>
-                  <Camera size={22} weight="bold" />
-                  <div className={styles.uploadText}>
-                    <strong>Thêm ảnh mới</strong>
-                    <span>Tải lên hình ảnh thực tế</span>
-                  </div>
-                  <input
-                    type="file"
-                    hidden
-                    multiple
-                    accept="image/*"
-                    onChange={handleEditFileChange}
-                  />
-                </label>
-
-                {editPreviews.length > 0 && (
-                  <div className={styles.previewScroll}>
-                    {editPreviews.map((url, idx) => (
-                      <div key={idx} className={styles.previewItem}>
-                        <img src={url} alt="" />
-                        <button
-                          onClick={() => removeEditImage(idx)}
-                          className={styles.btnRemoveImg}
-                          title="Xóa ảnh"
-                          aria-label="Xóa ảnh"
-                        >
-                          <X size={12} weight="bold" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
 
             <div className={styles.editFooter}>
@@ -188,8 +129,8 @@ const UserReviews: React.FC = () => {
               >
                 Hủy bỏ
               </button>
-              <button className={styles.btnSave} onClick={handleUpdate}>
-                Cập nhật ngay
+              <button className={styles.btnSave} onClick={handleUpdate} disabled={saving}>
+                {saving ? "Đang lưu…" : "Cập nhật ngay"}
               </button>
             </div>
           </motion.div>
@@ -203,13 +144,13 @@ const UserReviews: React.FC = () => {
             animate={{ opacity: 1 }}
             className={styles.emptyContainer}
           >
-            <ChatCircleText size={64} weight="thin" color="#cbd5e1" />
+            <ChatCircleText size={64} weight="thin" />
             <p>Bạn chưa có đánh giá nào trên hệ thống.</p>
-            <button className={styles.btnExplore}>Khám phá ngay</button>
+            <Link to="/explore" className={styles.btnExplore}>Khám phá ngay</Link>
           </motion.div>
         ) : (
           reviews.map((rev, index) => {
-            const tag = getCategoryTag(rev.type);
+            const targetInfo = rev.target ? TARGET_LABEL[rev.target.type] : null;
             return (
               <motion.div
                 key={rev.id}
@@ -221,28 +162,24 @@ const UserReviews: React.FC = () => {
               >
                 <div className={styles.serviceTag}>
                   <span className={styles.serviceName}>
-                    {rev.nameService || "Travel AI Service"}
+                    {rev.target ? (
+                      <Link to={`/catalog/${encodeURIComponent(rev.target.slug)}`}>{rev.target.name}</Link>
+                    ) : (
+                      "Địa điểm không còn khả dụng"
+                    )}
                   </span>
-                  {rev.provinceName && (
-                    <span className={styles.location}>
-                      <MapPin size={10} weight="fill" />
-                      {rev.provinceName}
-                    </span>
-                  )}
+                  <span className={`${styles.statusBadge} ${styles[`status${rev.status}`] ?? ""}`}>
+                    {REVIEW_STATUS_LABEL[rev.status] ?? rev.status}
+                  </span>
                 </div>
                 <div className={styles.cardHeader}>
-                  <div
-                    className={styles.categoryBadge}
-                    style={{ color: tag.color, backgroundColor: tag.bg }}
-                  >
-                    {tag.icon}
-                    <span>{tag.label}</span>
+                  <div className={styles.categoryBadge}>
+                    {targetInfo?.icon ?? <ChatCircleText />}
+                    <span>{targetInfo?.label ?? "Đánh giá"}</span>
                   </div>
                   <div className={styles.dateInfo}>
                     <CalendarBlank size={14} />
-                    <span>
-                      {new Date(rev.createdAt).toLocaleDateString("vi-VN")}
-                    </span>
+                    <span>{new Date(rev.createdAt).toLocaleDateString("vi-VN")}</span>
                   </div>
                 </div>
 
@@ -253,36 +190,21 @@ const UserReviews: React.FC = () => {
                         key={i}
                         size={16}
                         weight={i < rev.rating ? "fill" : "regular"}
-                        color={i < rev.rating ? "#f59e0b" : "#e2e8f0"}
+                        color={i < rev.rating ? "#f59e0b" : "currentColor"}
+                        style={i < rev.rating ? undefined : { opacity: 0.35 }}
                       />
                     ))}
                     <span className={styles.ratingText}>{rev.rating}/5</span>
                   </div>
-
-                  <p className={styles.commentContent}>{rev.comment}</p>
-
-                  {rev.images && rev.images.length > 0 && (
-                    <div className={styles.imageGallery}>
-                      {rev.images.map((img: string, i: number) => (
-                        <div key={i} className={styles.imgWrapper}>
-                          <img 
-                            src={img} 
-                            alt="User review" 
-                            onError={(e) => {
-                              e.currentTarget.src = "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=600&q=80";
-                            }}
-                          />
-                        </div>
-                      ))}
-                    </div>
+                  {rev.title && <h4 className={styles.reviewTitle}>{rev.title}</h4>}
+                  {rev.body && <p className={styles.commentContent}>{rev.body}</p>}
+                  {rev.status === "PENDING" && (
+                    <p className={styles.pendingHint}>Đánh giá đang chờ duyệt, chưa hiển thị công khai.</p>
                   )}
                 </div>
 
                 <div className={styles.cardFooter}>
-                  <button
-                    className={styles.btnEdit}
-                    onClick={() => handleStartEdit(rev)}
-                  >
+                  <button className={styles.btnEdit} onClick={() => handleStartEdit(rev)}>
                     <PencilSimple size={18} weight="bold" />
                     <span>Chỉnh sửa</span>
                   </button>

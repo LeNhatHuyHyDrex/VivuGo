@@ -125,7 +125,7 @@ const PROMPTS: Record<AiFeatureKey, string> = {
 
 const DEFAULTS: Record<AiFeatureKey, Omit<AiFeatureConfig, 'systemPrompt' | 'updatedAt'>> = {
   'chatbot.web': { enabled: true, providerId: null, temperature: 0.4, maxTokens: 600, timeoutMs: 30_000, historyTurns: 6, maxInputChars: 1000, blockedPhrases: [], knowledge: [] },
-  'ai.planner': { enabled: true, providerId: null, temperature: 0.3, maxTokens: 1800, timeoutMs: 30_000, historyTurns: 0, maxInputChars: 4000, blockedPhrases: [], knowledge: [] },
+  'ai.planner': { enabled: true, providerId: null, temperature: 0.3, maxTokens: 1800, timeoutMs: 75_000, historyTurns: 0, maxInputChars: 4000, blockedPhrases: [], knowledge: [] },
   'plan.review_budget': { enabled: true, providerId: null, temperature: 0.3, maxTokens: 300, timeoutMs: 15_000, historyTurns: 0, maxInputChars: 4000, blockedPhrases: [], knowledge: [] },
   'plan.suggest_replacements': { enabled: true, providerId: null, temperature: 0, maxTokens: 0, timeoutMs: 0, historyTurns: 0, maxInputChars: 0, blockedPhrases: [], knowledge: [] },
   'plan.estimate_price': { enabled: true, providerId: null, temperature: 0, maxTokens: 0, timeoutMs: 0, historyTurns: 0, maxInputChars: 0, blockedPhrases: [], knowledge: [] },

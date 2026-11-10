@@ -65,3 +65,24 @@
     }
   }
 }
+
+:global([data-theme="dark"]) .glossyButton {
+  background-image: linear-gradient(to top, #172628 0%, #1d3033 80%, #223a3d 100%);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: var(--text);
+  text-shadow: none;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+
+  &.primary {
+    background-image: linear-gradient(to top, #0f2f31 0%, #143b3d 100%);
+    border-color: #33d7d1;
+    color: #5eead4;
+
+    &:hover {
+      box-shadow: 0 6px 14px rgba(51, 215, 209, 0.3);
+    }
+  }
+}

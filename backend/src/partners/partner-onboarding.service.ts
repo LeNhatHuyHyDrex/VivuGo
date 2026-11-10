@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { NotificationService } from '../notifications/notification.service';
 import { AuthService } from '../auth/auth.service';
 import { PrismaService } from '../database/prisma.service';
 
@@ -84,6 +85,7 @@ export class PartnerOnboardingService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly auth?: AuthService,
+    @Optional() private readonly notifications?: NotificationService,
   ) {}
 
   // ─── Applicant (web) ───
@@ -222,6 +224,19 @@ export class PartnerOnboardingService {
     });
     // Partner role/scope just changed; don't let a cached principal keep the old portal access.
     this.auth?.invalidatePrincipal(partner.userId);
+    const copy: Record<typeof action, { title: string; body: string }> = {
+      APPROVE: { title: 'Đơn đối tác đã được duyệt', body: 'Chúc mừng! Bạn đã là đối tác VivuGo. Hãy vào cổng đối tác để tạo cơ sở và mở bán.' },
+      REJECT: { title: 'Đơn đối tác chưa được duyệt', body: `Lý do: ${note}. Bạn có thể sửa thông tin và gửi lại.` },
+      SUSPEND: { title: 'Tài khoản đối tác bị tạm ngưng', body: `Lý do: ${note}` },
+      REINSTATE: { title: 'Tài khoản đối tác đã được khôi phục', body: 'Bạn có thể tiếp tục quản lý cơ sở của mình.' },
+    };
+    void this.notifications?.notify(partner.userId, {
+      type: `partner.${action.toLowerCase()}`,
+      title: copy[action].title,
+      body: copy[action].body,
+      deepLink: '/partner',
+      payload: { partnerId: id, status: nextStatus },
+    });
     return this.prisma.partnerProfile.findUnique({ where: { id }, select: PROFILE_SELECT }).then((row) => (row ? view(row) : null));
   }
 

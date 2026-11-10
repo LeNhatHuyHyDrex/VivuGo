@@ -88,7 +88,7 @@ const NewsDetail: React.FC = () => {
     if (!newsItem || likeBusy) return;
     if (!loggedIn) {
       toast.info('Vui lòng đăng nhập để thích bài viết.');
-      navigate('/auth');
+      navigate('/auth', { state: { from: `${window.location.pathname}${window.location.search}` } });
       return;
     }
     const was = !!newsItem.liked;
@@ -110,7 +110,7 @@ const NewsDetail: React.FC = () => {
   const handleSaveTrip = async (tripId: string) => {
     if (!loggedIn) {
       toast.info('Vui lòng đăng nhập để lưu lịch trình.');
-      navigate('/auth');
+      navigate('/auth', { state: { from: `${window.location.pathname}${window.location.search}` } });
       return;
     }
     setSavingTrip(tripId);
@@ -334,7 +334,7 @@ const NewsDetail: React.FC = () => {
                   {newsItem.authorName ? newsItem.authorName.charAt(0) : <User size={32} />}
                 </div>
                 <div className={styles.authorInfo}>
-                  <h5>{newsItem.authorName || "Travel AI Editor"}</h5>
+                  <h5>{newsItem.authorName || "VivuGo"}</h5>
                   <span className={styles.authorRole}>Chuyên gia du lịch</span>
                   <p className={styles.authorBio}>
                     Đam mê khám phá các miền đất mới, chia sẻ những lịch trình độc bản và những mẹo du lịch thông minh hữu ích nhất dành cho bạn.

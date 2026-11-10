@@ -293,7 +293,7 @@ const EditSpotModal: React.FC<Props> = ({ point, onClose, onSave, maxDays = 3 })
 
                 <div className={styles.formGroup}>
                   <label>Tra giá catalog</label>
-                  <button type="button" onClick={handleAskAiPrice} disabled={isAskingPrice} title="Nhờ AI tra giá catalog thật, không bịa giá" style={{ padding: "12px", borderRadius: 12, border: "1px solid #0ea5e9", background: "#fff", color: "#0284c7", fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, justifyContent: "center" }}>
+                  <button type="button" onClick={handleAskAiPrice} disabled={isAskingPrice} title="Nhờ AI tra giá catalog thật, không bịa giá" style={{ padding: "12px", borderRadius: 12, border: "1px solid #0ea5e9", background: "var(--surface)", color: "#0284c7", fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, justifyContent: "center" }}>
                     <Sparkle size={18} weight="fill" /> {isAskingPrice ? "Đang tra..." : "Nhờ AI"}
                   </button>
                 </div>

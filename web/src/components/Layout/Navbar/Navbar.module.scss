@@ -23,7 +23,7 @@
     padding-bottom: 2px;
 
     .navLinks a {
-      color: #1a1a1a;
+      color: var(--text);
     }
 
     .userTrigger {
@@ -81,7 +81,7 @@
   a {
     font-size: 0.95rem;
     font-weight: 700;
-    color: #000000;
+    color: var(--text);
     text-decoration: none;
     position: relative;
     padding: 8px 0;
@@ -137,7 +137,7 @@
   border-radius: 50%;
   border: none;
   background: rgba(0, 0, 0, 0.04);
-  color: #000000;
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -161,7 +161,7 @@
 .loginBtn {
   font-size: 0.9rem;
   font-weight: 700;
-  color: #000000;
+  color: var(--text);
   text-decoration: none;
   transition: all 0.2s;
 
@@ -226,7 +226,7 @@
     .userName {
       font-weight: 700;
       font-size: 0.9rem;
-      color: #000000;
+      color: var(--text);
       max-width: 120px;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -289,7 +289,7 @@
   .userDisplayName {
     font-size: 1.1rem;
     font-weight: 800;
-    color: #000000;
+    color: var(--text);
     letter-spacing: -0.5px;
   }
 }
@@ -299,7 +299,7 @@
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
-  color: #000000;
+  color: var(--text);
   text-decoration: none;
   font-size: 0.95rem;
   font-weight: 600;

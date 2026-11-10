@@ -1,7 +1,7 @@
 @use "./ProfileForm.mobile.scss";
 
 .sectionCard {
-  background: rgba(255, 255, 255, 0.82);
+  background: var(--surface);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   border-radius: 24px;
@@ -46,7 +46,7 @@
   .iconBox {
     width: 48px;
     height: 48px;
-    background: linear-gradient(135deg, #f0fbfb 0%, #ccf2f0 100%);
+    background: linear-gradient(135deg, rgba(51,215,209,0.12) 0%, rgba(51,215,209,0.28) 100%);
     color: #33d7d1;
     border-radius: 14px;
     display: flex;
@@ -96,7 +96,7 @@
 .sectionTitle {
   font-size: 14px;
   font-weight: 800;
-  color: #475569;
+  color: var(--text-muted);
   margin: 0 0 20px;
   display: flex;
   align-items: center;
@@ -129,7 +129,7 @@
   label {
     font-size: 12px;
     font-weight: 700;
-    color: #475569;
+    color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
   }
@@ -156,7 +156,7 @@
   &.hasError {
     input, textarea {
       border-color: #ff4d4f;
-      background: #fffafa;
+      background: var(--surface-2);
       
       &:focus {
         border-color: #ff4d4f;
@@ -278,7 +278,7 @@
 
 .btnPrimary {
   background: #33d7d1;
-  color: white;
+  color: #042f2e;
 
   &:hover:not(:disabled) {
     background: #00b8b8;

@@ -63,8 +63,9 @@ export class MediaService {
     if (!folder || !input.publicId.startsWith(`${folder}/`)) {
       throw new ConflictException('Cloudinary asset does not belong to the server-controlled folder.');
     }
-    if (input.ownerType === 'AVATAR') {
-      if (input.ownerId !== user.id) throw new ForbiddenException('Avatar ownership does not match the authenticated user.');
+    if (input.ownerType === 'AVATAR' || input.ownerType === 'UPLOAD') {
+      // AVATAR and generic UPLOAD (e.g. a news cover) are owned by the uploader themselves.
+      if (input.ownerId !== user.id) throw new ForbiddenException('Upload ownership does not match the authenticated user.');
       await this.verifyCloudinaryAsset(input);
       const row = await this.prisma.mediaAsset.create({
         data: {
@@ -81,7 +82,8 @@ export class MediaService {
           sortOrder: 0,
           isCover: false,
           uploadedBy: user.id,
-          moderationState: 'APPROVED',
+          // Generic uploads stay PENDING so they never show in a public gallery.
+          moderationState: input.ownerType === 'AVATAR' ? 'APPROVED' : 'PENDING',
         },
       });
       return this.toPublicAsset(row);
@@ -406,8 +408,8 @@ export class MediaService {
   }
 
   async signUploadForUser(input: SignUploadInput = {}, user: AuthenticatedUser): Promise<SignedUploadTicket> {
-    if (input.ownerType === 'AVATAR') {
-      return { ...this.signUpload({ ...input, ownerType: 'AVATAR', ownerId: user.id }), ownerId: user.id };
+    if (input.ownerType === 'AVATAR' || input.ownerType === 'UPLOAD') {
+      return { ...this.signUpload({ ...input, ownerType: input.ownerType, ownerId: user.id }), ownerId: user.id };
     }
     if (isPartnerOwner(input.ownerType)) {
       await this.assertPartnerOwns(input.ownerType, input.ownerId, user);

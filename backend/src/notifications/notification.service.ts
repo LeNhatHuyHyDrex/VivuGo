@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
+import { FcmPushSender } from './push-sender';
 import {
   ListNotificationsOptions,
   MarkNotificationReadResult,
@@ -41,7 +42,72 @@ type NotificationCursor = { createdAt: Date; id: string };
  */
 @Injectable()
 export class NotificationService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(NotificationService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly push?: FcmPushSender,
+  ) {}
+
+  /**
+   * Creates an in-app notification and pushes it to the user's devices. Never throws: a notification
+   * problem must not fail the booking/reservation/moderation flow that triggered it.
+   */
+  async notify(
+    userId: string,
+    input: { type: string; title: string; body?: string; deepLink?: string; payload?: Prisma.InputJsonValue },
+  ): Promise<void> {
+    try {
+      const row = await this.prisma.notification.create({
+        data: {
+          userId,
+          channel: 'IN_APP',
+          status: 'SENT',
+          type: input.type,
+          title: input.title,
+          body: input.body ?? null,
+          deepLink: input.deepLink ?? null,
+          payload: input.payload ?? undefined,
+          sentAt: new Date(),
+        },
+        select: { id: true },
+      });
+      if (!this.push) return;
+      const tokens = await this.prisma.pushToken.findMany({
+        where: { userId, isActive: true },
+        select: { token: true },
+      });
+      if (tokens.length === 0) return;
+      const dead = await this.push.send(
+        tokens.map((t) => t.token),
+        {
+          title: input.title,
+          body: input.body,
+          deepLink: input.deepLink,
+          data: { notificationId: row.id, type: input.type },
+        },
+      );
+      if (dead.length > 0) {
+        await this.prisma.pushToken.updateMany({ where: { token: { in: dead } }, data: { isActive: false } });
+      }
+    } catch (error) {
+      this.logger.warn(`notify(${input.type}) failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /** A device token belongs to whoever registered it last (shared phones, re-login). */
+  async registerPushToken(userId: string, input: { token: string; platform: string; deviceId?: string }): Promise<void> {
+    const now = new Date();
+    await this.prisma.pushToken.upsert({
+      where: { token: input.token },
+      create: { userId, token: input.token, platform: input.platform, deviceId: input.deviceId ?? null, isActive: true, lastSeenAt: now },
+      update: { userId, platform: input.platform, deviceId: input.deviceId ?? null, isActive: true, lastSeenAt: now },
+    });
+  }
+
+  async removePushToken(userId: string, token: string): Promise<void> {
+    await this.prisma.pushToken.updateMany({ where: { userId, token }, data: { isActive: false } });
+  }
 
   /**
    * Newest-first keyset pagination. `nextCursor` is only emitted when another page exists, and the

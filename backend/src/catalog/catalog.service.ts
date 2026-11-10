@@ -714,9 +714,10 @@ export class CatalogService implements OnApplicationBootstrap {
 
   private filterAndRank(items: CatalogItem[], query: CatalogListQuery): CatalogListResponse {
     const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
+    const offset = Math.max(Math.floor(query.offset ?? 0), 0);
     const normalizedCity = this.normalizeCity(query.city);
     const normalizedQuery = this.normalizeSearch(query.q);
-    const data = items
+    const ranked = items
       .filter((item) => {
         if (query.type && item.type !== query.type) return false;
         if (normalizedCity) {
@@ -751,9 +752,19 @@ export class CatalogService implements OnApplicationBootstrap {
         }
         return true;
       })
-      .sort((a, b) => b.ranking.score - a.ranking.score)
-      .slice(0, limit);
-    return { data, meta: { count: data.length, limit, generatedAt: new Date().toISOString() } };
+      .sort((a, b) => b.ranking.score - a.ranking.score);
+    const data = ranked.slice(offset, offset + limit);
+    return {
+      data,
+      meta: {
+        count: data.length,
+        limit,
+        generatedAt: new Date().toISOString(),
+        total: ranked.length,
+        offset,
+        hasMore: offset + data.length < ranked.length,
+      },
+    };
   }
 
   private normalizeSearch(value?: string): string | undefined {

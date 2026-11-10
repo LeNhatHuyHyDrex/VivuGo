@@ -1,159 +1,85 @@
-import React, { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { getUserReviews, updateReview, type BackendReview } from "../../../../../services/reviewService";
+import {
+  fetchMyReviews,
+  reviewErrorMessage,
+  updateReview,
+  type MyReview,
+} from "../../../../../services/reviewService";
 
-export type UserReview = BackendReview;
+export type UserReview = MyReview;
 
-interface PaginatedReviews {
-  content: UserReview[];
-  page?: {
-    size: number;
-    number: number;
-    totalElements: number;
-    totalPages: number;
-  };
-}
-
-/**
- * Custom hook quản lý logic hiển thị và cập nhật Lịch sử đánh giá của người dùng.
- * - Gọi API lấy danh sách các đánh giá.
- * - Cung cấp các hàm xử lý sửa đánh giá, upload hình ảnh đính kèm.
- */
+/** Loads the signed-in user's reviews (all moderation statuses) and handles edits. */
 export const useUserReviews = () => {
   const [reviews, setReviews] = useState<UserReview[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [editingReview, setEditingReview] = useState<UserReview | null>(null);
   const [editRating, setEditRating] = useState(0);
+  const [editTitle, setEditTitle] = useState("");
   const [editComment, setEditComment] = useState("");
-  const [editFiles, setEditFiles] = useState<File[]>([]);
-  const [editPreviews, setEditPreviews] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
 
-  /**
-   * Gọi API lấy toàn bộ danh sách đánh giá của người dùng.
-   * Xử lý linh hoạt dữ liệu trả về (mảng tĩnh hoặc phân trang).
-   */
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
+    setLoading(true);
+    setError("");
     try {
-      setLoading(true);
-      const userStr = localStorage.getItem("user");
-      let userId: number | undefined = undefined;
-      if (userStr) {
-        userId = (JSON.parse(userStr) as { id: number }).id;
-      }
-      try {
-        const res = await getUserReviews(userId);
-        if (res.data && (res.data.status === 200 || res.data.status === 201)) {
-          const rawData = res.data.data;
-          if (Array.isArray(rawData) && rawData.length > 0) {
-            setReviews(rawData);
-          } else if (
-            rawData &&
-            typeof rawData === "object" &&
-            Array.isArray((rawData as any).content) &&
-            (rawData as any).content.length > 0
-          ) {
-            setReviews((rawData as any).content);
-          } else {
-            setReviews([]);
-          }
-        } else {
-          setReviews([]);
-        }
-      } catch {
-        setReviews([]);
-      }
-    } catch (error) {
-      console.error("Lỗi khi tải đánh giá của bạn:", error);
+      setReviews(await fetchMyReviews());
+    } catch (caught) {
+      console.error("Lỗi khi tải đánh giá của bạn:", caught);
+      setReviews([]);
+      setError(reviewErrorMessage(caught, "Không tải được đánh giá của bạn. Vui lòng thử lại."));
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchReviews();
   }, []);
 
-  /**
-   * Kích hoạt chế độ chỉnh sửa cho một đánh giá cụ thể.
-   * Sao chép dữ liệu hiện tại vào Form và tự động cuộn lên đầu màn hình.
-   */
+  useEffect(() => {
+    void fetchReviews();
+  }, [fetchReviews]);
+
   const handleStartEdit = (review: UserReview) => {
     setEditingReview(review);
     setEditRating(review.rating);
-    setEditComment(review.comment);
-    setEditFiles([]);
-    setEditPreviews([]);
+    setEditTitle(review.title ?? "");
+    setEditComment(review.body ?? "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  /**
-   * Xử lý khi người dùng chọn thêm ảnh đính kèm cho đánh giá.
-   * - Lưu file thực tế vào state `editFiles`.
-   * - Tạo Local Object URL để hiển thị preview ảnh ngay lập tức.
-   */
-  const handleEditFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const files = Array.from(e.target.files);
-      setEditFiles((prev) => [...prev, ...files]);
-      const newPreviews = files.map((file) => URL.createObjectURL(file));
-      setEditPreviews((prev) => [...prev, ...newPreviews]);
-    }
-  };
-
-  /**
-   * Xóa một ảnh đính kèm đang trong chế độ preview.
-   * Giải phóng bộ nhớ (revokeObjectURL) để tránh rò rỉ bộ nhớ (memory leak).
-   */
-  const removeEditImage = (index: number) => {
-    setEditFiles((prev) => prev.filter((_, i) => i !== index));
-    setEditPreviews((prev) => {
-      URL.revokeObjectURL(prev[index]);
-      return prev.filter((_, i) => i !== index);
-    });
-  };
-
-  /**
-   * Gửi yêu cầu cập nhật đánh giá lên Server.
-   * - Đóng gói nội dung và hình ảnh.
-   * - Reload lại danh sách sau khi cập nhật thành công.
-   */
   const handleUpdate = async () => {
     if (!editingReview) return;
+    setSaving(true);
     try {
-      // Chỉ gửi rating và comment theo yêu cầu mới của BE
-      const payload = {
+      await updateReview(editingReview.id, {
         rating: editRating,
-        comment: editComment,
-      };
-
-      const res = await updateReview(editingReview.id, payload, editFiles);
-      if (res.data && (res.data.status === 200 || res.data.status === 201)) {
-        toast.success(res.data.message || "Cập nhật đánh giá thành công!");
-        setEditingReview(null);
-        setEditFiles([]);
-        setEditPreviews([]);
-        fetchReviews();
-      } else {
-        toast.error(res.data?.message || "Cập nhật đánh giá thất bại!");
-      }
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Cập nhật thất bại, vui lòng thử lại.");
+        title: editTitle.trim() || undefined,
+        body: editComment.trim() || undefined,
+      });
+      toast.success("Đã cập nhật đánh giá.");
+      setEditingReview(null);
+      await fetchReviews();
+    } catch (caught) {
+      toast.error(reviewErrorMessage(caught, "Cập nhật thất bại, vui lòng thử lại."));
+    } finally {
+      setSaving(false);
     }
   };
 
   return {
     reviews,
     loading,
+    error,
+    reload: fetchReviews,
+    saving,
     editingReview,
     setEditingReview,
     editRating,
     setEditRating,
+    editTitle,
+    setEditTitle,
     editComment,
     setEditComment,
-    editPreviews,
     handleStartEdit,
-    handleEditFileChange,
-    removeEditImage,
-    handleUpdate
+    handleUpdate,
   };
 };

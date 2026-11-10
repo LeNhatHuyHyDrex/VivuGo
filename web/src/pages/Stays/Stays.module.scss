@@ -183,6 +183,41 @@
   padding: 0 1.5rem;
 }
 
+.loadMoreWrap {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0 1.5rem;
+}
+
+.loadMoreBtn {
+  padding: 0.75rem 2rem;
+  border-radius: 999px;
+  border: 1.5px solid #0d9488;
+  background: var(--surface);
+  color: #0d9488;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+
+  &:hover:not(:disabled) {
+    background: #0d9488;
+    color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+}
+
+.loadMoreHint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
 .empty {
   grid-column: 1 / -1;
   text-align: center;
@@ -333,7 +368,7 @@
   margin-bottom: 0.9rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--text-muted);
 
   input {
     height: 40px;
@@ -377,7 +412,7 @@
     background: var(--surface);
     font-size: 0.78rem;
     font-weight: 500;
-    color: #475569;
+    color: var(--text-muted);
     cursor: pointer;
     transition: all 0.15s ease;
 
@@ -468,7 +503,7 @@
 
   &.discovery {
     background: rgba(100, 116, 139, 0.12);
-    color: #475569;
+    color: var(--text-muted);
   }
 }
 
@@ -478,7 +513,7 @@
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
   font-size: 0.72rem;
-  color: #475569;
+  color: var(--text-muted);
   background: rgba(100, 116, 139, 0.12);
 }
 
@@ -529,9 +564,21 @@
     grid-template-columns: 1fr;
   }
 
+  // Điện thoại: bảng lọc thành bottom sheet, cuộn được, không bị cắt dưới.
   .popover {
-    left: auto;
+    position: fixed;
+    top: auto;
+    left: 0;
     right: 0;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+    max-height: 80vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px));
+    z-index: 100000;
     transform: none;
   }
 }

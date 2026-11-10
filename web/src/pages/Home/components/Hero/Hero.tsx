@@ -6,8 +6,6 @@ import React, {
   useCallback,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
-import type { RootState } from "../../../../redux/store";
 import styles from "./Hero.module.scss";
 import {
   MapPin,
@@ -22,7 +20,7 @@ import { motion, useMotionValue, useTransform, animate, useInView } from "framer
 import { toast } from "react-toastify";
 import SearchField from "./SearchField";
 import DropdownContent from "./DropdownContent";
-import { VIETNAM_PROVINCES, BUDGET_OPTIONS } from "./Hero.constants";
+import { ALL_DESTINATIONS as VIETNAM_PROVINCES } from "./Hero.constants";
 import { useSiteSettings } from "../../../../context/SiteSettingsContext";
 
 /** Admin-managed copy keeps its line breaks. */
@@ -127,7 +125,6 @@ const HeroStats: React.FC<{ activeDropdown: "dest" | "budget" | "guests" | null 
 const Hero: React.FC<HeroProps> = () => {
   const navigate = useNavigate();
   const site = useSiteSettings();
-  const { userInfo } = useSelector((state: RootState) => state.user);
   const [dest, setDest] = useState("");
   const [destId, setDestId] = useState("");
   const [budget, setBudget] = useState("");
@@ -204,25 +201,29 @@ const Hero: React.FC<HeroProps> = () => {
 
 
   const performSearch = useCallback(() => {
-    // Firebase là nguồn sự thật cho phiên đăng nhập (không còn token localStorage).
-    if (!userInfo) {
-      toast.warn("Vui lòng đăng nhập để bắt đầu hành trình của bạn! 👋");
-      return navigate("/auth");
-    }
-    if (!dest) {
+    const typed = dest.trim();
+    if (!typed) {
       toast.info("Vui lòng chọn điểm đến bạn muốn khám phá! 📍");
       return setActiveDropdown("dest");
     }
+    // Khớp chữ gõ tay với tỉnh trong danh sách; nếu không khớp thì giữ nguyên tên người dùng nhập.
+    const norm = normalizeText(typed);
+    const matched =
+      VIETNAM_PROVINCES.find((p) => p.id === destId && normalizeText(p.name) === norm) ||
+      VIETNAM_PROVINCES.find((p) => normalizeText(p.name) === norm) ||
+      VIETNAM_PROVINCES.find((p) => normalizeText(p.name).includes(norm) || norm.includes(normalizeText(p.name)));
+    setActiveDropdown(null);
+    // /planner được PrivateRoute bảo vệ: khách sẽ được chuyển tới đăng nhập rồi quay lại với đúng dữ liệu tìm kiếm.
     navigate("/planner", {
       state: {
-        destination: destId || dest, // Send ID if available, otherwise name
-        destinationName: dest,
+        destination: matched?.id || typed,
+        destinationName: matched?.name || typed,
         budget,
         totalGuests: guests,
         searchAt: new Date().toISOString(),
       },
     });
-  }, [navigate, dest, destId, budget, guests, userInfo]);
+  }, [navigate, dest, destId, budget, guests]);
 
   return (
     <section className={styles.hero}>
@@ -255,7 +256,7 @@ const Hero: React.FC<HeroProps> = () => {
         >
           <button
             className={`${styles.btn} ${styles.btnPrimary}`}
-            onClick={performSearch}
+            onClick={() => (dest.trim() ? performSearch() : navigate("/planner"))}
           >
             Bắt đầu hành trình
           </button>
@@ -289,7 +290,10 @@ const Hero: React.FC<HeroProps> = () => {
                   type="text"
                   placeholder="Bạn muốn đi đâu?"
                   value={dest}
-                  onChange={(e) => setDest(e.target.value)}
+                  onChange={(e) => {
+                    setDest(e.target.value);
+                    setDestId("");
+                  }}
                   onFocus={() => setActiveDropdown("dest")}
                 />
               </div>
@@ -317,8 +321,20 @@ const Hero: React.FC<HeroProps> = () => {
                       </div>
                     ))
                   ) : (
-                    <div className={styles.noResult}>
-                      Không tìm thấy điểm đến
+                    <div
+                      className={styles.suggestionItem}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        setDestId("");
+                        setActiveDropdown(null);
+                      }}
+                    >
+                      <div className={styles.optionIcon}><MagnifyingGlass weight="bold" /></div>
+                      <div className={styles.optionText}>
+                        <span className={styles.optionTitle}>Tìm "{dest.trim()}"</span>
+                        <span className={styles.optionDesc}>Dùng đúng tên bạn nhập</span>
+                      </div>
                     </div>
                   )}
                 </div>

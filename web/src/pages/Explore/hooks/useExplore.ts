@@ -8,7 +8,7 @@ import type { SavedTrip } from "../../../services/profileService";
 import * as itineraryService from "../../../services/itineraryService";
 import {
   cityForExploreProvince,
-  fetchExploreCatalog,
+  fetchExploreCatalogPage,
   type ExploreCatalogItem,
 } from "../../../services/exploreCatalogService";
 
@@ -63,6 +63,13 @@ export const useExplore = () => {
   const [isFetchingNearby] = useState(false);
   const [primaryActivePointId, setPrimaryActivePointId] = useState<string | null>(null);
   const lastRequestId = useRef(0);
+  const visibleCountRef = useRef(ITEMS_PER_PAGE);
+  const filteredCountRef = useRef(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [nextOffset, setNextOffset] = useState(0);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchTerm), 500);
@@ -83,20 +90,26 @@ export const useExplore = () => {
 
     setIsLoading(true);
     setError(null);
+    setVisibleCount(ITEMS_PER_PAGE);
+    setHasMore(false);
     try {
       // The canonical catalog has no SERVICE entity. Keep the existing tab visible,
       // but do not fabricate service records from unrelated legacy endpoints.
-      const catalogItems = activeCategory === "service"
-        ? []
-        : await fetchExploreCatalog({
+      const page = activeCategory === "service"
+        ? null
+        : await fetchExploreCatalogPage({
             type,
             city,
             q: debouncedSearch,
-            limit: 100,
+            limit: 50,
           });
+      const catalogItems = page?.items ?? [];
 
       if (requestId !== lastRequestId.current) return;
       setPlaces(catalogItems);
+      setHasMore(page?.meta.hasMore ?? false);
+      setNextOffset((page?.meta.offset ?? 0) + (page?.meta.limit ?? 0));
+      setTotalCount(page?.meta.total ?? null);
       try {
         const { setCache } = await import("../../../utils/DataCache");
         setCache(cacheKey, catalogItems);
@@ -117,6 +130,52 @@ export const useExplore = () => {
   useEffect(() => {
     fetchPlaces();
   }, [fetchPlaces]);
+
+  // Client-side filters narrow the loaded rows, so restart the visible window.
+  useEffect(() => {
+    setVisibleCount(ITEMS_PER_PAGE);
+  }, [filterSubCategory, filterPriceRange, selectedTags]);
+
+  const loadMore = useCallback(async () => {
+    // Reveal already-fetched rows first; only hit the server when they run out.
+    if (visibleCountRef.current < filteredCountRef.current) {
+      setVisibleCount((count) => count + ITEMS_PER_PAGE);
+      return;
+    }
+    if (!hasMore || isLoadingMore || activeCategory === "service") return;
+    const requestId = lastRequestId.current;
+    const city = filterProvince === "all" ? undefined : cityForExploreProvince(filterProvince);
+    const type = activeCategory === "bed"
+      ? "ACCOMMODATION"
+      : activeCategory === "food"
+        ? "RESTAURANT"
+        : activeCategory === "pin"
+          ? "PLACE"
+          : undefined;
+    setIsLoadingMore(true);
+    try {
+      const page = await fetchExploreCatalogPage({
+        type,
+        city,
+        q: debouncedSearch,
+        limit: 50,
+        offset: nextOffset,
+      });
+      if (requestId !== lastRequestId.current) return;
+      setPlaces((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...page.items.filter((item) => !seen.has(item.id))];
+      });
+      setHasMore(page.meta.hasMore);
+      setNextOffset(page.meta.offset + page.meta.limit);
+      setTotalCount(page.meta.total);
+      setVisibleCount((count) => count + ITEMS_PER_PAGE);
+    } catch {
+      toast.error("Không tải thêm được địa điểm. Vui lòng thử lại.");
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [activeCategory, debouncedSearch, filterProvince, hasMore, isLoadingMore, nextOffset]);
 
   useEffect(() => {
     if (!activeMapPointId) {
@@ -139,9 +198,8 @@ export const useExplore = () => {
       const category = item.category.toLocaleLowerCase();
       const selectedCategory = filterSubCategory.toLocaleLowerCase();
       const matchesSubCategory = filterSubCategory === "all" || category.includes(selectedCategory);
-      const itemCity = item.city.toLocaleLowerCase();
-      const selectedCity = cityForExploreProvince(filterProvince)?.toLocaleLowerCase();
-      const matchesProvince = filterProvince === "all" || !selectedCity || itemCity === selectedCity;
+      // City is already filtered server-side (catalog cities carry suffixes like "Đà Nẵng 51000",
+      // so a strict client-side equality check silently dropped most rows).
 
       let matchesPrice = true;
       if (filterPriceRange !== "all") {
@@ -153,7 +211,7 @@ export const useExplore = () => {
 
       const matchesSearch = !searchLower ||
         `${item.name} ${item.description} ${item.location}`.toLocaleLowerCase().includes(searchLower);
-      return matchesMainCategory && matchesSubCategory && matchesProvince && matchesPrice &&
+      return matchesMainCategory && matchesSubCategory && matchesPrice &&
         matchesSearch && semanticMatches(item, selectedTags);
     });
 
@@ -164,14 +222,19 @@ export const useExplore = () => {
       if (b.rating === null) return -1;
       return b.rating - a.rating;
     });
-  }, [places, activeCategory, filterProvince, filterPriceRange, filterSubCategory, sortBy, selectedTags, debouncedSearch]);
+  }, [places, activeCategory, filterPriceRange, filterSubCategory, sortBy, selectedTags, debouncedSearch]);
 
   const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  useEffect(() => {
+    visibleCountRef.current = visibleCount;
+    filteredCountRef.current = filteredData.length;
+  }, [visibleCount, filteredData.length]);
+  // The hero carousel shows a growing window; "Xem thêm" extends it (then fetches the next server page).
   const displayedData = useMemo(
-    () => filteredData.slice(startIndex, startIndex + ITEMS_PER_PAGE),
-    [filteredData, startIndex],
+    () => filteredData.slice(0, visibleCount),
+    [filteredData, visibleCount],
   );
+  const canLoadMore = visibleCount < filteredData.length || hasMore;
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(event.target.value);
@@ -316,6 +379,10 @@ export const useExplore = () => {
     handleCloseDetail,
     setIsOptimizeModalOpen,
     fetchPlaces,
+    loadMore,
+    canLoadMore,
+    isLoadingMore,
+    totalCount,
     cityLabel: CITY_LABELS[filterProvince] ?? "Đà Nẵng",
   };
 };

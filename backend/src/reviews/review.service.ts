@@ -12,6 +12,10 @@ import { PrismaService } from '../database/prisma.service';
 import { distributionOf } from './site-feedback.service';
 import {
   CreateReviewInput,
+  CreateTargetReviewInput,
+  MyReviewView,
+  ReviewTargetRef,
+  ReviewTargetType,
   ModeratedReviewView,
   ReviewEligibility,
   ReviewListResult,
@@ -225,6 +229,182 @@ export class ReviewService {
     return this.toView(created);
   }
 
+  // ─── Target (booking-less) reviews ───
+
+  /**
+   * Public list for any reviewable target; `idOrSlug` is a uuid or catalog slug. Only
+   * `PUBLISHED`, non-deleted reviews are returned.
+   */
+  async listForTarget(
+    type: ReviewTargetType,
+    idOrSlug: string,
+    limit?: number
+  ): Promise<ReviewListResult> {
+    if (type === 'ACCOMMODATION') return this.listForAccommodation(idOrSlug, limit);
+    const target = await this.resolveTarget(type, idOrSlug);
+    const take = this.normalizeLimit(limit);
+    const where: Prisma.ReviewWhereInput = {
+      ...this.targetWhere(target),
+      status: 'PUBLISHED',
+      deletedAt: null,
+    };
+    const [rows, aggregate] = await Promise.all([
+      this.prisma.review.findMany({
+        where,
+        include: REVIEW_INCLUDE,
+        orderBy: { createdAt: 'desc' },
+        take,
+      }),
+      this.prisma.review.aggregate({ where, _avg: { rating: true }, _count: { _all: true } }),
+    ]);
+    return {
+      data: rows.map((row) => this.toView(row)),
+      summary: {
+        avg: this.round(aggregate._avg.rating ?? 0),
+        count: aggregate._count._all ?? 0,
+      },
+      meta: { limit: take, generatedAt: new Date().toISOString() },
+    };
+  }
+
+  /**
+   * Signed-in travellers may review a place, restaurant or accommodation without a booking.
+   * One review per user per target (duplicate -> 409). A review of an accommodation the user
+   * holds a completed/paid booking for is flagged `isVerifiedStay`. Starts `PENDING` (moderation).
+   */
+  async createForTarget(userId: string, input: CreateTargetReviewInput): Promise<ReviewView> {
+    const rating = this.validateRating(input.rating);
+    const title = this.cleanText(input.title, MAX_TITLE_LENGTH, 'title');
+    const body = this.cleanText(input.body, MAX_BODY_LENGTH, 'body');
+    const target = await this.resolveTarget(input.targetType, input.targetId);
+
+    if (target.partnerId) {
+      const partner = await this.prisma.partnerProfile.findUnique({
+        where: { userId },
+        select: { id: true },
+      });
+      if (partner && partner.id === target.partnerId)
+        throw new ForbiddenException('Partners cannot review their own property.');
+    }
+
+    const duplicate = await this.prisma.review.findFirst({
+      where: { userId, deletedAt: null, ...this.targetWhere(target) },
+      select: { id: true },
+    });
+    if (duplicate) throw new ConflictException('You have already reviewed this.');
+
+    let bookingId: string | null = null;
+    let verified = false;
+    if (target.type === 'ACCOMMODATION') {
+      const stays = await this.prisma.booking.findMany({
+        where: {
+          userId,
+          accommodationId: target.id,
+          status: { in: ['COMPLETED', 'PAID', 'CONFIRMED'] },
+        },
+        select: { id: true, status: true },
+        orderBy: { createdAt: 'desc' },
+      });
+      verified = stays.length > 0;
+      const completed = stays.filter((stay) => stay.status === 'COMPLETED');
+      if (completed.length > 0) {
+        const used = await this.prisma.review.findMany({
+          where: { userId, bookingId: { in: completed.map((stay) => stay.id) } },
+          select: { bookingId: true },
+        });
+        const usedIds = new Set(used.map((row) => row.bookingId));
+        bookingId = completed.find((stay) => !usedIds.has(stay.id))?.id ?? null;
+      }
+    }
+
+    try {
+      const created = await this.prisma.review.create({
+        data: {
+          id: randomUUID(),
+          userId,
+          bookingId,
+          accommodationId: target.type === 'ACCOMMODATION' ? target.id : null,
+          placeId: target.type === 'PLACE' ? target.id : null,
+          restaurantId: target.type === 'RESTAURANT' ? target.id : null,
+          rating,
+          title,
+          body,
+          status: 'PENDING',
+          isVerifiedStay: verified,
+        },
+        include: REVIEW_INCLUDE,
+      });
+      return this.toView(created);
+    } catch (error) {
+      if ((error as { code?: string }).code === 'P2002')
+        throw new ConflictException('You have already reviewed this.');
+      throw error;
+    }
+  }
+
+  /** The caller's own reviews (any status) with the target they are about. */
+  async listMine(userId: string, limit?: number): Promise<MyReviewView[]> {
+    const rows = await this.prisma.review.findMany({
+      where: { userId, deletedAt: null },
+      include: {
+        ...REVIEW_INCLUDE,
+        accommodation: { select: { id: true, name: true, slug: true } },
+        place: { select: { id: true, name: true, slug: true } },
+        restaurant: { select: { id: true, name: true, slug: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: limit === undefined ? 100 : Math.min(this.normalizeLimit(limit), MAX_LIMIT),
+    });
+    return rows.map((row) => {
+      const target: ReviewTargetRef | null = row.place
+        ? { type: 'PLACE', ...row.place }
+        : row.restaurant
+          ? { type: 'RESTAURANT', ...row.restaurant }
+          : row.accommodation
+            ? { type: 'ACCOMMODATION', ...row.accommodation }
+            : null;
+      return { ...this.toView(row), target };
+    });
+  }
+
+  private targetWhere(target: {
+    type: ReviewTargetType;
+    id: string;
+  }): Pick<Prisma.ReviewWhereInput, 'accommodationId' | 'placeId' | 'restaurantId'> {
+    if (target.type === 'PLACE') return { placeId: target.id };
+    if (target.type === 'RESTAURANT') return { restaurantId: target.id };
+    return { accommodationId: target.id };
+  }
+
+  /** Resolves a catalog target by uuid or slug; unknown or soft-deleted targets are 404. */
+  private async resolveTarget(
+    type: ReviewTargetType,
+    idOrSlug: string
+  ): Promise<{ type: ReviewTargetType; id: string; name: string; partnerId: string | null }> {
+    if (!['PLACE', 'RESTAURANT', 'ACCOMMODATION'].includes(type))
+      throw new BadRequestException('target_type must be PLACE, RESTAURANT or ACCOMMODATION.');
+    if (typeof idOrSlug !== 'string' || !idOrSlug.trim())
+      throw new BadRequestException('target_id is required.');
+    const key = idOrSlug.trim();
+    const where = UUID_PATTERN.test(key)
+      ? { id: key, deletedAt: null }
+      : { slug: key, deletedAt: null };
+    const select = { id: true, name: true, partnerId: true } as const;
+    const row =
+      type === 'PLACE'
+        ? await this.prisma.place.findFirst({ where, select: { id: true, name: true } })
+        : type === 'RESTAURANT'
+          ? await this.prisma.restaurant.findFirst({ where, select })
+          : await this.prisma.accommodation.findFirst({ where, select });
+    if (!row) throw new NotFoundException('Review target not found.');
+    return {
+      type,
+      id: row.id,
+      name: row.name,
+      partnerId: 'partnerId' in row ? ((row.partnerId as string | null) ?? null) : null,
+    };
+  }
+
   /** Owner edit. Editing live content sends it back to the moderation queue. */
   async updateOwn(userId: string, reviewId: string, patch: UpdateReviewInput): Promise<ReviewView> {
     const review = await this.prisma.review.findUnique({
@@ -365,6 +545,8 @@ export class ReviewService {
       status: row.status as ReviewStatus,
       isVerifiedStay: row.isVerifiedStay,
       accommodationId: row.accommodationId,
+      placeId: row.placeId,
+      restaurantId: row.restaurantId,
       bookingId: row.bookingId,
       author: {
         id: row.user.id,

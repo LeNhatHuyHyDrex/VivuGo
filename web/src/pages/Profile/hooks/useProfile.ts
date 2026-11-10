@@ -12,6 +12,8 @@ export const useProfile = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get("tab") || "info");
   const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     AOS.init({ duration: 800, once: true });
@@ -24,11 +26,20 @@ export const useProfile = () => {
       try {
         const response = await getProfile();
         const data = response.data.data as ProfileData | undefined;
-        if (!data || cancelled) return;
+        if (cancelled) return;
+        if (!data) {
+          setLoadError("Máy chủ không trả về hồ sơ của bạn.");
+          return;
+        }
+        setLoadError("");
         setProfile(mapProfile(data));
       } catch (error) {
         console.warn("Không thể tải hồ sơ VivuGo:", error);
-        if (!cancelled && user) {
+        if (cancelled) return;
+        if (!user) {
+          setLoadError("Không thể tải hồ sơ. Vui lòng kiểm tra kết nối và thử lại.");
+        } else {
+          setLoadError("");
           setProfile(mapProfile({
             id: String(user.id),
             email: user.email,
@@ -50,7 +61,12 @@ export const useProfile = () => {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, reloadKey]);
+
+  const retry = () => {
+    setLoadError("");
+    setReloadKey((key) => key + 1);
+  };
 
   const handleAvatarUpdate = (newUrl: string) => {
     setProfile((previous) => (previous ? { ...previous, avatarUrl: newUrl } : previous));
@@ -72,6 +88,8 @@ export const useProfile = () => {
 
   return {
     profile,
+    loadError,
+    retry,
     activeTab,
     setActiveTab,
     handleAvatarUpdate,
@@ -93,7 +111,7 @@ function mapProfile(data: ProfileData): UserProfile {
     email: data.email || "",
     phone: data.phone || "",
     address: "",
-    bio: "Sẵn sàng lên lịch trình tự động đi du lịch muôn nơi với TravelAI",
+    bio: "Sẵn sàng lên lịch trình tự động đi du lịch muôn nơi với VivuGo",
     avatarUrl: data.avatarUrl || anhmatdinh,
     coverUrl: cover,
     badge: data.primaryRole === "ADMIN" ? "Quản trị viên" : "Thành viên",

@@ -24,6 +24,14 @@ export class PaymentController {
     };
   }
 
+  @Post('payments/sync')
+  @ApiBearerAuth()
+  @UseGuards(FirebaseAuthGuard)
+  @RequirePermissions('payment.create.own')
+  async sync(@CurrentUser() user: AuthenticatedUser, @Body() body: { booking_id: string }) {
+    return { data: await this.payments.syncByBooking(body.booking_id, user.id) };
+  }
+
   @Get('payments/:id')
   @ApiBearerAuth()
   @UseGuards(FirebaseAuthGuard)

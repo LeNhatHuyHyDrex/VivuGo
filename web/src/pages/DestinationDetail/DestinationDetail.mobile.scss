@@ -4,7 +4,7 @@
   ==================== */
   @media (max-width: 1024px) {
     .destContentGrid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -12,6 +12,7 @@
     .destMain {
       margin: 20px auto 40px;
       padding: 30px 16px;
+      overflow-x: clip;
     }
   }
 }

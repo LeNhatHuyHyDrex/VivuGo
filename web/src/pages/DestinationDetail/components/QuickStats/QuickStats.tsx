@@ -18,7 +18,7 @@ const QuickStats: React.FC<{ data: Destination }> = ({ data }) => {
   };
 
   const stats = [
-    { icon: <Star weight="fill" color="#33d7d1" />, label: "Đánh giá", value: `${data.rating}/5.0` },
+    { icon: <Star weight="fill" color="#33d7d1" />, label: /google|serp/i.test(`${data.catalog?.provenance?.sourceKind ?? ""} ${data.catalog?.provenance?.provider ?? ""}`) ? "Điểm Google" : "Đánh giá", value: `${data.rating}/5.0` },
     { 
       icon: <MapPin weight="fill" color="#33d7d1" />, 
       label: "Vị trí", 

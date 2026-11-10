@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: 40px;
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--surface);
   border-radius: 30px;
   border: 1px dashed rgba(51, 215, 209, 0.3);
   backdrop-filter: blur(10px);

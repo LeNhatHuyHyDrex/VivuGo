@@ -135,7 +135,7 @@ const News: React.FC = () => {
   const openEditor = (post: NewsItem | null) => {
     if (!loggedIn) {
       toast.info("Vui lòng đăng nhập để viết bài.");
-      navigate("/auth");
+      navigate("/auth", { state: { from: `${window.location.pathname}${window.location.search}` } });
       return;
     }
     setEditing(post);
