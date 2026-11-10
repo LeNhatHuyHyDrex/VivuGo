@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { NotificationService } from '../notifications/notification.service';
+import { InteractionService } from '../interactions/interaction.service';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
@@ -37,6 +38,7 @@ export class TripService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly notifications?: NotificationService,
+    @Optional() private readonly interactions?: InteractionService,
   ) {}
 
   async create(input: CreateTripInput): Promise<Trip> {
@@ -64,7 +66,23 @@ export class TripService {
       },
       include: TRIP_INCLUDE,
     });
+    this.trackItemDiff(input.ownerId, [], items);
     return this.toDomain(row);
+  }
+
+  /** Server-side add_to_trip / remove_from_trip for catalog-backed items (fire-and-forget). */
+  private trackItemDiff(userId: string, before: TripItem[], after: TripItem[]): void {
+    if (!this.interactions) return;
+    try {
+      const key = (i: TripItem) => `${i.kind}|${i.entityId}`;
+      const catalog = (i: TripItem) => (i.kind === 'PLACE' || i.kind === 'RESTAURANT' || i.kind === 'ACCOMMODATION') && !!i.entityId;
+      const had = new Map(before.filter(catalog).map((i) => [key(i), i]));
+      const has = new Map(after.filter(catalog).map((i) => [key(i), i]));
+      for (const [k, i] of has) if (!had.has(k)) this.interactions.track(userId, i.kind as 'PLACE', i.entityId!, 'add_to_trip');
+      for (const [k, i] of had) if (!has.has(k)) this.interactions.track(userId, i.kind as 'PLACE', i.entityId!, 'remove_from_trip');
+    } catch {
+      /* logging must never affect the trip */
+    }
   }
 
   async list(ownerId: string): Promise<Trip[]> {
@@ -323,6 +341,7 @@ export class TripService {
       },
       include: TRIP_INCLUDE,
     });
+    this.trackItemDiff(actorId, trip.items, items);
     return this.toDomain(updated);
   }
 

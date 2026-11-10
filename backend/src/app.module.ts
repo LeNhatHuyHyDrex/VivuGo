@@ -23,6 +23,8 @@ import { MediaModule } from './media/media.module';
 import { SettingsModule } from './settings/settings.module';
 import { PartnersModule } from './partners/partners.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
+import { InteractionModule } from './interactions/interaction.module';
+import { PersonalizationModule } from './personalization/personalization.module';
 import { ContentModule } from './content/content.module';
 
 @Module({
@@ -55,6 +57,8 @@ import { ContentModule } from './content/content.module';
     RestaurantsModule,
     AdminModule,
     ContentModule,
+    InteractionModule,
+    PersonalizationModule,
   ],
 })
 export class AppModule implements NestModule {

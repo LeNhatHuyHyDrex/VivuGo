@@ -1,6 +1,8 @@
 import React from "react";
 import { Heart, Plus, Star, MapPin, Play, X } from "@phosphor-icons/react";
 import styles from "./TravelCard.module.scss";
+import { useImpression } from "../../../../hooks/useImpression";
+import type { InteractionEntityType, InteractionSurface } from "../../../../services/interactionLogger";
 import AnimatedButton from "../../../../components/Ui/AnimatedButton/AnimatedButton";
 
 interface Props {
@@ -25,6 +27,8 @@ interface Props {
   isInItinerary?: boolean;
   /** Optional extra content rendered under the description (price, actions…). */
   children?: React.ReactNode;
+  /** When set, logs one `impression` once the card is >=50% visible for 1 s. */
+  impression?: { entityType: InteractionEntityType; entityId: string; surface: InteractionSurface; city?: string; position?: number };
 }
 
 const TravelCard: React.FC<Props> = React.memo(
@@ -47,7 +51,9 @@ const TravelCard: React.FC<Props> = React.memo(
     onAddToItinerary,
     isInItinerary = false,
     children,
+    impression,
   }) => {
+    const impressionRef = useImpression(impression ?? null);
     const [localLiked, setLocalLiked] = React.useState(isLiked);
     const [isHovered, setIsHovered] = React.useState(false);
     const [imageFailed, setImageFailed] = React.useState(false);
@@ -80,6 +86,7 @@ const TravelCard: React.FC<Props> = React.memo(
 
     return (
       <div
+        ref={impressionRef}
         className={`${styles.card} ${isPlaying ? styles.isPlayingVideo : ""} ${isHovered && previewVideo ? styles.isHovered : ""}`}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => {

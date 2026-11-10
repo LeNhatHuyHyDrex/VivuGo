@@ -16,6 +16,7 @@ import StatusState from "../../components/Ui/StatusState/StatusState";
 import BookingWidget from "../Stays/components/BookingWidget/BookingWidget";
 import ReservationWidget from "./components/ReservationWidget/ReservationWidget";
 import { useSession } from "../../context/SessionContext";
+import { logInteraction } from "../../services/interactionLogger";
 
 import { useDestinationDetail } from "./hooks/useDestinationDetail";
 
@@ -34,6 +35,21 @@ const DestinationDetail: React.FC = () => {
     navigate("/auth", { state: { from: `${pathname}${search}${withHash ?? hash}` } });
   const canBook = data?.catalog?.type === "ACCOMMODATION" && data.catalog.cta.canBook === true;
   const canReserve = data?.catalog?.type === "RESTAURANT" && data.catalog.cta.canBook === true;
+
+  // One view_detail per opened catalog item.
+  const catalogId = data?.catalog ? data.id : undefined;
+  const catalogType = data?.catalog?.type;
+  const catalogCity = data?.city;
+  useEffect(() => {
+    if (!catalogId || !catalogType) return;
+    logInteraction({
+      entityType: catalogType,
+      entityId: String(catalogId),
+      event: "view_detail",
+      surface: "detail",
+      context: { city: catalogCity },
+    });
+  }, [catalogId, catalogType, catalogCity]);
 
   // "Đặt phòng" on a Stays card links to #booking — bring the booking widget into view.
   useEffect(() => {

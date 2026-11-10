@@ -1,0 +1,422 @@
+{
+  "model_version": "ranker-v1-20261110",
+  "trained_at": "2026-11-10T03:28:42.128719+00:00",
+  "source": "R1_only",
+  "seed": 42,
+  "feature_order": [
+    "u_style_beach",
+    "u_style_food",
+    "u_style_cafe",
+    "u_style_culture",
+    "u_style_nature",
+    "u_style_nightlife",
+    "u_style_shopping",
+    "u_style_stay",
+    "u_style_attraction",
+    "u_style_other",
+    "u_hist_n",
+    "i_group_beach",
+    "i_group_food",
+    "i_group_cafe",
+    "i_group_culture",
+    "i_group_nature",
+    "i_group_nightlife",
+    "i_group_shopping",
+    "i_group_stay",
+    "i_group_attraction",
+    "i_group_other",
+    "i_type_PLACE",
+    "i_type_RESTAURANT",
+    "i_type_ACCOMMODATION",
+    "i_rating_bayes",
+    "i_log_reviews",
+    "x_style_match",
+    "x_cooc",
+    "x_same_city_as_hist"
+  ],
+  "supervised_candidate_scope": "phase A with place_id, positive reviews_count and rating; contributor-only rows are history/graph only",
+  "training_cooc_estimator": "exact leave-user-out counts and norms, recomputed top20 for every pair",
+  "serving_graph_population": "fixed anonymised Google R1 contributors; current app-user history is never inserted",
+  "serving_graph_assumption": "app-user is not a linked R1 contributor; anonymous identity overlap cannot be verified from this export",
+  "serving_overlap_rule": "Do not add current app-user histories to this graph. If an app user is linked to a training contributor, recompute excluding that row; static JSON is not valid for linked users.",
+  "scaler": {
+    "mean": [
+      0.09646211785591087,
+      0.11066421781349238,
+      0.10096257145598686,
+      0.1028286610197186,
+      0.0968766021768737,
+      0.09547244811975598,
+      0.0988136513372387,
+      0.09388069672764461,
+      0.10342125687548757,
+      0.10061777661786907,
+      0.35784156190235417,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      4.54493859270656,
+      6.0161187202917965,
+      0.3173636313459915,
+      0.0005787437525965119,
+      0.19101414306959233
+    ],
+    "scale": [
+      0.01760993610874161,
+      0.04379702209438936,
+      0.023422642167000313,
+      0.02519552934953265,
+      0.016290185601320808,
+      0.014600162960175252,
+      0.020261366211765983,
+      0.011730275532317723,
+      0.0267624070723,
+      0.021838741836963986,
+      0.6400606306436968,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.2657868579201943,
+      2.320704038027643,
+      0.07946652855797577,
+      0.007709235873143482,
+      0.3753125595198335
+    ]
+  },
+  "coef": [
+    0.0009882283665844879,
+    0.08114210868529771,
+    -0.025463789099001877,
+    0.1451401419707398,
+    0.03676639817197416,
+    0.018340608406315066,
+    0.0017842421527324845,
+    -0.5291790898541466,
+    -0.020054864221021308,
+    -0.03619093045849679,
+    -0.5598704625434062,
+    -0.2615209603936397,
+    -1.1884625893439644,
+    -0.03657739812200871,
+    0.15733976545747427,
+    1.2628878674747426,
+    0.12563120242813772,
+    -1.4165464536190693,
+    0.0,
+    -2.838292035192826,
+    3.9422860445586214,
+    0.8461542282852674,
+    -1.0994087850378351,
+    0.0,
+    0.3541492834973167,
+    2.3599987808449474,
+    0.0938611571297101,
+    0.06518849977481103,
+    0.047277100068958015
+  ],
+  "intercept": -0.2794664493795297,
+  "threshold": 0.7263715317266773,
+  "selected_C": 10,
+  "groups": [
+    "beach",
+    "food",
+    "cafe",
+    "culture",
+    "nature",
+    "nightlife",
+    "shopping",
+    "stay",
+    "attraction",
+    "other"
+  ],
+  "styles": [
+    "BEACH",
+    "FOOD",
+    "CULTURE",
+    "NATURE",
+    "ADVENTURE",
+    "RELAX",
+    "NIGHTLIFE",
+    "SHOPPING"
+  ],
+  "style_to_group": {
+    "beach": [
+      "beach"
+    ],
+    "food": [
+      "food",
+      "cafe"
+    ],
+    "culture": [
+      "culture"
+    ],
+    "nature": [
+      "nature"
+    ],
+    "adventure": [
+      "nature",
+      "attraction"
+    ],
+    "relax": [
+      "beach",
+      "cafe",
+      "nature"
+    ],
+    "nightlife": [
+      "nightlife"
+    ],
+    "shopping": [
+      "shopping"
+    ]
+  },
+  "style_normalisation": "lowercase, deduplicate, ignore unknown; equal mass per style then per mapped group",
+  "profile_laplace_alpha": 1,
+  "declared_blend_k": 3,
+  "item_stats_prior": {
+    "C": 4.693406593406594,
+    "m": 20
+  },
+  "context_rules": {
+    "closed": 0.5,
+    "rain_outdoor": 0.8,
+    "far_km": 25,
+    "far": 0.85
+  },
+  "outdoor_groups": [
+    "beach",
+    "nature",
+    "attraction"
+  ],
+  "cooc": {
+    "similarity": "binary-positive-item-cosine",
+    "top_k": 20,
+    "missing_edge": 0,
+    "exclude_candidate_from_history": true,
+    "key_normalisation": "remove gm- prefix"
+  },
+  "metrics_summary": {
+    "Tier_A": {
+      "n": {
+        "classification_users": 444,
+        "classification_pairs": 2615,
+        "classification_positives": 519,
+        "ranking_users": 424,
+        "ranking_queries": 519,
+        "negatives_per_ranking_query": 99,
+        "bootstrap_resamples": 1000
+      },
+      "ndcg10_uniform": {
+        "LR": {
+          "value": 0.30979312592295194,
+          "ci95": [
+            0.28283329804634827,
+            0.3383501034099018
+          ],
+          "valid_resamples": 1000
+        },
+        "Popularity": {
+          "value": 0.25086462269781185,
+          "ci95": [
+            0.22281779840836044,
+            0.28052027840009025
+          ],
+          "valid_resamples": 1000
+        },
+        "ItemKNN": {
+          "value": 0.0477574350321156,
+          "ci95": [
+            0.033512859489788674,
+            0.06330053980986575
+          ],
+          "valid_resamples": 1000
+        },
+        "RF": {
+          "value": 0.9011812808554708,
+          "ci95": [
+            0.8844119568019365,
+            0.9181439342215775
+          ],
+          "valid_resamples": 1000
+        },
+        "HGB": {
+          "value": 0.6982279203237367,
+          "ci95": [
+            0.672608303010291,
+            0.7240496487812853
+          ],
+          "valid_resamples": 1000
+        }
+      }
+    },
+    "Tier_B": {
+      "n": {
+        "classification_users": 26,
+        "classification_pairs": 126,
+        "classification_positives": 25,
+        "ranking_users": 25,
+        "ranking_queries": 25,
+        "negatives_per_ranking_query": 99,
+        "bootstrap_resamples": 1000
+      },
+      "ndcg10_uniform": {
+        "LR": {
+          "value": 0.35236888512476017,
+          "ci95": [
+            0.23155886325888272,
+            0.4828486999701548
+          ],
+          "valid_resamples": 1000
+        },
+        "Popularity": {
+          "value": 0.17291766134057568,
+          "ci95": [
+            0.07744328686130748,
+            0.27762187160456164
+          ],
+          "valid_resamples": 1000
+        },
+        "ItemKNN": {
+          "value": 0.09870786649322591,
+          "ci95": [
+            0.02537453315989258,
+            0.1987078664932259
+          ],
+          "valid_resamples": 1000
+        },
+        "RF": {
+          "value": 0.4703424625768094,
+          "ci95": [
+            0.33761963057092476,
+            0.6044693539351613
+          ],
+          "valid_resamples": 1000
+        },
+        "HGB": {
+          "value": 0.5607862163199693,
+          "ci95": [
+            0.4222131740344963,
+            0.6933228375418762
+          ],
+          "valid_resamples": 1000
+        }
+      }
+    }
+  },
+  "data_summary": {
+    "items_total": 840,
+    "items_by_city": {
+      "Da Nang": 360,
+      "Hue": 264,
+      "Hoi An": 216
+    },
+    "items_by_group": {
+      "food": 246,
+      "attraction": 127,
+      "cafe": 115,
+      "shopping": 84,
+      "other": 62,
+      "culture": 61,
+      "nightlife": 54,
+      "stay": 44,
+      "beach": 29,
+      "nature": 18
+    },
+    "items_by_city_group": {
+      "Da Nang": {
+        "food": 98,
+        "attraction": 50,
+        "cafe": 43,
+        "shopping": 39,
+        "other": 33,
+        "stay": 27,
+        "culture": 24,
+        "nightlife": 22,
+        "beach": 15,
+        "nature": 9
+      },
+      "Hoi An": {
+        "food": 73,
+        "cafe": 32,
+        "attraction": 31,
+        "shopping": 19,
+        "nightlife": 17,
+        "culture": 12,
+        "other": 11,
+        "stay": 9,
+        "beach": 7,
+        "nature": 5
+      },
+      "Hue": {
+        "food": 75,
+        "attraction": 46,
+        "cafe": 40,
+        "shopping": 26,
+        "culture": 25,
+        "other": 18,
+        "nightlife": 15,
+        "stay": 8,
+        "beach": 7,
+        "nature": 4
+      }
+    },
+    "items_non_lodging": 796,
+    "users": 458,
+    "users_ge3_in_region": 82,
+    "users_ge5_in_region": 66,
+    "interactions": 991,
+    "interactions_per_user_median": 1.0,
+    "pct_vietnamese": 37.4,
+    "users_ge3_pct_vietnamese_reviews": 50.4,
+    "rating_distribution": {
+      "1": 27,
+      "2": 12,
+      "3": 40,
+      "4": 141,
+      "5": 771
+    },
+    "items_missing_price_level_pct": 100.0,
+    "items_missing_opening_hours_pct": 57.4,
+    "serpapi_calls_used_per_phase": {
+      "A": 30,
+      "B": 50,
+      "C": 123
+    },
+    "serpapi_searches_left": 23,
+    "pipeline_audit": {
+      "raw_items": 840,
+      "raw_interactions": 991,
+      "unmatched_interactions": 0,
+      "lodging_interactions_excluded": 43,
+      "retained_interactions": 948,
+      "neutral_interactions_dropped_from_labels": 38,
+      "positive_reviews": 871,
+      "explicit_negative_reviews": 39,
+      "users_non_lodging": 458,
+      "eligible_temporal_users": 77
+    },
+    "primary_supervised_items": 428,
+    "supervised_positive_pairs": 519
+  },
+  "calibration_note": "Balanced LR on sampled negatives; probability is a proxy score, not calibrated CTR.",
+  "training_pairs": 2615
+}

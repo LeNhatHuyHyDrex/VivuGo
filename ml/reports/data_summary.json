@@ -1,0 +1,81 @@
+{
+  "items_total": 840,
+  "items_by_city": {
+    "Da Nang": 360,
+    "Hue": 264,
+    "Hoi An": 216
+  },
+  "items_by_group": {
+    "food": 246,
+    "attraction": 127,
+    "cafe": 115,
+    "shopping": 84,
+    "other": 62,
+    "culture": 61,
+    "nightlife": 54,
+    "stay": 44,
+    "beach": 29,
+    "nature": 18
+  },
+  "items_by_city_group": {
+    "Da Nang": {
+      "food": 98,
+      "attraction": 50,
+      "cafe": 43,
+      "shopping": 39,
+      "other": 33,
+      "stay": 27,
+      "culture": 24,
+      "nightlife": 22,
+      "beach": 15,
+      "nature": 9
+    },
+    "Hoi An": {
+      "food": 73,
+      "cafe": 32,
+      "attraction": 31,
+      "shopping": 19,
+      "nightlife": 17,
+      "culture": 12,
+      "other": 11,
+      "stay": 9,
+      "beach": 7,
+      "nature": 5
+    },
+    "Hue": {
+      "food": 75,
+      "attraction": 46,
+      "cafe": 40,
+      "shopping": 26,
+      "culture": 25,
+      "other": 18,
+      "nightlife": 15,
+      "stay": 8,
+      "beach": 7,
+      "nature": 4
+    }
+  },
+  "items_non_lodging": 796,
+  "users": 458,
+  "users_ge3_in_region": 82,
+  "users_ge5_in_region": 66,
+  "interactions": 991,
+  "interactions_per_user_median": 1.0,
+  "pct_vietnamese": 37.4,
+  "users_ge3_pct_vietnamese_reviews": 50.4,
+  "rating_distribution": {
+    "1": 27,
+    "2": 12,
+    "3": 40,
+    "4": 141,
+    "5": 771
+  },
+  "items_missing_price_level_pct": 100.0,
+  "items_missing_opening_hours_pct": 57.4,
+  "serpapi_calls_used_per_phase": {
+    "A": 30,
+    "B": 50,
+    "C": 123
+  },
+  "serpapi_searches_left": 23
+}

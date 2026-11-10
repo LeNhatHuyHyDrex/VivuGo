@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
+import { InteractionService } from '../interactions/interaction.service';
 import {
   UpdatePreferencesInput,
   UpdateProfileInput,
@@ -42,7 +43,10 @@ type PreferenceRow = Prisma.UserPreferenceGetPayload<Record<string, never>>;
  */
 @Injectable()
 export class ProfileService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly interactions?: InteractionService,
+  ) {}
 
   async getProfile(userId: string): Promise<UserProfile> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
@@ -136,11 +140,17 @@ export class ProfileService {
 
   async addFavorite(userId: string, entityType: string, entityId: string): Promise<FavoriteRef> {
     const ref = this.favoriteRef(entityType, entityId);
+    const existed = this.interactions
+      ? await this.prisma.favorite
+          .findUnique({ where: { userId_entityType_entityId: { userId, entityType: ref.entityType, entityId: ref.entityId } }, select: { userId: true } })
+          .catch(() => null)
+      : null;
     const row = await this.prisma.favorite.upsert({
       where: { userId_entityType_entityId: { userId, entityType: ref.entityType, entityId: ref.entityId } },
       create: { userId, entityType: ref.entityType, entityId: ref.entityId },
       update: {},
     });
+    if (!existed) this.interactions?.track(userId, ref.entityType as 'PLACE', ref.entityId, 'favorite');
     return { entityType: row.entityType, entityId: row.entityId, createdAt: row.createdAt.toISOString() };
   }
 
@@ -149,6 +159,7 @@ export class ProfileService {
     const result = await this.prisma.favorite.deleteMany({
       where: { userId, entityType: ref.entityType, entityId: ref.entityId },
     });
+    if (result.count > 0) this.interactions?.track(userId, ref.entityType as 'PLACE', ref.entityId, 'unfavorite');
     return { deleted: result.count > 0 };
   }
 

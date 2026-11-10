@@ -1,0 +1,5026 @@
+{
+  "model_version": "ranker-v1-20261110",
+  "feature_order": [
+    "u_style_beach",
+    "u_style_food",
+    "u_style_cafe",
+    "u_style_culture",
+    "u_style_nature",
+    "u_style_nightlife",
+    "u_style_shopping",
+    "u_style_stay",
+    "u_style_attraction",
+    "u_style_other",
+    "u_hist_n",
+    "i_group_beach",
+    "i_group_food",
+    "i_group_cafe",
+    "i_group_culture",
+    "i_group_nature",
+    "i_group_nightlife",
+    "i_group_shopping",
+    "i_group_stay",
+    "i_group_attraction",
+    "i_group_other",
+    "i_type_PLACE",
+    "i_type_RESTAURANT",
+    "i_type_ACCOMMODATION",
+    "i_rating_bayes",
+    "i_log_reviews",
+    "x_style_match",
+    "x_cooc",
+    "x_same_city_as_hist"
+  ],
+  "tolerance": 1e-06,
+  "synthetic_histories": true,
+  "cases": [
+    {
+      "case_id": "synthetic-01",
+      "inputs": {
+        "history": [],
+        "declared_styles": [],
+        "item": {
+          "key": "0x31420d000b45e4a9:0x304bbffd2556a303",
+          "group": "beach",
+          "city": "Hoi An",
+          "rating": 5,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x31420d000b45e4a9:0x304bbffd2556a303": [
+            [
+              "0x31420d16d48dc4ed:0xa555a8ad59af1bcf",
+              1.0
+            ],
+            [
+              "0x31420d2d6118407b:0xd7741b7f2104749c",
+              1.0
+            ],
+            [
+              "0x31420d4e1a105c95:0x8805e9d67ea8aa15",
+              1.0
+            ],
+            [
+              "0x31420dd675b1ab81:0xf19c3fc7e6735856",
+              1.0
+            ],
+            [
+              "0x314219b2437c24ef:0xd8c827592575c20e",
+              1.0
+            ],
+            [
+              "0x31421a1609c060db:0x85adfe64f9ffe30b",
+              1.0
+            ],
+            [
+              "0x31420f0013ca34a7:0xd6bdaabc7e6700e5",
+              0.7071067811865475
+            ],
+            [
+              "ChIJS_cBsRENQjER5kQ8OqRhhDM",
+              0.31622776601683794
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.31622776601683794,
+        0.0,
+        0.0
+      ],
+      "probability": 0.003587475361679501
+    },
+    {
+      "case_id": "synthetic-02",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x3141a1b8aedae5bf:0xdc12f8bfcb291cdd",
+            "group": "cafe",
+            "city": "Hue"
+          }
+        ],
+        "declared_styles": [
+          "FOOD"
+        ],
+        "item": {
+          "key": "0x3134534782f65cc3:0xf8dabd543067b250",
+          "group": "food",
+          "city": "Da Nang",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3134534782f65cc3:0xf8dabd543067b250": [
+            [
+              "0x31421907f871c727:0xddd4b89d3cc46dee",
+              1.0
+            ],
+            [
+              "0x3142194d0778235b:0x26054f9a6faa7a9b",
+              1.0
+            ],
+            [
+              "0x314219705d6d8f31:0x5b42cdb467bea0ef",
+              1.0
+            ],
+            [
+              "0x31421983985b6e05:0x4f74a42b42e338d3",
+              1.0
+            ],
+            [
+              "0x314219b1aa62e7c7:0x2397369a0d54cb18",
+              1.0
+            ],
+            [
+              "0x314219b99e1c2e8f:0x997b44428bfadbcb",
+              1.0
+            ],
+            [
+              "0x314219eed0401407:0xafc4cdc2b86eb0e3",
+              1.0
+            ],
+            [
+              "ChIJc7ajhn4OQjERv3y7Zcd8HRE",
+              0.3779644730092272
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.022727272727272728,
+        0.3977272727272727,
+        0.42045454545454547,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.6931471805599453,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.682999968219594,
+        0.0,
+        0.0
+      ],
+      "probability": 0.003970292147839812
+    },
+    {
+      "case_id": "synthetic-03",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJYVPRIUkZQjERH-v3yrc3lt0",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJK4sVPc0ZQjERdGROWQ8MMg4",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314219da2f02bfb9:0x1c44bc193cf18fa",
+            "group": "cafe",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "beach",
+          "RELAX"
+        ],
+        "item": {
+          "key": "0x314199002439d161:0x2e2cecaf7c698870",
+          "group": "cafe",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x314199002439d161:0x2e2cecaf7c698870": [
+            [
+              "0x3141a1007af279cd:0x9ea8bb5422b7e04a",
+              1.0
+            ],
+            [
+              "0x3141a12f7a6ada89:0xb44283680ebdf3f5",
+              1.0
+            ],
+            [
+              "0x314219748e01901f:0x593479cd0890bedd",
+              1.0
+            ],
+            [
+              "0x3141a13b07b771ab:0xafdcf6ed1832757e",
+              0.5773502691896258
+            ],
+            [
+              "ChIJXfT2oDyhQTERVoeAOdmBMQs",
+              0.31622776601683794
+            ],
+            [
+              "ChIJPZt-RtOmQTERxAUJSQM5Obw",
+              0.2886751345948129
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.3717948717948718,
+        0.07692307692307693,
+        0.16025641025641027,
+        0.038461538461538464,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.07692307692307693,
+        0.038461538461538464,
+        1.3862943611198906,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.3601692328575815,
+        0.0,
+        0.0
+      ],
+      "probability": 0.0022520303241785125
+    },
+    {
+      "case_id": "synthetic-04",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x314219c663a338b5:0x84f129fca2dd8109",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJhVIpr1YZQjERBHiRmmjgAWo",
+            "group": "nature",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a19f1f05906f:0x59c8479837d45cae",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJP0--pEAXQjERoheJMf24gHA",
+            "group": "nightlife",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31420e7f235566e1:0xb19b7596a268c9f5",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3141a1e0f9ed847f:0xdc7f61caa8d56df3",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJ5-5vCgChQTERWZY9LFOeTwQ",
+            "group": "attraction",
+            "city": "Hue"
+          }
+        ],
+        "declared_styles": [
+          "ADVENTURE",
+          "CULTURE"
+        ],
+        "item": {
+          "key": "0x3141a12e238f97ed:0x2785f852d78ff1c",
+          "group": "culture",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a12e238f97ed:0x2785f852d78ff1c": [
+            [
+              "0x3141a6c142a7b6ed:0xa065fcfe67dc4e89",
+              1.0
+            ],
+            [
+              "0x3141a7006f4c1e75:0x46cb0db1e96e59f5",
+              1.0
+            ],
+            [
+              "0x31420f759981e94b:0xb087ed58d5b72915",
+              1.0
+            ],
+            [
+              "0x3142190027ec6915:0x823579d1e89c712c",
+              1.0
+            ],
+            [
+              "0x31421939fa19e409:0x7c59434623527269",
+              1.0
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.041176470588235294,
+        0.16470588235294117,
+        0.041176470588235294,
+        0.19117647058823528,
+        0.15735294117647058,
+        0.08235294117647059,
+        0.08235294117647059,
+        0.041176470588235294,
+        0.15735294117647058,
+        0.041176470588235294,
+        2.0794415416798357,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.5231483637805969,
+        0.0,
+        0.42857142857142855
+      ],
+      "probability": 0.03883813297453781
+    },
+    {
+      "case_id": "synthetic-05",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "gm-ChIJx12SziKhQTERxXaDChDfqak",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJU5KCgvkNQjER9WwFHD11gTc",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJX6QgMAAPQjERA74cFJ4-B4c",
+            "group": "attraction",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJR-G_jbEPQjERaVQPX4r17J4",
+            "group": "nightlife",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJZcaOY9gNQjER8DFydzqnqdI",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJ2yNLcdSgQTERPFFhsmh_sIM",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a758be66c50b:0xbdbc524ad230e34c",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJfzvOFQOhQTERVXFv4ZB10GM",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314219fb83f4da6f:0x68819808031db12e",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJ1297YjgaQjER6C5qHffG1mg",
+            "group": "culture",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142190bbfb90e0b:0x3febad7e8021468",
+            "group": "stay",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420dd5c7ab6403:0x29f44224ec13d9c5",
+            "group": "stay",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJrSiIJ8oZQjERn2-PvhzOCuU",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJZ9gxsSgLQTERTjqeNLm4v2U",
+            "group": "beach",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJIfDJZwChQTERHYGpjt4vAHc",
+            "group": "nightlife",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314219892d33fbf7:0xe339521db4c2020c",
+            "group": "other",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJcfUWSM0bQjERqyE3XkmTzsE",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJ73g52IMXQjERMz4-V4nGaaQ",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314219ea6be6b977:0xbbd94c9fc384efb6",
+            "group": "stay",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314219fb83f4da6f:0x68819808031db12e",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31420fd23690c77f:0xf25de7e992c55543",
+            "group": "shopping",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3141a1d4b30247b3:0xd89985eaeb5d4730",
+            "group": "cafe",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJ8SNBvOymQTER9S7bjEl8OSQ",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJm4AUztENQjERP7HFdvZHzwA",
+            "group": "attraction",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3141a146d321f66b:0xd2fdd4d90c606a21",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJhTCfGpKhQTERVASMZjjstNs",
+            "group": "nightlife",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJdbnbh9UNQjER12kILnndFNI",
+            "group": "shopping",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3142176fe447155f:0x9c6983231589d465",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJHRKzJY8ZQjERx_IUVQWNRBI",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31420d78f949b781:0x3032941d82d16d8",
+            "group": "other",
+            "city": "Hoi An"
+          }
+        ],
+        "declared_styles": [
+          "unknown"
+        ],
+        "item": {
+          "key": "0x31420d003115c1eb:0x3dff8cf2c0b3f6d2",
+          "group": "nature",
+          "city": "Hoi An",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x31420d003115c1eb:0x3dff8cf2c0b3f6d2": [
+            [
+              "0x3141a765087e487f:0xd420404d027dc217",
+              1.0
+            ],
+            [
+              "ChIJ0wVgLJemQTERunn1THqLJvc",
+              0.4472135954999579
+            ],
+            [
+              "ChIJXfT2oDyhQTERVoeAOdmBMQs",
+              0.31622776601683794
+            ],
+            [
+              "ChIJE3yuYgAPQjERnAMwgxxwoN4",
+              0.2886751345948129
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.05,
+        0.275,
+        0.05,
+        0.05,
+        0.025,
+        0.1,
+        0.125,
+        0.1,
+        0.15,
+        0.075,
+        3.4339872044851463,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.06509445549041193,
+        0.0,
+        0.3333333333333333
+      ],
+      "probability": 0.0005892541568300545
+    },
+    {
+      "case_id": "synthetic-06",
+      "inputs": {
+        "history": [],
+        "declared_styles": [],
+        "item": {
+          "key": "0x3141a6cc280b7a97:0xd7adf9f10d63ad96",
+          "group": "nightlife",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a6cc280b7a97:0xd7adf9f10d63ad96": [
+            [
+              "0x3141a12d41bcd025:0xaa207939a8a80999",
+              1.0
+            ],
+            [
+              "0x3141a14bfec5da61:0x75dcd56ba63eb64a",
+              1.0
+            ],
+            [
+              "0x3141a1a662cd851b:0xa78c47f445861242",
+              1.0
+            ],
+            [
+              "0x3141a6f759e902fd:0x9e6ab8531c663a22",
+              1.0
+            ],
+            [
+              "0x3141a7f8c066fb83:0xb9eba61ff5fbacdc",
+              1.0
+            ],
+            [
+              "0x3141a6d293307b25:0x3ee9a63b3d4ca32b",
+              0.7071067811865475
+            ],
+            [
+              "ChIJ72zuj9WhQTER79-ldHt0UeQ",
+              0.35355339059327373
+            ],
+            [
+              "ChIJPZt-RtOmQTERxAUJSQM5Obw",
+              0.2886751345948129
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.31622776601683794,
+        0.0,
+        0.0
+      ],
+      "probability": 0.0007572016353335488
+    },
+    {
+      "case_id": "synthetic-07",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJWxZ7WbihQTER8in5T0xvlH4",
+            "group": "cafe",
+            "city": "Hue"
+          }
+        ],
+        "declared_styles": [
+          "FOOD"
+        ],
+        "item": {
+          "key": "0x3141a1006b0c914f:0x29e96b50d789b84b",
+          "group": "shopping",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a1006b0c914f:0x29e96b50d789b84b": [
+            [
+              "0x31419980801384f9:0xa8ce85c3b77f89ae",
+              1.0
+            ],
+            [
+              "0x3141a14aec056801:0xc733927e1363b8dc",
+              1.0
+            ],
+            [
+              "0x3141a6aaa0010a7d:0x6b0872228dbbfa6b",
+              0.7071067811865475
+            ],
+            [
+              "ChIJ0wVgLJemQTERunn1THqLJvc",
+              0.4472135954999579
+            ],
+            [
+              "ChIJ62_qZNAKQTER1Dn1sFbpwAU",
+              0.31622776601683794
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.022727272727272728,
+        0.3977272727272727,
+        0.42045454545454547,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.6931471805599453,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.039028569612548226,
+        0.0,
+        1.0
+      ],
+      "probability": 0.01163410776473068
+    },
+    {
+      "case_id": "synthetic-08",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJPZt-RtOmQTERxAUJSQM5Obw",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3142190032c4c80f:0x7b1ca138edc77925",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a14e6a6ebfad:0x62ba281fc82d9c",
+            "group": "food",
+            "city": "Hue"
+          }
+        ],
+        "declared_styles": [
+          "beach",
+          "RELAX"
+        ],
+        "item": {
+          "key": "0x3141a1231decaad3:0xf55c70a82152a487",
+          "group": "stay",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a1231decaad3:0xf55c70a82152a487": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.3717948717948718,
+        0.07692307692307693,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.11538461538461538,
+        0.038461538461538464,
+        1.3862943611198906,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        4.693406593406594,
+        0.0,
+        0.08720414403938946,
+        0.0,
+        0.6666666666666666
+      ],
+      "probability": 0.005579156319076299
+    },
+    {
+      "case_id": "synthetic-09",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "gm-ChIJwZaQEsMPQjER1Duos2vTMRM",
+            "group": "shopping",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x314219ed3436d83b:0xc3074bf9dc94d7a2",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJn5WTXbINQjERHfi-rRIcktg",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJMcPq5qshQjER-fmBrRObun4",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJYdkATAChQTERm5M3Ld97Fz0",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJX1_nNAAPQjERpdPcRd7hWTE",
+            "group": "shopping",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420e7ccbbd9725:0x42fd791a84d7d7e0",
+            "group": "food",
+            "city": "Hoi An"
+          }
+        ],
+        "declared_styles": [
+          "ADVENTURE",
+          "CULTURE"
+        ],
+        "item": {
+          "key": "0x3141a1002b64367b:0xe651bef35294d7f0",
+          "group": "attraction",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a1002b64367b:0xe651bef35294d7f0": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.041176470588235294,
+        0.2058823529411765,
+        0.041176470588235294,
+        0.19117647058823528,
+        0.11617647058823528,
+        0.041176470588235294,
+        0.16470588235294117,
+        0.041176470588235294,
+        0.11617647058823528,
+        0.041176470588235294,
+        2.0794415416798357,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.3088058630068605,
+        0.0,
+        0.14285714285714285
+      ],
+      "probability": 0.0014659344391403134
+    },
+    {
+      "case_id": "synthetic-10",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x314219006a958ffd:0xc4d6e7f9b59a3b9d",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31423d94f79dbec7:0x7fb1dface32ab49d",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJ0wlBoy6hQTERmvdFcoE3wpw",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a1327a4e52e7:0xbe06390e8a3d75a6",
+            "group": "culture",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJ7xTseAChQTERqCG6_McbsMI",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31420d263c70909b:0xf449b0e1917d2d",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJV6oZ7W91QTERV_b_PFUm-bA",
+            "group": "beach",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJNVjLKsIPQjERj6XqWpCzsdk",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJqxP5LDOhQTERlpwfcavwVTc",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJVVVPaRAZQjERFJQ4-yCDHp0",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142190472b3104d:0x8b4a0d69b5693dad",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJw-bA7iChQTERuhJwR1CpO14",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31421993058c6045:0x4dbbb9ccec61fee3",
+            "group": "other",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314217f4632748f9:0xdc14dcdba4c73425",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJo5uQESmhQTER2pUpYShmyXI",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3142190bbfb90e0b:0x3febad7e8021468",
+            "group": "stay",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3141a169e638dad5:0x1ecf419a89d4b89e",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31423d95148ac4db:0x3e58815805300206",
+            "group": "nightlife",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJ_bac9XkPQjER_X9qfJDiewg",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420e76e62b6491:0x8ffa7b3641295e9a",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3142212c636af141:0xc30f00334754a6df",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a76821e53a6b:0x4b15441fddfefce4",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJO0U0fyYPQjERnnIJFMBahSg",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x6f488504a65da3ab:0xd0d5f8b167b74ec",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x314218304674f139:0x5e4d117e1cdd4656",
+            "group": "other",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31420fd23690c77f:0xf25de7e992c55543",
+            "group": "shopping",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJAQAAwAkNQjERgv5TZEH2qME",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJL__T_XwOQjERZXVsD48fLY0",
+            "group": "culture",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJt8thJ7ehQTERaGOaFP3uZdo",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314219d8dfb890fb:0xa0e80f83c0e5489",
+            "group": "food",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "unknown"
+        ],
+        "item": {
+          "key": "0x314195b1605abaf9:0x31a06469dfe94543",
+          "group": "other",
+          "city": "Da Nang",
+          "rating": null,
+          "reviews_count": null
+        },
+        "neighbours": {
+          "0x314195b1605abaf9:0x31a06469dfe94543": [
+            [
+              "0x3142184aee82846f:0x98cce44ffd8b8ad5",
+              0.7071067811865475
+            ],
+            [
+              "0x3142190032c4c80f:0x7b1ca138edc77925",
+              0.7071067811865475
+            ],
+            [
+              "0x3142191189281565:0x2678a27396134e6b",
+              0.7071067811865475
+            ],
+            [
+              "0x3142196062964c37:0x71087e21b2a6970e",
+              0.7071067811865475
+            ],
+            [
+              "0x314219e688b61849:0x31e747c0e0f0ac21",
+              0.7071067811865475
+            ],
+            [
+              "0x31421b191ab7fef7:0x4241685468963503",
+              0.7071067811865475
+            ],
+            [
+              "0x31421bc4653d14a1:0xe560b35e49c8ece2",
+              0.7071067811865475
+            ],
+            [
+              "0x31421bd2bad22c8d:0x56f79328eb794629",
+              0.7071067811865475
+            ],
+            [
+              "ChIJQ_xcwzcbQjERerCUSwtxgfk",
+              0.4472135954999579
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.05,
+        0.325,
+        0.125,
+        0.075,
+        0.025,
+        0.05,
+        0.125,
+        0.05,
+        0.1,
+        0.075,
+        3.4339872044851463,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.18394180184548972,
+        0.0,
+        0.3333333333333333
+      ],
+      "probability": 0.09700919931136123
+    },
+    {
+      "case_id": "synthetic-11",
+      "inputs": {
+        "history": [],
+        "declared_styles": [],
+        "item": {
+          "key": "0x31420d000b45e4a9:0x304bbffd2556a303",
+          "group": "beach",
+          "city": "Hoi An",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x31420d000b45e4a9:0x304bbffd2556a303": [
+            [
+              "0x31420d16d48dc4ed:0xa555a8ad59af1bcf",
+              1.0
+            ],
+            [
+              "0x31420d2d6118407b:0xd7741b7f2104749c",
+              1.0
+            ],
+            [
+              "0x31420d4e1a105c95:0x8805e9d67ea8aa15",
+              1.0
+            ],
+            [
+              "0x31420dd675b1ab81:0xf19c3fc7e6735856",
+              1.0
+            ],
+            [
+              "0x314219b2437c24ef:0xd8c827592575c20e",
+              1.0
+            ],
+            [
+              "0x31421a1609c060db:0x85adfe64f9ffe30b",
+              1.0
+            ],
+            [
+              "0x31420f0013ca34a7:0xd6bdaabc7e6700e5",
+              0.7071067811865475
+            ],
+            [
+              "ChIJS_cBsRENQjER5kQ8OqRhhDM",
+              0.31622776601683794
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.31622776601683794,
+        0.0,
+        0.0
+      ],
+      "probability": 0.003587475361679501
+    },
+    {
+      "case_id": "synthetic-12",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x31420d3d85495939:0xfa48cfabc85d1291",
+            "group": "attraction",
+            "city": "Hoi An"
+          }
+        ],
+        "declared_styles": [
+          "FOOD"
+        ],
+        "item": {
+          "key": "0x3134534782f65cc3:0xf8dabd543067b250",
+          "group": "food",
+          "city": "Da Nang",
+          "rating": 5,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3134534782f65cc3:0xf8dabd543067b250": [
+            [
+              "0x31421907f871c727:0xddd4b89d3cc46dee",
+              1.0
+            ],
+            [
+              "0x3142194d0778235b:0x26054f9a6faa7a9b",
+              1.0
+            ],
+            [
+              "0x314219705d6d8f31:0x5b42cdb467bea0ef",
+              1.0
+            ],
+            [
+              "0x31421983985b6e05:0x4f74a42b42e338d3",
+              1.0
+            ],
+            [
+              "0x314219b1aa62e7c7:0x2397369a0d54cb18",
+              1.0
+            ],
+            [
+              "0x314219b99e1c2e8f:0x997b44428bfadbcb",
+              1.0
+            ],
+            [
+              "0x314219eed0401407:0xafc4cdc2b86eb0e3",
+              1.0
+            ],
+            [
+              "ChIJc7ajhn4OQjERv3y7Zcd8HRE",
+              0.3779644730092272
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.022727272727272728,
+        0.3977272727272727,
+        0.3977272727272727,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.045454545454545456,
+        0.022727272727272728,
+        0.6931471805599453,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.7008415150303641,
+        0.0,
+        0.0
+      ],
+      "probability": 0.004085622148124454
+    },
+    {
+      "case_id": "synthetic-13",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "gm-ChIJeTStuXwOQjERg7LByE8KYF0",
+            "group": "shopping",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJH9mwqHUZQjERuY3dJSYvo6w",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJPZt-RtOmQTERxAUJSQM5Obw",
+            "group": "attraction",
+            "city": "Hue"
+          }
+        ],
+        "declared_styles": [
+          "beach",
+          "RELAX"
+        ],
+        "item": {
+          "key": "0x314199002439d161:0x2e2cecaf7c698870",
+          "group": "cafe",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x314199002439d161:0x2e2cecaf7c698870": [
+            [
+              "0x3141a1007af279cd:0x9ea8bb5422b7e04a",
+              1.0
+            ],
+            [
+              "0x3141a12f7a6ada89:0xb44283680ebdf3f5",
+              1.0
+            ],
+            [
+              "0x314219748e01901f:0x593479cd0890bedd",
+              1.0
+            ],
+            [
+              "0x3141a13b07b771ab:0xafdcf6ed1832757e",
+              0.5773502691896258
+            ],
+            [
+              "ChIJXfT2oDyhQTERVoeAOdmBMQs",
+              0.31622776601683794
+            ],
+            [
+              "ChIJPZt-RtOmQTERxAUJSQM5Obw",
+              0.2886751345948129
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.3717948717948718,
+        0.038461538461538464,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.11538461538461538,
+        0.038461538461538464,
+        0.07692307692307693,
+        0.038461538461538464,
+        1.3862943611198906,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.2761464561247333,
+        0.09622504486493764,
+        0.3333333333333333
+      ],
+      "probability": 0.004679269067544984
+    },
+    {
+      "case_id": "synthetic-14",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x3141a1e4d9c110f9:0x56ea4ce231e975f9",
+            "group": "stay",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314217bd66e2a479:0x2945c0eeb127e749",
+            "group": "stay",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJXZ94iX4OQjERa9cw8aruYhs",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJeTStuXwOQjERg7LByE8KYF0",
+            "group": "shopping",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x314219c9e6408119:0xa162f21eb1beb2b7",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJadpkSQAPQjERGdDY0c8GGt0",
+            "group": "attraction",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJg0HyQAD3QTERAgD-Q_YB92o",
+            "group": "attraction",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "ADVENTURE",
+          "CULTURE"
+        ],
+        "item": {
+          "key": "0x3141a12e238f97ed:0x2785f852d78ff1c",
+          "group": "culture",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a12e238f97ed:0x2785f852d78ff1c": [
+            [
+              "0x3141a6c142a7b6ed:0xa065fcfe67dc4e89",
+              1.0
+            ],
+            [
+              "0x3141a7006f4c1e75:0x46cb0db1e96e59f5",
+              1.0
+            ],
+            [
+              "0x31420f759981e94b:0xb087ed58d5b72915",
+              1.0
+            ],
+            [
+              "0x3142190027ec6915:0x823579d1e89c712c",
+              1.0
+            ],
+            [
+              "0x31421939fa19e409:0x7c59434623527269",
+              1.0
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.041176470588235294,
+        0.08235294117647059,
+        0.08235294117647059,
+        0.19117647058823528,
+        0.11617647058823528,
+        0.041176470588235294,
+        0.08235294117647059,
+        0.12352941176470589,
+        0.1985294117647059,
+        0.041176470588235294,
+        2.0794415416798357,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.5299196746550564,
+        0.0,
+        0.14285714285714285
+      ],
+      "probability": 0.0006586141417258197
+    },
+    {
+      "case_id": "synthetic-15",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x31421948fbda48bf:0x98cc9b5aba8af43c",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJn9XXFAAZQjER_QoQjuNetT0",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31421783fa85c891:0xb79aebdc5939c106",
+            "group": "stay",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314211f9fd49b931:0x63f7be378c85c8b4",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJNVjLKsIPQjERj6XqWpCzsdk",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJI39FPn4OQjERj8kBLFrOxno",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420d000b45e4a9:0x304bbffd2556a303",
+            "group": "beach",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJeTStuXwOQjERg7LByE8KYF0",
+            "group": "shopping",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420e7f12e29ded:0xeb30287015a0138b",
+            "group": "culture",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJadpkSQAPQjERGdDY0c8GGt0",
+            "group": "attraction",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x314199cc16fc9d73:0xb6a56928fd26add2",
+            "group": "cafe",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJ_f52qGqhQTER1DiQ_bSUgM0",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJZcoBpJEZQjERtUL4NUvNGK4",
+            "group": "nature",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJYxuXBg2hQTERTUE0YMAgo7U",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJL710Z-gZQjERTwK6WEaLM1c",
+            "group": "culture",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31426c30b63bf56d:0x78a52ab856dd23a2",
+            "group": "culture",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJQRIRJDIYQjER4JvYKu_Qnak",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142176fe447155f:0x9c6983231589d465",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJYxuXBg2hQTERTUE0YMAgo7U",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJ8VwHb9-gQTERC-SsKcmOEtk",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31421bc4653d14a1:0xe560b35e49c8ece2",
+            "group": "other",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJ27SqrvEXQjERrln9TFRnBO8",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJAyEXY38OQjERihQb6lQRk7w",
+            "group": "shopping",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3141a12e238f97ed:0x2785f852d78ff1c",
+            "group": "culture",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31420d000b45e4a9:0x304bbffd2556a303",
+            "group": "beach",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x314217003226af79:0xd0a2ce033c28a9d",
+            "group": "stay",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a5cedd80ab11:0x819196e0191096c0",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314219dc8ef715dd:0xe7e5f9ad14b83cb0",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJLWoAs80ZQjERLKHDYD-ZymI",
+            "group": "culture",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJK4sVPc0ZQjERdGROWQ8MMg4",
+            "group": "attraction",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "unknown"
+        ],
+        "item": {
+          "key": "0x31420d003115c1eb:0x3dff8cf2c0b3f6d2",
+          "group": "nature",
+          "city": "Hoi An",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x31420d003115c1eb:0x3dff8cf2c0b3f6d2": [
+            [
+              "0x3141a765087e487f:0xd420404d027dc217",
+              1.0
+            ],
+            [
+              "ChIJ0wVgLJemQTERunn1THqLJvc",
+              0.4472135954999579
+            ],
+            [
+              "ChIJXfT2oDyhQTERVoeAOdmBMQs",
+              0.31622776601683794
+            ],
+            [
+              "ChIJE3yuYgAPQjERnAMwgxxwoN4",
+              0.2886751345948129
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.075,
+        0.275,
+        0.1,
+        0.15,
+        0.05,
+        0.025,
+        0.075,
+        0.075,
+        0.125,
+        0.05,
+        3.4339872044851463,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.13074409009212268,
+        0.0,
+        0.3
+      ],
+      "probability": 0.0033553328347202846
+    },
+    {
+      "case_id": "synthetic-16",
+      "inputs": {
+        "history": [],
+        "declared_styles": [],
+        "item": {
+          "key": "0x3141a6cc280b7a97:0xd7adf9f10d63ad96",
+          "group": "nightlife",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a6cc280b7a97:0xd7adf9f10d63ad96": [
+            [
+              "0x3141a12d41bcd025:0xaa207939a8a80999",
+              1.0
+            ],
+            [
+              "0x3141a14bfec5da61:0x75dcd56ba63eb64a",
+              1.0
+            ],
+            [
+              "0x3141a1a662cd851b:0xa78c47f445861242",
+              1.0
+            ],
+            [
+              "0x3141a6f759e902fd:0x9e6ab8531c663a22",
+              1.0
+            ],
+            [
+              "0x3141a7f8c066fb83:0xb9eba61ff5fbacdc",
+              1.0
+            ],
+            [
+              "0x3141a6d293307b25:0x3ee9a63b3d4ca32b",
+              0.7071067811865475
+            ],
+            [
+              "ChIJ72zuj9WhQTER79-ldHt0UeQ",
+              0.35355339059327373
+            ],
+            [
+              "ChIJPZt-RtOmQTERxAUJSQM5Obw",
+              0.2886751345948129
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.31622776601683794,
+        0.0,
+        0.0
+      ],
+      "probability": 0.0007572016353335488
+    },
+    {
+      "case_id": "synthetic-17",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x31426c30b62bd4b1:0x9ebda9e7edbd23b",
+            "group": "food",
+            "city": "Hoi An"
+          }
+        ],
+        "declared_styles": [
+          "FOOD"
+        ],
+        "item": {
+          "key": "0x3141a1006b0c914f:0x29e96b50d789b84b",
+          "group": "shopping",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a1006b0c914f:0x29e96b50d789b84b": [
+            [
+              "0x31419980801384f9:0xa8ce85c3b77f89ae",
+              1.0
+            ],
+            [
+              "0x3141a14aec056801:0xc733927e1363b8dc",
+              1.0
+            ],
+            [
+              "0x3141a6aaa0010a7d:0x6b0872228dbbfa6b",
+              0.7071067811865475
+            ],
+            [
+              "ChIJ0wVgLJemQTERunn1THqLJvc",
+              0.4472135954999579
+            ],
+            [
+              "ChIJ62_qZNAKQTER1Dn1sFbpwAU",
+              0.31622776601683794
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.022727272727272728,
+        0.42045454545454547,
+        0.3977272727272727,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.6931471805599453,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.039028569612548226,
+        0.0,
+        0.0
+      ],
+      "probability": 0.010973207304716683
+    },
+    {
+      "case_id": "synthetic-18",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJgxsiJQAPQjERjhWv5ERieXc",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJAQAAwAkNQjERgv5TZEH2qME",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3141a16cf79f7775:0x67148d37fc13e09c",
+            "group": "food",
+            "city": "Hue"
+          }
+        ],
+        "declared_styles": [
+          "beach",
+          "RELAX"
+        ],
+        "item": {
+          "key": "0x3141a1231decaad3:0xf55c70a82152a487",
+          "group": "stay",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a1231decaad3:0xf55c70a82152a487": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.3717948717948718,
+        0.15384615384615385,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.038461538461538464,
+        1.3862943611198906,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        4.693406593406594,
+        0.0,
+        0.08590735591751156,
+        0.0,
+        0.3333333333333333
+      ],
+      "probability": 0.006519052578470279
+    },
+    {
+      "case_id": "synthetic-19",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJXTHbOAB1QTERDuxeIP2JcHU",
+            "group": "beach",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJBcr6kegZQjER2nCllYpT_Qc",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJI0gABgCnQTERvgnO6hvV0c8",
+            "group": "cafe",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJAQAAwAkNQjERgv5TZEH2qME",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJ8SNBvOymQTER9S7bjEl8OSQ",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a1ccfd7516ab:0x67032e45520885f3",
+            "group": "cafe",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJ9YqsVwAZQjER1NgNF5vKkWI",
+            "group": "food",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "ADVENTURE",
+          "CULTURE"
+        ],
+        "item": {
+          "key": "0x3141a1002b64367b:0xe651bef35294d7f0",
+          "group": "attraction",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": null
+        },
+        "neighbours": {
+          "0x3141a1002b64367b:0xe651bef35294d7f0": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.08235294117647059,
+        0.12352941176470589,
+        0.12352941176470589,
+        0.19117647058823528,
+        0.11617647058823528,
+        0.041176470588235294,
+        0.12352941176470589,
+        0.041176470588235294,
+        0.11617647058823528,
+        0.041176470588235294,
+        2.0794415416798357,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.33372272246719564,
+        0.0,
+        0.5714285714285714
+      ],
+      "probability": 0.001249454430667255
+    },
+    {
+      "case_id": "synthetic-20",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJ_VjRafGhQTER95Z9lVZnSQo",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314217ae52ff624f:0xec1ad046644e0133",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJDcx-OTIYQjERP4eyjItPspA",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a1223ab0d90f:0x53ccb53e55169675",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3142184aee82846f:0x98cce44ffd8b8ad5",
+            "group": "other",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314219d8368918c7:0x92b6faf7f2493735",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJxaO0FREPQjEREwA-9wD7vwo",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420f179959b429:0x41a7922c1234c53f",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3142176fe447155f:0x9c6983231589d465",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31421992c345f4fd:0x7d13172328c05da7",
+            "group": "stay",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJz19tK6AQQjER8l15iTxlrP0",
+            "group": "nature",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJgaVvkV0XQjERNZYSVEJS_Xo",
+            "group": "nightlife",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a12d41bcd025:0xaa207939a8a80999",
+            "group": "cafe",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314211006c241275:0x7ad394f08343a50a",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJcdz2ufMNQjER2iJrVlfSTZQ",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3141a13ee84d8ebf:0xfae6407b0f1ffa65",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJgxsiJQAPQjERjhWv5ERieXc",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31421778183adac5:0x80fe5b5b1d11c1c0",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJqS3Smv4dQjERbQiU8p1HHVA",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31421788496b6917:0x488625a614611028",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314219c6e2b281b9:0xbe3101d41b396318",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJKzddTcQPQjER0Vvzay3JRP0",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3141a7006f4c1e75:0x46cb0db1e96e59f5",
+            "group": "cafe",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJ99nHAAAZQjER1T8xU4z3zs4",
+            "group": "nightlife",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJ27SqrvEXQjERrln9TFRnBO8",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJZTwDetShQTERIlc2Rc2E6WM",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJz9AOcbejQTERRSx0epkMPhs",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJL710Z-gZQjERTwK6WEaLM1c",
+            "group": "culture",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31421992c345f4fd:0x7d13172328c05da7",
+            "group": "stay",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142198f38589aef:0x9409e1a4c30cbf79",
+            "group": "culture",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "unknown"
+        ],
+        "item": {
+          "key": "0x314195b1605abaf9:0x31a06469dfe94543",
+          "group": "other",
+          "city": "Da Nang",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x314195b1605abaf9:0x31a06469dfe94543": [
+            [
+              "0x3142184aee82846f:0x98cce44ffd8b8ad5",
+              0.7071067811865475
+            ],
+            [
+              "0x3142190032c4c80f:0x7b1ca138edc77925",
+              0.7071067811865475
+            ],
+            [
+              "0x3142191189281565:0x2678a27396134e6b",
+              0.7071067811865475
+            ],
+            [
+              "0x3142196062964c37:0x71087e21b2a6970e",
+              0.7071067811865475
+            ],
+            [
+              "0x314219e688b61849:0x31e747c0e0f0ac21",
+              0.7071067811865475
+            ],
+            [
+              "0x31421b191ab7fef7:0x4241685468963503",
+              0.7071067811865475
+            ],
+            [
+              "0x31421bc4653d14a1:0xe560b35e49c8ece2",
+              0.7071067811865475
+            ],
+            [
+              "0x31421bd2bad22c8d:0x56f79328eb794629",
+              0.7071067811865475
+            ],
+            [
+              "ChIJQ_xcwzcbQjERerCUSwtxgfk",
+              0.4472135954999579
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.025,
+        0.3,
+        0.125,
+        0.075,
+        0.05,
+        0.075,
+        0.075,
+        0.075,
+        0.15,
+        0.05,
+        3.4339872044851463,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.12649110640673517,
+        0.02357022603955158,
+        0.6
+      ],
+      "probability": 0.04093378980859911
+    },
+    {
+      "case_id": "synthetic-21",
+      "inputs": {
+        "history": [],
+        "declared_styles": [],
+        "item": {
+          "key": "0x31420d000b45e4a9:0x304bbffd2556a303",
+          "group": "beach",
+          "city": "Hoi An",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x31420d000b45e4a9:0x304bbffd2556a303": [
+            [
+              "0x31420d16d48dc4ed:0xa555a8ad59af1bcf",
+              1.0
+            ],
+            [
+              "0x31420d2d6118407b:0xd7741b7f2104749c",
+              1.0
+            ],
+            [
+              "0x31420d4e1a105c95:0x8805e9d67ea8aa15",
+              1.0
+            ],
+            [
+              "0x31420dd675b1ab81:0xf19c3fc7e6735856",
+              1.0
+            ],
+            [
+              "0x314219b2437c24ef:0xd8c827592575c20e",
+              1.0
+            ],
+            [
+              "0x31421a1609c060db:0x85adfe64f9ffe30b",
+              1.0
+            ],
+            [
+              "0x31420f0013ca34a7:0xd6bdaabc7e6700e5",
+              0.7071067811865475
+            ],
+            [
+              "ChIJS_cBsRENQjER5kQ8OqRhhDM",
+              0.31622776601683794
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.31622776601683794,
+        0.0,
+        0.0
+      ],
+      "probability": 0.003587475361679501
+    },
+    {
+      "case_id": "synthetic-22",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x3142199c91fd6ac1:0x1422bbde46308aa0",
+            "group": "shopping",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "FOOD"
+        ],
+        "item": {
+          "key": "0x3134534782f65cc3:0xf8dabd543067b250",
+          "group": "food",
+          "city": "Da Nang",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3134534782f65cc3:0xf8dabd543067b250": [
+            [
+              "0x31421907f871c727:0xddd4b89d3cc46dee",
+              1.0
+            ],
+            [
+              "0x3142194d0778235b:0x26054f9a6faa7a9b",
+              1.0
+            ],
+            [
+              "0x314219705d6d8f31:0x5b42cdb467bea0ef",
+              1.0
+            ],
+            [
+              "0x31421983985b6e05:0x4f74a42b42e338d3",
+              1.0
+            ],
+            [
+              "0x314219b1aa62e7c7:0x2397369a0d54cb18",
+              1.0
+            ],
+            [
+              "0x314219b99e1c2e8f:0x997b44428bfadbcb",
+              1.0
+            ],
+            [
+              "0x314219eed0401407:0xafc4cdc2b86eb0e3",
+              1.0
+            ],
+            [
+              "ChIJc7ajhn4OQjERv3y7Zcd8HRE",
+              0.3779644730092272
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.022727272727272728,
+        0.3977272727272727,
+        0.3977272727272727,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.045454545454545456,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.6931471805599453,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.7008415150303641,
+        0.0,
+        1.0
+      ],
+      "probability": 0.0047201304550203915
+    },
+    {
+      "case_id": "synthetic-23",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJbYXDWDGhQTERSBKt9-VYIjI",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314217dca4833e45:0x641279138f1ee8e8",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31420d935aefef61:0x17a156781514f31d",
+            "group": "food",
+            "city": "Hoi An"
+          }
+        ],
+        "declared_styles": [
+          "beach",
+          "RELAX"
+        ],
+        "item": {
+          "key": "0x314199002439d161:0x2e2cecaf7c698870",
+          "group": "cafe",
+          "city": "Hue",
+          "rating": 5,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x314199002439d161:0x2e2cecaf7c698870": [
+            [
+              "0x3141a1007af279cd:0x9ea8bb5422b7e04a",
+              1.0
+            ],
+            [
+              "0x3141a12f7a6ada89:0xb44283680ebdf3f5",
+              1.0
+            ],
+            [
+              "0x314219748e01901f:0x593479cd0890bedd",
+              1.0
+            ],
+            [
+              "0x3141a13b07b771ab:0xafdcf6ed1832757e",
+              0.5773502691896258
+            ],
+            [
+              "ChIJXfT2oDyhQTERVoeAOdmBMQs",
+              0.31622776601683794
+            ],
+            [
+              "ChIJPZt-RtOmQTERxAUJSQM5Obw",
+              0.2886751345948129
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.3717948717948718,
+        0.07692307692307693,
+        0.16025641025641027,
+        0.038461538461538464,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.07692307692307693,
+        0.038461538461538464,
+        1.3862943611198906,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.3601692328575815,
+        0.0,
+        0.3333333333333333
+      ],
+      "probability": 0.0023483775785578674
+    },
+    {
+      "case_id": "synthetic-24",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x31421831ce4d457b:0xc2f54574a65b6322",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a114d72fd4db:0xbf1fb100cee58698",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a38290d23f63:0xce04e0bf89eb65c2",
+            "group": "culture",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a1c7c1dbfacf:0xe12a09d35d64b5a1",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJXzkJ0DWnQTER8iBON7k9La8",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJRZ22VBkPQjERXKR6y3v_o0A",
+            "group": "nature",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJP0--pEAXQjERoheJMf24gHA",
+            "group": "nightlife",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "ADVENTURE",
+          "CULTURE"
+        ],
+        "item": {
+          "key": "0x3141a12e238f97ed:0x2785f852d78ff1c",
+          "group": "culture",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a12e238f97ed:0x2785f852d78ff1c": [
+            [
+              "0x3141a6c142a7b6ed:0xa065fcfe67dc4e89",
+              1.0
+            ],
+            [
+              "0x3141a7006f4c1e75:0x46cb0db1e96e59f5",
+              1.0
+            ],
+            [
+              "0x31420f759981e94b:0xb087ed58d5b72915",
+              1.0
+            ],
+            [
+              "0x3142190027ec6915:0x823579d1e89c712c",
+              1.0
+            ],
+            [
+              "0x31421939fa19e409:0x7c59434623527269",
+              1.0
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.041176470588235294,
+        0.2058823529411765,
+        0.041176470588235294,
+        0.23235294117647057,
+        0.15735294117647058,
+        0.08235294117647059,
+        0.041176470588235294,
+        0.041176470588235294,
+        0.11617647058823528,
+        0.041176470588235294,
+        2.0794415416798357,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.6001490701173485,
+        0.0,
+        0.5714285714285714
+      ],
+      "probability": 0.059575900838096524
+    },
+    {
+      "case_id": "synthetic-25",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x31421bd67d60964f:0xe117a8d6a3bcd740",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJR-G_jbEPQjERaVQPX4r17J4",
+            "group": "nightlife",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420d403ee7118f:0xfb1da5e2ed782aeb",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJnbRKDQAPQjER77aqHpSIH8s",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJ1297YjgaQjER6C5qHffG1mg",
+            "group": "culture",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJsdf0ezuhQTERY5L1IUNBcaI",
+            "group": "culture",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31420d1c7d37914d:0x84082b6bed5654d8",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJ0wVgLJemQTERunn1THqLJvc",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJOwg68w2hQTERabdOJ5hvMBA",
+            "group": "stay",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJ0bxaw3sOQjER5fdobwBPLrs",
+            "group": "attraction",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x314219ed3436d83b:0xc3074bf9dc94d7a2",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31420d8d44e66f8b:0x9a7124f220272568",
+            "group": "other",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31421931ee85620f:0x7fd13971c8c3d214",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314211c9c00671f3:0x97718d18b43afddd",
+            "group": "other",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314217a67d823a87:0x89cc429c12c1e2fb",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJN_abDNcZQjERmLjyrAo7IPk",
+            "group": "nightlife",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJH9mwqHUZQjERuY3dJSYvo6w",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJEY8gfQAPQjERYA1ZJJhAINA",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3142190061a1d001:0xff43bafed7d71474",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJv3iCYiAXQjERVJrLqAxReJM",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a1a662cd851b:0xa78c47f445861242",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3142183a597c954d:0x27d2bd48ecfbd0f1",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a6c142a7b6ed:0xa065fcfe67dc4e89",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3142183377c1ecc3:0xd739b07453f05636",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJv6MjbyAZQjERZT1Ug8LGhDs",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142190472b3104d:0x8b4a0d69b5693dad",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJoT0eut-gQTERNT6iPzcAsQI",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJ0ax5OSWhQTERDsU3dk61BEc",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "gm-ChIJPR4uTACnQTERkc5Je4aUs8E",
+            "group": "cafe",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31421b57f118d08f:0x3e13329d9249fbd1",
+            "group": "food",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "unknown"
+        ],
+        "item": {
+          "key": "0x31420d003115c1eb:0x3dff8cf2c0b3f6d2",
+          "group": "nature",
+          "city": "Hoi An",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x31420d003115c1eb:0x3dff8cf2c0b3f6d2": [
+            [
+              "0x3141a765087e487f:0xd420404d027dc217",
+              1.0
+            ],
+            [
+              "ChIJ0wVgLJemQTERunn1THqLJvc",
+              0.4472135954999579
+            ],
+            [
+              "ChIJXfT2oDyhQTERVoeAOdmBMQs",
+              0.31622776601683794
+            ],
+            [
+              "ChIJE3yuYgAPQjERnAMwgxxwoN4",
+              0.2886751345948129
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.025,
+        0.3,
+        0.125,
+        0.075,
+        0.025,
+        0.075,
+        0.125,
+        0.05,
+        0.125,
+        0.075,
+        3.4339872044851463,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.06299407883487121,
+        0.014907119849998597,
+        0.23333333333333334
+      ],
+      "probability": 0.006862794290417484
+    },
+    {
+      "case_id": "synthetic-26",
+      "inputs": {
+        "history": [],
+        "declared_styles": [],
+        "item": {
+          "key": "0x3141a6cc280b7a97:0xd7adf9f10d63ad96",
+          "group": "nightlife",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a6cc280b7a97:0xd7adf9f10d63ad96": [
+            [
+              "0x3141a12d41bcd025:0xaa207939a8a80999",
+              1.0
+            ],
+            [
+              "0x3141a14bfec5da61:0x75dcd56ba63eb64a",
+              1.0
+            ],
+            [
+              "0x3141a1a662cd851b:0xa78c47f445861242",
+              1.0
+            ],
+            [
+              "0x3141a6f759e902fd:0x9e6ab8531c663a22",
+              1.0
+            ],
+            [
+              "0x3141a7f8c066fb83:0xb9eba61ff5fbacdc",
+              1.0
+            ],
+            [
+              "0x3141a6d293307b25:0x3ee9a63b3d4ca32b",
+              0.7071067811865475
+            ],
+            [
+              "ChIJ72zuj9WhQTER79-ldHt0UeQ",
+              0.35355339059327373
+            ],
+            [
+              "ChIJPZt-RtOmQTERxAUJSQM5Obw",
+              0.2886751345948129
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.31622776601683794,
+        0.0,
+        0.0
+      ],
+      "probability": 0.0007572016353335488
+    },
+    {
+      "case_id": "synthetic-27",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x314217429f617d47:0x71af41d98bc7725b",
+            "group": "food",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "FOOD"
+        ],
+        "item": {
+          "key": "0x3141a1006b0c914f:0x29e96b50d789b84b",
+          "group": "shopping",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a1006b0c914f:0x29e96b50d789b84b": [
+            [
+              "0x31419980801384f9:0xa8ce85c3b77f89ae",
+              1.0
+            ],
+            [
+              "0x3141a14aec056801:0xc733927e1363b8dc",
+              1.0
+            ],
+            [
+              "0x3141a6aaa0010a7d:0x6b0872228dbbfa6b",
+              0.7071067811865475
+            ],
+            [
+              "ChIJ0wVgLJemQTERunn1THqLJvc",
+              0.4472135954999579
+            ],
+            [
+              "ChIJ62_qZNAKQTER1Dn1sFbpwAU",
+              0.31622776601683794
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.022727272727272728,
+        0.42045454545454547,
+        0.3977272727272727,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.6931471805599453,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.039028569612548226,
+        0.0,
+        0.0
+      ],
+      "probability": 0.010973207304716683
+    },
+    {
+      "case_id": "synthetic-28",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJXSHMFtigQTERw5ee3042nWE",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJwZ4tjDmhQTER1ddQB3_q7gY",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3142173b187635b3:0xf29de465677434f4",
+            "group": "stay",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "beach",
+          "RELAX"
+        ],
+        "item": {
+          "key": "0x3141a1231decaad3:0xf55c70a82152a487",
+          "group": "stay",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": null
+        },
+        "neighbours": {
+          "0x3141a1231decaad3:0xf55c70a82152a487": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.3717948717948718,
+        0.11538461538461538,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.07692307692307693,
+        0.038461538461538464,
+        0.038461538461538464,
+        1.3862943611198906,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        4.693406593406594,
+        0.0,
+        0.17440828807877892,
+        0.0,
+        0.6666666666666666
+      ],
+      "probability": 0.0012463258839896906
+    },
+    {
+      "case_id": "synthetic-29",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "gm-ChIJYxt6yskZQjERF8fywH8ONEY",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142171cef03cf01:0x8bc2a190f42f983",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJR-G_jbEPQjERaVQPX4r17J4",
+            "group": "nightlife",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJZe6Eaw72QTERLYgdUrrySic",
+            "group": "other",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314219ef344c9d25:0x8260b37ae82fab40",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "gm-ChIJU6cVdgAfQjERlG1ty1uQdbc",
+            "group": "culture",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142176550ed20b7:0xfd18f6a4e074102d",
+            "group": "nightlife",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "ADVENTURE",
+          "CULTURE"
+        ],
+        "item": {
+          "key": "0x3141a1002b64367b:0xe651bef35294d7f0",
+          "group": "attraction",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a1002b64367b:0xe651bef35294d7f0": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.041176470588235294,
+        0.12352941176470589,
+        0.08235294117647059,
+        0.23235294117647057,
+        0.11617647058823528,
+        0.12352941176470589,
+        0.041176470588235294,
+        0.041176470588235294,
+        0.11617647058823528,
+        0.08235294117647059,
+        2.0794415416798357,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.3220281099826881,
+        0.0,
+        0.0
+      ],
+      "probability": 0.0015592695410227711
+    },
+    {
+      "case_id": "synthetic-30",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x3141a16cf79f7775:0x67148d37fc13e09c",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a1e2e32c2995:0xdd1a83ac78dd096a",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314219edb385ada3:0x3e24ecfccf44e152",
+            "group": "nightlife",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJndDH8gMZQjER9C-EwH73vHs",
+            "group": "culture",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a758be66c50b:0xbdbc524ad230e34c",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31421b146eb21d27:0x1300f8e80996900c",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJQQ8va38OQjERUriRExBivVw",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420e7f235566e1:0xb19b7596a268c9f5",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJRZ22VBkPQjERXKR6y3v_o0A",
+            "group": "nature",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x314217b4e3029189:0x2184d10ffbf867ec",
+            "group": "stay",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJb28GZvihQTERJgWefekSiXM",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJBfVCxjYZQjERHiQ5J6GD5as",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJ7xTseAChQTERqCG6_McbsMI",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31420dcf86ae1d6d:0xf9c67795b5c08fdf",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3142219e02bc568b:0xb04a3eba486386b5",
+            "group": "culture",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJh4g7NgCjQTERhvql1g6Ynk0",
+            "group": "cafe",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a1006b0c914f:0x29e96b50d789b84b",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJX-qK5hOeQTERGsgHLLNvefM",
+            "group": "beach",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJ0QMj5icXQjERI3zz7c6zLwk",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJRRURDwAPQjERgtglNMB3sVA",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJL6mPYSehQTERoyj-gEMprl4",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314219c11c1177cb:0x74d6fbac93faf59e",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314217bb324af7db:0xd2ac9d2bf4a1599f",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJH-XVJ00ZQjERwXPX6iTZCWE",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31420d000b45e4a9:0x304bbffd2556a303",
+            "group": "beach",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJCVbrmtigQTERCjGciESudoE",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a1e0f9ed847f:0xdc7f61caa8d56df3",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJJZ47gFgZQjERvHYpZqPp0lU",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJH9SubDcPQjERyTADFDB1ow4",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x3141a1809868c2ab:0xcb84268a52f6f9b0",
+            "group": "cafe",
+            "city": "Hue"
+          }
+        ],
+        "declared_styles": [
+          "unknown"
+        ],
+        "item": {
+          "key": "0x314195b1605abaf9:0x31a06469dfe94543",
+          "group": "other",
+          "city": "Da Nang",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x314195b1605abaf9:0x31a06469dfe94543": [
+            [
+              "0x3142184aee82846f:0x98cce44ffd8b8ad5",
+              0.7071067811865475
+            ],
+            [
+              "0x3142190032c4c80f:0x7b1ca138edc77925",
+              0.7071067811865475
+            ],
+            [
+              "0x3142191189281565:0x2678a27396134e6b",
+              0.7071067811865475
+            ],
+            [
+              "0x3142196062964c37:0x71087e21b2a6970e",
+              0.7071067811865475
+            ],
+            [
+              "0x314219e688b61849:0x31e747c0e0f0ac21",
+              0.7071067811865475
+            ],
+            [
+              "0x31421b191ab7fef7:0x4241685468963503",
+              0.7071067811865475
+            ],
+            [
+              "0x31421bc4653d14a1:0xe560b35e49c8ece2",
+              0.7071067811865475
+            ],
+            [
+              "0x31421bd2bad22c8d:0x56f79328eb794629",
+              0.7071067811865475
+            ],
+            [
+              "ChIJQ_xcwzcbQjERerCUSwtxgfk",
+              0.4472135954999579
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.075,
+        0.275,
+        0.15,
+        0.075,
+        0.05,
+        0.05,
+        0.175,
+        0.05,
+        0.075,
+        0.025,
+        3.4339872044851463,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.06375767130633384,
+        0.0,
+        0.36666666666666664
+      ],
+      "probability": 0.08910184143704114
+    },
+    {
+      "case_id": "synthetic-31",
+      "inputs": {
+        "history": [],
+        "declared_styles": [],
+        "item": {
+          "key": "ChIJWxZ7WbihQTER8in5T0xvlH4",
+          "group": "cafe",
+          "city": "Hue",
+          "rating": 4.8,
+          "reviews_count": 66
+        },
+        "neighbours": {
+          "ChIJWxZ7WbihQTER8in5T0xvlH4": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.775210835675952,
+        4.204692619390966,
+        0.31622776601683794,
+        0.0,
+        0.0
+      ],
+      "probability": 0.049151657388301864
+    },
+    {
+      "case_id": "synthetic-32",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJZcaOY9gNQjER8DFydzqnqdI",
+            "group": "food",
+            "city": "Hoi An"
+          }
+        ],
+        "declared_styles": [
+          "FOOD"
+        ],
+        "item": {
+          "key": "0x31421998b05bb1df:0xf65fb3a40e361a42",
+          "group": "attraction",
+          "city": "Da Nang",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x31421998b05bb1df:0xf65fb3a40e361a42": [
+            [
+              "0x314217638ddbf855:0xd0399c0486e7fbd1",
+              1.0
+            ],
+            [
+              "0x3142178c839518d3:0xaa479faeea7c1187",
+              1.0
+            ],
+            [
+              "0x31421791df892649:0xe4c77c440555d137",
+              1.0
+            ],
+            [
+              "0x314217b9f8e597c9:0xec9492167d622a8f",
+              1.0
+            ],
+            [
+              "0x3142192a4ee02f59:0xfa87b80e1558dacd",
+              1.0
+            ],
+            [
+              "0x3142195dadd471bd:0x874a64906c8478a1",
+              1.0
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.022727272727272728,
+        0.42045454545454547,
+        0.3977272727272727,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.6931471805599453,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.039028569612548226,
+        0.0,
+        0.0
+      ],
+      "probability": 0.002669980918800561
+    },
+    {
+      "case_id": "synthetic-33",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x31420dd40a79db31:0xfe2119eb25546170",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "gm-ChIJ0R-LwlGhQTERCab1LdJxHcY",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31420e62960d82cd:0x10fec6220e03368e",
+            "group": "stay",
+            "city": "Hoi An"
+          }
+        ],
+        "declared_styles": [
+          "beach",
+          "RELAX"
+        ],
+        "item": {
+          "key": "0x3141a132497bf109:0x4a7a34f750c4923",
+          "group": "culture",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a132497bf109:0x4a7a34f750c4923": [
+            [
+              "0x3141a13ee84d8ebf:0xfae6407b0f1ffa65",
+              1.0
+            ],
+            [
+              "0x31421833241f289f:0x9f4635b5a0d3f667",
+              1.0
+            ],
+            [
+              "0x3142183a597c954d:0x27d2bd48ecfbd0f1",
+              1.0
+            ],
+            [
+              "0x3142199338030cd1:0x878ee04f504b97ba",
+              1.0
+            ],
+            [
+              "0x31423d433332efc9:0xeba005a5d25ad9c2",
+              1.0
+            ],
+            [
+              "0x3141a6aaa0010a7d:0x6b0872228dbbfa6b",
+              0.7071067811865475
+            ],
+            [
+              "ChIJ0wVgLJemQTERunn1THqLJvc",
+              0.4472135954999579
+            ],
+            [
+              "ChIJ-zZHO4GhQTER8_Eb9kDoaEE",
+              0.2581988897471611
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.3717948717948718,
+        0.11538461538461538,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.07692307692307693,
+        0.038461538461538464,
+        0.038461538461538464,
+        1.3862943611198906,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.08720414403938946,
+        0.0,
+        0.3333333333333333
+      ],
+      "probability": 0.0029358920880126426
+    },
+    {
+      "case_id": "synthetic-34",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJKbpWc6IXQjERMZMSscftz9I",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31420d003aac211d:0x6084ef5c623bfa10",
+            "group": "other",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJMcPq5qshQjER-fmBrRObun4",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a3000c520879:0x434680a4ae2a93c5",
+            "group": "culture",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31420dcdc96df1b9:0xfca495efa1332ae",
+            "group": "stay",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJCxgZNWShQTERLekqHbPGw4w",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJ_9Dchf4NQjERSdjf-dEKpKI",
+            "group": "food",
+            "city": "Hoi An"
+          }
+        ],
+        "declared_styles": [
+          "ADVENTURE",
+          "CULTURE"
+        ],
+        "item": {
+          "key": "0x314218304674f139:0x5e4d117e1cdd4656",
+          "group": "other",
+          "city": "Da Nang",
+          "rating": 5,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x314218304674f139:0x5e4d117e1cdd4656": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.041176470588235294,
+        0.08235294117647059,
+        0.08235294117647059,
+        0.23235294117647057,
+        0.11617647058823528,
+        0.041176470588235294,
+        0.08235294117647059,
+        0.08235294117647059,
+        0.15735294117647058,
+        0.08235294117647059,
+        2.0794415416798357,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.22880597723732052,
+        0.0,
+        0.2857142857142857
+      ],
+      "probability": 0.13942804489568056
+    },
+    {
+      "case_id": "synthetic-35",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x314217984856977f:0x5dbd76dd2d51f3",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJrRNn9QQNQjERWqcGEuT_v1k",
+            "group": "beach",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJyVQ3iwoXQjERNILX5sPCUKA",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJC-1v_YsPQjERjzX_DjsBHFA",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x314219edb385ada3:0x3e24ecfccf44e152",
+            "group": "nightlife",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142184aee82846f:0x98cce44ffd8b8ad5",
+            "group": "other",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJEyolkscZQjERh2RDRKDjFPw",
+            "group": "nature",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJD4VTAUShQTERZ4vvrs2VAD0",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31421789f72949f7:0xd4472bb1089bccec",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a114d72fd4db:0xbf1fb100cee58698",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31420d1c7d37914d:0x84082b6bed5654d8",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJv0YiAsOhQTERNxGbCCsHGuw",
+            "group": "cafe",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3142199c91fd6ac1:0x1422bbde46308aa0",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJ-XZztxgPQjERddltzmFFgMg",
+            "group": "nightlife",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31423d94f79dbec7:0x7fb1dface32ab49d",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJZTC7t46nQTERPV1Z09nPqCc",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a14aec056801:0xc733927e1363b8dc",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a17d222ec689:0xa2040acf30e0a897",
+            "group": "cafe",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3142176e8a31727b:0x7eafa17c32dbba6d",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJ-xl0AwChQTERKTISl6EXUJg",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJM355v_EdQjER-Hux_6Kx260",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJ05f7rD4ZQjER8soSy7r_RX0",
+            "group": "culture",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314219e51c6c3993:0x6e90be00ad33081d",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJsdf0ezuhQTERY5L1IUNBcaI",
+            "group": "culture",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31420d403ee7118f:0xfb1da5e2ed782aeb",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJBT1hHA4XQjERHcTlavRMj5I",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJ6cPUdMUNQjERGpP2mM22Ylk",
+            "group": "beach",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31426c39c8c19963:0x59f8fd4f99ce2038",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJb0fE1rYXQjERZKIUyXtuqh4",
+            "group": "nightlife",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31421745e4eb152d:0x15a3b6aec6b13f00",
+            "group": "beach",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "unknown"
+        ],
+        "item": {
+          "key": "0x31420daa949a5b79:0xd5c4683d2f50eab8",
+          "group": "attraction",
+          "city": "Hoi An",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x31420daa949a5b79:0xd5c4683d2f50eab8": [
+            [
+              "ChIJ-zZHO4GhQTER8_Eb9kDoaEE",
+              0.2581988897471611
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.1,
+        0.25,
+        0.125,
+        0.075,
+        0.05,
+        0.1,
+        0.125,
+        0.025,
+        0.1,
+        0.05,
+        3.4339872044851463,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.2721655269759087,
+        0.0,
+        0.23333333333333334
+      ],
+      "probability": 0.0004230688017897331
+    },
+    {
+      "case_id": "synthetic-36",
+      "inputs": {
+        "history": [],
+        "declared_styles": [],
+        "item": {
+          "key": "ChIJuc2K7U8XQjERZX58Iv-Q0d4",
+          "group": "nightlife",
+          "city": "Da Nang",
+          "rating": 4.9,
+          "reviews_count": 158
+        },
+        "neighbours": {
+          "ChIJuc2K7U8XQjERZX58Iv-Q0d4": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.876787257686134,
+        5.0689042022202315,
+        0.31622776601683794,
+        0.0,
+        0.0
+      ],
+      "probability": 0.14355834324629285
+    },
+    {
+      "case_id": "synthetic-37",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "gm-ChIJ72zuj9WhQTER79-ldHt0UeQ",
+            "group": "shopping",
+            "city": "Hue"
+          }
+        ],
+        "declared_styles": [
+          "FOOD"
+        ],
+        "item": {
+          "key": "0x31421830ba3e1ab9:0x4517adaf3fa99d5",
+          "group": "food",
+          "city": "Da Nang",
+          "rating": null,
+          "reviews_count": null
+        },
+        "neighbours": {
+          "0x31421830ba3e1ab9:0x4517adaf3fa99d5": [
+            [
+              "0x314219710e8c9b61:0x1391dededb5dfbad",
+              1.0
+            ],
+            [
+              "0x31421996a96be6b9:0x3a16ac21464795d0",
+              1.0
+            ],
+            [
+              "ChIJrSiIJ8oZQjERn2-PvhzOCuU",
+              0.35355339059327373
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.022727272727272728,
+        0.3977272727272727,
+        0.3977272727272727,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.045454545454545456,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.6931471805599453,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.7008415150303641,
+        0.0,
+        0.0
+      ],
+      "probability": 0.0041637994099538635
+    },
+    {
+      "case_id": "synthetic-38",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJgZa6PgChQTERH5X0c2y-hus",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314219da2f02bfb9:0x1c44bc193cf18fa",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142177ad435d6ef:0x57b4f47cc4bf094d",
+            "group": "stay",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "beach",
+          "RELAX"
+        ],
+        "item": {
+          "key": "ChIJ42sfibsiQjERY2hwdYJylco",
+          "group": "beach",
+          "city": "Da Nang",
+          "rating": 4.0,
+          "reviews_count": 348
+        },
+        "neighbours": {
+          "ChIJ42sfibsiQjERY2hwdYJylco": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.3717948717948718,
+        0.07692307692307693,
+        0.16025641025641027,
+        0.038461538461538464,
+        0.1217948717948718,
+        0.038461538461538464,
+        0.038461538461538464,
+        0.07692307692307693,
+        0.038461538461538464,
+        0.038461538461538464,
+        1.3862943611198906,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.037685140946011,
+        5.855071922202427,
+        0.835592620229589,
+        0.0,
+        0.6666666666666666
+      ],
+      "probability": 0.41258190823764085
+    },
+    {
+      "case_id": "synthetic-39",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x314219006a958ffd:0xc4d6e7f9b59a3b9d",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJdS-DIcqhQTERau5t9KKFctU",
+            "group": "culture",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3141a1000bbf122d:0xdd08641c8302cdc4",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJn94JfwChQTER5_1u6S5T8fI",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJ6cPUdMUNQjERGpP2mM22Ylk",
+            "group": "beach",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420d000b45e4a9:0x304bbffd2556a303",
+            "group": "beach",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x314217a67d823a87:0x89cc429c12c1e2fb",
+            "group": "shopping",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "ADVENTURE",
+          "CULTURE"
+        ],
+        "item": {
+          "key": "0x3141a1007af279cd:0x9ea8bb5422b7e04a",
+          "group": "cafe",
+          "city": "Hue",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3141a1007af279cd:0x9ea8bb5422b7e04a": [
+            [
+              "0x314199002439d161:0x2e2cecaf7c698870",
+              1.0
+            ],
+            [
+              "0x3141a12f7a6ada89:0xb44283680ebdf3f5",
+              1.0
+            ],
+            [
+              "0x314219748e01901f:0x593479cd0890bedd",
+              1.0
+            ],
+            [
+              "0x3141a13b07b771ab:0xafdcf6ed1832757e",
+              0.5773502691896258
+            ],
+            [
+              "ChIJXfT2oDyhQTERVoeAOdmBMQs",
+              0.31622776601683794
+            ],
+            [
+              "ChIJPZt-RtOmQTERxAUJSQM5Obw",
+              0.2886751345948129
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.12352941176470589,
+        0.08235294117647059,
+        0.08235294117647059,
+        0.23235294117647057,
+        0.11617647058823528,
+        0.041176470588235294,
+        0.08235294117647059,
+        0.041176470588235294,
+        0.15735294117647058,
+        0.041176470588235294,
+        2.0794415416798357,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.22586889148620512,
+        0.0,
+        0.42857142857142855
+      ],
+      "probability": 0.003019839969892324
+    },
+    {
+      "case_id": "synthetic-40",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x314217d584a83255:0x1130ee2a52636950",
+            "group": "stay",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a48171bcf4f9:0xaefcad54b905fa88",
+            "group": "culture",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJLQcg2r8ZQjERqspI89eUDjM",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJM4tzmYUXQjERs2IXaVijCPI",
+            "group": "beach",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a6c142a7b6ed:0xa065fcfe67dc4e89",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31421778183adac5:0x80fe5b5b1d11c1c0",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31421700172c2149:0x60c7cea22771d86b",
+            "group": "other",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJKbIYAQcXQjERk0ScI0793Hk",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJSy4stPChQTEReWbiGmtPqTM",
+            "group": "nightlife",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJS8TFY2-gQTERNNW22jYxWCk",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJt6SJ3bCmQTERsH2_ttaQzUI",
+            "group": "shopping",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJX_osydwQQjERB-Y6MvLfJmQ",
+            "group": "beach",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314217dca4833e45:0x641279138f1ee8e8",
+            "group": "cafe",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a3896808b883:0x5fa12839c5dd3542",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJF2tD-w6hQTERgHwtxGFNEBM",
+            "group": "nature",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJq8GxGYEZQjER1HUMhpaQ_Ps",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJx12SziKhQTERxXaDChDfqak",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x314210c62c63037d:0xb168fc4503bf59a3",
+            "group": "culture",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142119cd91c649d:0x1587f94e69c7427d",
+            "group": "nature",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3141a12e238f97ed:0x2785f852d78ff1c",
+            "group": "culture",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31420d0021417a17:0xfe2cbb05bbd000ea",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "ChIJ8VwHb9-gQTERC-SsKcmOEtk",
+            "group": "food",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "ChIJ7xTseAChQTERqCG6_McbsMI",
+            "group": "attraction",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x3142190bbfb90e0b:0x3febad7e8021468",
+            "group": "stay",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x314217bbee289611:0x2ea45b78cfbe4433",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJe-CdOKOhQTER5x7RQ1LdvS0",
+            "group": "nightlife",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31421bd2bad22c8d:0x56f79328eb794629",
+            "group": "attraction",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJb0fE1rYXQjERZKIUyXtuqh4",
+            "group": "nightlife",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "ChIJvZBNfjEYQjERa3oF_Rc2lC8",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314217d584a83255:0xdc9d8092745aeeef",
+            "group": "nightlife",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "unknown"
+        ],
+        "item": {
+          "key": "ChIJ8SNBvOymQTER9S7bjEl8OSQ",
+          "group": "shopping",
+          "city": "Hue",
+          "rating": 4.4,
+          "reviews_count": 137
+        },
+        "neighbours": {
+          "ChIJ8SNBvOymQTER9S7bjEl8OSQ": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.075,
+        0.2,
+        0.05,
+        0.1,
+        0.075,
+        0.125,
+        0.125,
+        0.075,
+        0.125,
+        0.05,
+        3.4339872044851463,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        4.437376636102751,
+        4.927253685157205,
+        0.3627381250550058,
+        0.0,
+        0.4
+      ],
+      "probability": 0.0265115847240378
+    },
+    {
+      "case_id": "synthetic-41",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x31420d006825f847:0xd2a32c0f2ee3b3a5",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420d0072804e25:0xea484c12f2f7c612",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420d403ee7118f:0xfb1da5e2ed782aeb",
+            "group": "cafe",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420e7fd61fa9eb:0xb3519a716aa2cbd6",
+            "group": "food",
+            "city": "Hoi An"
+          }
+        ],
+        "declared_styles": [],
+        "item": {
+          "key": "0x31420e7fd61fa9eb:0xb3519a716aa2cbd6",
+          "group": "food",
+          "city": "Hoi An",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x31420e7fd61fa9eb:0xb3519a716aa2cbd6": [
+            [
+              "0x31420d006825f847:0xd2a32c0f2ee3b3a5",
+              1.0
+            ],
+            [
+              "0x31420d0072804e25:0xea484c12f2f7c612",
+              1.0
+            ],
+            [
+              "0x31420d403ee7118f:0xfb1da5e2ed782aeb",
+              1.0
+            ],
+            [
+              "0x31420d8d44e66f8b:0x9a7124f220272568",
+              1.0
+            ],
+            [
+              "0x31420f3934124939:0x7271fcd45fc21410",
+              1.0
+            ],
+            [
+              "0x6f488504a65da3ab:0xd0d5f8b167b74ec",
+              1.0
+            ],
+            [
+              "0xa8be1fcccbcf0275:0x5c551c751d370b47",
+              1.0
+            ],
+            [
+              "ChIJg9TSAOoPQjER_Y9DzjSwoDc",
+              1.0
+            ],
+            [
+              "ChIJy1-ylMUNQjERuWjjZOjBC2A",
+              0.3333333333333333
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.07142857142857142,
+        0.21428571428571427,
+        0.21428571428571427,
+        0.07142857142857142,
+        0.07142857142857142,
+        0.07142857142857142,
+        0.07142857142857142,
+        0.07142857142857142,
+        0.07142857142857142,
+        0.07142857142857142,
+        1.6094379124341003,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.5883484054145521,
+        1.0,
+        1.0
+      ],
+      "probability": 0.5429806919515652
+    },
+    {
+      "case_id": "synthetic-42",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "ChIJuWOOpm6hQTERAAyCZ6dVcW0",
+            "group": "food",
+            "city": "Hue"
+          }
+        ],
+        "declared_styles": [
+          "FOOD"
+        ],
+        "item": {
+          "key": "ChIJuWOOpm6hQTERAAyCZ6dVcW0",
+          "group": "food",
+          "city": "Hue",
+          "rating": 4.7,
+          "reviews_count": 513
+        },
+        "neighbours": {
+          "ChIJuWOOpm6hQTERAAyCZ6dVcW0": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.022727272727272728,
+        0.42045454545454547,
+        0.3977272727272727,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.6931471805599453,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.6997525926231365,
+        6.2422232654551655,
+        0.7220285378321423,
+        0.0,
+        1.0
+      ],
+      "probability": 0.7446570697011681
+    },
+    {
+      "case_id": "synthetic-43",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x31421785cdc0aee3:0x22c8799ef17a5e0f",
+            "group": "stay",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "beach",
+          "RELAX"
+        ],
+        "item": {
+          "key": "0x31421785cdc0aee3:0x22c8799ef17a5e0f",
+          "group": "stay",
+          "city": "Da Nang",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x31421785cdc0aee3:0x22c8799ef17a5e0f": []
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.5227272727272727,
+        0.022727272727272728,
+        0.14772727272727273,
+        0.022727272727272728,
+        0.14772727272727273,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.045454545454545456,
+        0.022727272727272728,
+        0.022727272727272728,
+        0.6931471805599453,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        4.693406593406594,
+        0.0,
+        0.08009617314632733,
+        0.0,
+        1.0
+      ],
+      "probability": 0.007127972443182946
+    },
+    {
+      "case_id": "synthetic-44",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x31420e7f1ac25f85:0xe8e6bb3572495a41",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31420e7f235566e1:0xb19b7596a268c9f5",
+            "group": "food",
+            "city": "Hoi An"
+          },
+          {
+            "itemKey": "0x31421700608d0f1f:0x6293e24d90131d7e",
+            "group": "shopping",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x3142170791e14cef:0x46f26c24443aa61d",
+            "group": "food",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "ADVENTURE",
+          "CULTURE"
+        ],
+        "item": {
+          "key": "0x3142170791e14cef:0x46f26c24443aa61d",
+          "group": "food",
+          "city": "Da Nang",
+          "rating": null,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x3142170791e14cef:0x46f26c24443aa61d": [
+            [
+              "0x31420e7f1ac25f85:0xe8e6bb3572495a41",
+              1.0
+            ],
+            [
+              "0x31420e7f235566e1:0xb19b7596a268c9f5",
+              1.0
+            ],
+            [
+              "0x31421700608d0f1f:0x6293e24d90131d7e",
+              1.0
+            ],
+            [
+              "0x3142171836f86e85:0x480d5feddf2d26d4",
+              1.0
+            ],
+            [
+              "0x3142176e8a31727b:0x7eafa17c32dbba6d",
+              1.0
+            ],
+            [
+              "0x314219784e70f5a3:0x9d55707e632b1cbf",
+              1.0
+            ],
+            [
+              "0x314219ed3436d83b:0xc3074bf9dc94d7a2",
+              1.0
+            ],
+            [
+              "ChIJj6LsFb0NQjERaId87C7vETw",
+              1.0
+            ],
+            [
+              "ChIJs1aFPvkNQjERmd3A9pen5Bc",
+              0.3333333333333333
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.04081632653061224,
+        0.16326530612244897,
+        0.04081632653061224,
+        0.25510204081632654,
+        0.14795918367346936,
+        0.04081632653061224,
+        0.08163265306122448,
+        0.04081632653061224,
+        0.14795918367346936,
+        0.04081632653061224,
+        1.6094379124341003,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.42083411103923357,
+        1.0,
+        0.5
+      ],
+      "probability": 0.9290013429753263
+    },
+    {
+      "case_id": "synthetic-45",
+      "inputs": {
+        "history": [
+          {
+            "itemKey": "0x3141a38290d23f63:0xce04e0bf89eb65c2",
+            "group": "culture",
+            "city": "Hue"
+          },
+          {
+            "itemKey": "0x31421931ee85620f:0x7fd13971c8c3d214",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x31421b57f118d08f:0x3e13329d9249fbd1",
+            "group": "food",
+            "city": "Da Nang"
+          },
+          {
+            "itemKey": "0x314219c9e6408119:0xa162f21eb1beb2b7",
+            "group": "food",
+            "city": "Da Nang"
+          }
+        ],
+        "declared_styles": [
+          "unknown"
+        ],
+        "item": {
+          "key": "0x314219c9e6408119:0xa162f21eb1beb2b7",
+          "group": "food",
+          "city": "Da Nang",
+          "rating": 5,
+          "reviews_count": 0
+        },
+        "neighbours": {
+          "0x314219c9e6408119:0xa162f21eb1beb2b7": [
+            [
+              "0x3141a38290d23f63:0xce04e0bf89eb65c2",
+              1.0
+            ],
+            [
+              "0x31421931ee85620f:0x7fd13971c8c3d214",
+              1.0
+            ],
+            [
+              "0x31421b57f118d08f:0x3e13329d9249fbd1",
+              1.0
+            ],
+            [
+              "0x3141a6d293307b25:0x3ee9a63b3d4ca32b",
+              0.7071067811865475
+            ],
+            [
+              "ChIJ7yLPSTahQTERCp2Q0mlWCjU",
+              0.31622776601683794
+            ]
+          ]
+        },
+        "prior_c": 4.693406593406594,
+        "prior_m": 20
+      },
+      "feature_vector": [
+        0.07142857142857142,
+        0.2857142857142857,
+        0.07142857142857142,
+        0.14285714285714285,
+        0.07142857142857142,
+        0.07142857142857142,
+        0.07142857142857142,
+        0.07142857142857142,
+        0.07142857142857142,
+        0.07142857142857142,
+        1.6094379124341003,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        4.693406593406594,
+        0.0,
+        0.7559289460184545,
+        1.0,
+        0.75
+      ],
+      "probability": 0.7384448887642737
+    }
+  ]
+}

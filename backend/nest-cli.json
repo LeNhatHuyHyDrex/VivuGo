@@ -1,0 +1,1 @@
+{"collection":"@nestjs/schematics","sourceRoot":"src","compilerOptions":{"assets":[{"include":"personalization/models/*.json","watchAssets":true}]}}

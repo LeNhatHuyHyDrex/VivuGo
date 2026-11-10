@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional, Inject, forwardRef } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { PersonalizationService } from '../personalization/personalization.service';
 import { PrismaService } from '../database/prisma.service';
 import { AiControlService } from './ai-control.service';
 import { AiToolService } from './ai-tool.service';
@@ -53,7 +54,8 @@ export class PlannerService {
   constructor(
     private readonly tools: AiToolService,
     @Optional() private readonly prisma?: PrismaService,
-    @Optional() private readonly control?: AiControlService
+    @Optional() private readonly control?: AiControlService,
+    @Optional() @Inject(forwardRef(() => PersonalizationService)) private readonly personalization?: PersonalizationService
   ) {}
 
   async generate(request: PlannerRequest, actorId?: string): Promise<ItineraryPlan> {
@@ -102,9 +104,11 @@ export class PlannerService {
       merged.push(item);
     }
     const requestedIds = new Set(request.entityIds ?? []);
-    const grounded = requestedIds.size > 0
+    let grounded = requestedIds.size > 0
       ? merged.filter((item: any) => requestedIds.has(String(item.id)))
       : merged;
+    // Preserve owned deduplication above; use catalog rank as the score tie-break.
+    if (this.personalization) grounded = await this.personalization.scoreItems(actorId ?? null, grounded, { city: request.destination, date: request.startDate });
     const places = grounded.filter((item: any) => item.type === 'PLACE');
     const restaurants = grounded.filter((item: any) => item.type === 'RESTAURANT');
     const stays = grounded.filter((item: any) => item.type === 'ACCOMMODATION');

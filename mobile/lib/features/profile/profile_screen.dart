@@ -251,6 +251,10 @@ class _SignedInView extends ConsumerWidget {
                 label: 'Sở thích du lịch',
                 route: '/preferences'),
             _MenuTile(
+                icon: Icons.fact_check_outlined,
+                label: 'Khảo sát sở thích',
+                route: '/survey'),
+            _MenuTile(
                 icon: Icons.notifications_none_rounded,
                 label: 'Thông báo',
                 route: '/notifications'),

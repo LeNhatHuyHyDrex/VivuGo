@@ -398,6 +398,7 @@ const Stays: React.FC = () => {
                 transition={{ duration: 0.4, delay: Math.min(index * 0.05, 0.4) }}
               >
                 <TravelCard
+                  impression={{ entityType: "ACCOMMODATION", entityId: stay.id, surface: "stays", city: stay.city, position: index }}
                   image={stay.image}
                   title={stay.name}
                   rating={stay.ratingAvg ?? null}

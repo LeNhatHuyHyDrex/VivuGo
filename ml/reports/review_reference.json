@@ -1,0 +1,112 @@
+{
+  "status": "superseded_leaky_results_not_valid_headline",
+  "original_x_cooc_coefficient": 3.732024298483799,
+  "tiers": {
+    "Tier_A": {
+      "n": {
+        "classification_users": 447,
+        "classification_pairs": 4394,
+        "classification_positives": 871,
+        "ranking_users": 429,
+        "ranking_queries": 871,
+        "negatives_per_ranking_query": 99,
+        "bootstrap_resamples": 1000
+      },
+      "ndcg10_uniform": {
+        "LR": {
+          "value": 0.3722173938825625,
+          "ci95": [
+            0.34353392812377664,
+            0.398432399724754
+          ],
+          "valid_resamples": 1000
+        },
+        "Popularity": {
+          "value": 0.3150031487005953,
+          "ci95": [
+            0.2853555553993317,
+            0.3456057090108637
+          ],
+          "valid_resamples": 1000
+        },
+        "ItemKNN": {
+          "value": 0.04400081261739393,
+          "ci95": [
+            0.030311550058407247,
+            0.057567798871809545
+          ],
+          "valid_resamples": 1000
+        },
+        "RF": {
+          "value": 0.6561790282260439,
+          "ci95": [
+            0.6284445250059242,
+            0.6857533972841736
+          ],
+          "valid_resamples": 1000
+        },
+        "HGB": {
+          "value": 0.5400419791804628,
+          "ci95": [
+            0.5129420119104108,
+            0.5689632520154401
+          ],
+          "valid_resamples": 1000
+        }
+      }
+    },
+    "Tier_B": {
+      "n": {
+        "classification_users": 77,
+        "classification_pairs": 389,
+        "classification_positives": 77,
+        "ranking_users": 77,
+        "ranking_queries": 77,
+        "negatives_per_ranking_query": 99,
+        "bootstrap_resamples": 1000
+      },
+      "ndcg10_uniform": {
+        "LR": {
+          "value": 0.15104191311909154,
+          "ci95": [
+            0.08879543680623121,
+            0.21678872623831769
+          ],
+          "valid_resamples": 1000
+        },
+        "Popularity": {
+          "value": 0.10151723275203278,
+          "ci95": [
+            0.05741096308225053,
+            0.14771945706041953
+          ],
+          "valid_resamples": 1000
+        },
+        "ItemKNN": {
+          "value": 0.03937824442416171,
+          "ci95": [
+            0.010247595146985557,
+            0.07662091893274203
+          ],
+          "valid_resamples": 1000
+        },
+        "RF": {
+          "value": 0.19363755259158727,
+          "ci95": [
+            0.12738645804779156,
+            0.26189182099025127
+          ],
+          "valid_resamples": 1000
+        },
+        "HGB": {
+          "value": 0.16186625633914195,
+          "ci95": [
+            0.09819172902764642,
+            0.23456942936469774
+          ],
+          "valid_resamples": 1000
+        }
+      }
+    }
+  }
+}

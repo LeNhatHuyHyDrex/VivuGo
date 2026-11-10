@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/analytics/interaction_logger.dart';
 import '../../core/widgets/catalog_card.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/catalog.dart';
@@ -266,7 +267,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         MediaQuery.sizeOf(context).width >= 600 && _layout == _Layout.cards;
     final rows = wide ? (items.length / 2).ceil() : items.length;
 
-    Widget cardFor(CatalogItem item) {
+    Widget buildCard(CatalogItem item) {
       final dist = _user == null ? null : distanceTo(_user!, item);
       if (_layout == _Layout.tiles) {
         return CatalogTile(
@@ -289,6 +290,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   icon: Icons.near_me_rounded, onImage: true)),
       ]);
     }
+
+    Widget cardFor(CatalogItem item) => ImpressionTracker(
+          entityType: item.type.api,
+          entityId: item.id,
+          surface: 'explore',
+          city: item.city,
+          position: items.indexOf(item),
+          child: buildCard(item),
+        );
 
     return ListView.separated(
       physics:

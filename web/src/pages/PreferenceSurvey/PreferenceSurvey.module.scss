@@ -1,0 +1,165 @@
+.page {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  padding: 110px 16px 80px;
+}
+
+.container {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.header h1 {
+  font-size: 1.75rem;
+  margin: 0 0 8px;
+}
+
+.privacy {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0 0 20px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.2rem;
+  }
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin: 16px 0 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  border: 1px solid var(--border-solid);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.chipOn {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #04312f;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.primary,
+.ghost {
+  border-radius: 12px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid var(--border-solid);
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #04312f;
+}
+
+.ghost {
+  background: transparent;
+  color: var(--text);
+}
+
+.error {
+  color: #dc2626;
+  margin: 12px 0 0;
+}
+
+.progressRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.progress {
+  flex: 1;
+  height: 8px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.25s ease;
+}
+
+.item {
+  margin-top: 16px;
+  border: 1px solid var(--border-solid);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.photo {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.itemBody {
+  padding: 14px 16px 16px;
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 1.1rem;
+  }
+}
+
+.meta {
+  margin: 2px 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}

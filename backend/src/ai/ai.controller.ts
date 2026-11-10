@@ -28,7 +28,7 @@ export class AiController {
     if (GATED_TOOLS.has(tool) && !(await this.control.isFeatureEnabled(tool as AiFeatureKey))) {
       throw new ServiceUnavailableException('Tính năng này đang được quản trị viên tạm tắt.');
     }
-    const result = await this.tools.execute(tool as AiToolName, input);
+    const result = await this.tools.execute(tool as AiToolName, input, user?.id ?? 'ai-planner');
     if (tool === 'plan.review_budget' && result.data && typeof result.data === 'object') {
       const aiAdvice = await this.budgetAdvice(result.data as Record<string, unknown>, user?.id);
       if (aiAdvice.length > 0) (result.data as Record<string, unknown>).aiAdvice = aiAdvice;
