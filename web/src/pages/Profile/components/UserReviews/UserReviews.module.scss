@@ -58,7 +58,9 @@
   }
 
   .btnExplore {
-    background: #0f172a;
+    background: var(--primary);
+    display: inline-block;
+    text-decoration: none;
     color: white;
     border: none;
     padding: 12px 28px;
@@ -67,7 +69,7 @@
     cursor: pointer;
     transition: all 0.2s;
     &:hover {
-      background: #334155;
+      background: var(--primary-hover);
       transform: translateY(-2px);
     }
   }
@@ -105,7 +107,7 @@
   .btnClose {
     background: none;
     border: none;
-    color: #94a3b8;
+    color: var(--text-muted);
     cursor: pointer;
     padding: 4px;
     &:hover { color: #ef4444; }
@@ -125,7 +127,7 @@
   gap: 12px;
   span {
     font-weight: 600;
-    color: #475569;
+    color: var(--text-muted);
     font-size: 0.9rem;
   }
   .ratingStars {
@@ -149,7 +151,7 @@
   font-size: 1rem;
   resize: vertical;
   background: var(--surface-2);
-  color: black;
+  color: var(--text);
   &:focus {
     border-color: #3b82f6;
     background: var(--surface);
@@ -279,6 +281,7 @@
       color: #33d7d1;
       text-transform: uppercase;
       letter-spacing: 0.05em;
+      a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; } }
     }
     
     .location {
@@ -315,13 +318,15 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    background: rgba(51, 215, 209, 0.12);
+    color: #0d9488;
   }
 
   .dateInfo {
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #94a3b8;
+    color: var(--text-muted);
     font-size: 0.8rem;
   }
 }
@@ -334,13 +339,13 @@
     margin-bottom: 12px;
     .ratingText {
       font-weight: 700;
-      color: #475569;
+      color: var(--text-muted);
       font-size: 0.9rem;
     }
   }
 
   .commentContent {
-    color: #334155;
+    color: var(--text);
     font-size: 0.95rem;
     line-height: 1.6;
     margin: 0;
@@ -391,4 +396,63 @@
   .reviewsGrid {
     grid-template-columns: 1fr;
   }
+}
+
+.titleField {
+  width: 100%;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  background: var(--surface-2);
+  color: var(--text);
+
+  &:focus {
+    border-color: #3b82f6;
+    outline: none;
+  }
+}
+
+.statusBadge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.statusPENDING {
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.statusPUBLISHED {
+  background: rgba(16, 185, 129, 0.15);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.statusHIDDEN,
+.statusREMOVED {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.reviewTitle {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.pendingHint {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: #d97706;
 }

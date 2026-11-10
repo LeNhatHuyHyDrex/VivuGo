@@ -7,7 +7,7 @@ import type {
 } from "axios";
 import NProgress from "nprogress";
 import "nprogress/nprogress.css";
-import { getCurrentFirebaseUser, getIdToken } from "../services/firebase";
+import { getIdToken, waitForFirebaseUser } from "../services/firebase";
 
 NProgress.configure({ showSpinner: false, trickleSpeed: 100 });
 
@@ -21,7 +21,20 @@ function normalizeBaseUrl(value: string | undefined): string {
   return `${configured.replace(/\/v1$/i, "")}/v1`;
 }
 
+/** Every request must settle: a hung network/Firebase call would otherwise leave pages on a skeleton forever. */
+const REQUEST_TIMEOUT_MS = 20_000;
+const AUTH_WAIT_TIMEOUT_MS = 8_000;
+
+/** Wait for Firebase to restore its session, but never block a request indefinitely. */
+async function waitForFirebaseUserBounded() {
+  return Promise.race([
+    waitForFirebaseUser().catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), AUTH_WAIT_TIMEOUT_MS)),
+  ]);
+}
+
 const instance = axios.create({
+  timeout: REQUEST_TIMEOUT_MS,
   baseURL: normalizeBaseUrl(
     import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL,
   ),
@@ -33,11 +46,19 @@ const instance = axios.create({
 instance.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     NProgress.start();
-    const firebaseUser = getCurrentFirebaseUser();
+    // AI generation legitimately takes longer than a normal API call.
+    if (/^\/(ai|travel-plans-ai)/.test(config.url ?? "") && config.timeout === REQUEST_TIMEOUT_MS) {
+      config.timeout = 90_000;
+    }
+    const firebaseUser = config.headers.Authorization ? null : await waitForFirebaseUserBounded();
 
     if (firebaseUser && !config.headers.Authorization) {
-      const token = await getIdToken(firebaseUser, false);
-      config.headers.Authorization = `Bearer ${token}`;
+      try {
+        const token = await getIdToken(firebaseUser, false);
+        config.headers.Authorization = `Bearer ${token}`;
+      } catch {
+        // Token refresh failed: send the request anyway so the caller gets a real 401/error instead of hanging.
+      }
     }
 
     return config;
@@ -58,7 +79,7 @@ instance.interceptors.response.use(
 
     const originalRequest = error.config as VivuGoRequestConfig | undefined;
     if (error.response?.status === 401 && originalRequest && !originalRequest._authRetry) {
-      const firebaseUser = getCurrentFirebaseUser();
+      const firebaseUser = await waitForFirebaseUserBounded();
       if (firebaseUser) {
         originalRequest._authRetry = true;
         try {

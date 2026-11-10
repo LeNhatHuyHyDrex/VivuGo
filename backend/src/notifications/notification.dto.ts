@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 /** Query for `GET /v1/me/notifications` (API_CONTRACT §2.1). */
 export class ListNotificationsQueryDto {
@@ -21,4 +21,20 @@ export class ListNotificationsQueryDto {
   @Transform(({ value }) => value === true || value === 'true')
   @IsBoolean()
   unread_only?: boolean;
+}
+
+/** Body for `POST /v1/me/push-tokens`: the FCM registration token of the current device. */
+export class RegisterPushTokenDto {
+  @IsString()
+  @MinLength(20)
+  @MaxLength(4096)
+  token!: string;
+
+  @IsIn(['android', 'ios', 'web'])
+  platform!: 'android' | 'ios' | 'web';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  device_id?: string;
 }

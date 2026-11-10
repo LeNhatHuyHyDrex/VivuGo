@@ -189,7 +189,7 @@ const ItineraryDetail: React.FC = () => {
   useEffect(() => {
     if (sessionStatus === 'unauthenticated' && isDraftRoute) {
       toast.warning('Vui lòng đăng nhập để sử dụng tính năng này!');
-      navigate('/auth');
+      navigate('/auth', { state: { from: `${window.location.pathname}${window.location.search}` } });
     }
   }, [navigate, isDraftRoute, sessionStatus]);
 

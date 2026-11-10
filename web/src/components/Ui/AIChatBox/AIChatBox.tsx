@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useSession } from '../../../context/SessionContext';
 import { useSiteSettings } from '../../../context/SiteSettingsContext';
 import styles from './AIChatBox.module.scss';
 import { 
@@ -40,7 +41,7 @@ interface Message {
 
 const WELCOME_MESSAGE: Message = {
   id: 'welcome',
-  text: 'Xin chào! Tôi là TravelAi Assistant. Hãy chọn một lộ trình bên dưới để tôi tư vấn, hoặc yêu cầu bất cứ thông tin du lịch nào bạn cần nhé!',
+  text: 'Xin chào! Tôi là VivuGo Assistant. Hãy chọn một lộ trình bên dưới để tôi tư vấn, hoặc yêu cầu bất cứ thông tin du lịch nào bạn cần nhé!',
   sender: 'ai',
   timestamp: new Date()
 };
@@ -148,14 +149,14 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
   // Greeting text is managed in Admin → Trung tâm AI / Thương hiệu & nội dung.
   const WELCOME = useMemo<Message>(() => ({ ...WELCOME_MESSAGE, text: chatbotGreeting || WELCOME_MESSAGE.text }), [chatbotGreeting]);
   const [isOpen, setIsOpen] = useState(false);
-  const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [selectedItineraryId, setSelectedItineraryId] = useState<number | undefined>(propItineraryId);
   const [userAvatar, setUserAvatar] = useState<string>('');
   const [userName, setUserName] = useState<string>('');
   const messageAreaRef = useRef<HTMLDivElement>(null);
   const [userItineraries, setUserItineraries] = useState<GeneratedItinerary[]>([]);
   const [isInitAttempted, setIsInitAttempted] = useState(false);
-  const [lastUserId, setLastUserId] = useState<number | null>(null);
+  const [lastUserId, setLastUserId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>(() => [WELCOME]);
   useEffect(() => {
     setMessages((current) => (current.length === 1 && current[0].id === 'welcome' ? [WELCOME] : current));
@@ -173,7 +174,6 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(true);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [showSelectionForm, setShowSelectionForm] = useState(true);
   const [selectionMode, setSelectionMode] = useState<'actions' | 'itineraries' | 'hotels' | 'places' | 'foods' | 'map'>('actions');
   const [nearbyHotels, setNearbyHotels] = useState<any[]>([]);
@@ -183,30 +183,18 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // Phiên thật (Firebase/SessionContext) là nguồn duy nhất cho trạng thái đăng nhập.
+  const { status: sessionStatus, user: sessionUser } = useSession();
+  const isLoggedIn = sessionStatus === "authenticated" && !!sessionUser;
+  const currentUserId = isLoggedIn ? String(sessionUser.id) : null;
+
   useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    const userStr = localStorage.getItem("user");
-    const currentUserId = userStr ? JSON.parse(userStr).id : null;
-    
-    setIsLoggedIn(!!token);
+    setUserName(isLoggedIn ? sessionUser?.fullName || "Người dùng" : "");
+    setUserAvatar(isLoggedIn ? sessionUser?.avatarUrl || "" : "");
 
-    if (token && userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        setUserName(localStorage.getItem("username") || user.username || "Người dùng");
-        setUserAvatar(localStorage.getItem("avatar") || user.avatarUrl || user.avatar_url || user.avatar || "");
-      } catch (e) {
-        setUserName("Người dùng");
-        setUserAvatar("");
-      }
-    } else {
-      setUserName("");
-      setUserAvatar("");
-    }
-
-    // If logout detected or user changed, reset EVERYTHING
-    if (!token || (currentUserId !== lastUserId && lastUserId !== null)) {
-      console.log("[AIChatBox] User changed or logged out, resetting state");
+    // Đăng xuất hoặc đổi tài khoản thì đặt lại toàn bộ hội thoại
+    if (sessionStatus === "loading") return;
+    if (!isLoggedIn || (currentUserId !== lastUserId && lastUserId !== null)) {
       setSessionId(null);
       setIsInitAttempted(false);
       setMessages([WELCOME]);
@@ -214,10 +202,10 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
       setShowSuggestions(true);
       setLastUserId(currentUserId);
     } else if (currentUserId && lastUserId === null) {
-      // First time setting the user
       setLastUserId(currentUserId);
     }
-  }, [isOpen, lastUserId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, sessionStatus, currentUserId]);
 
   const scrollToBottom = (force = false) => {
     const area = messageAreaRef.current;
@@ -260,7 +248,6 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
   // Listen for propItineraryId changes (e.g., when parent finishes loading itinerary data asynchronously)
   useEffect(() => {
     if (propItineraryId) {
-      console.log("[AIChatBox] propItineraryId loaded dynamically:", propItineraryId);
       setSelectedItineraryId(propItineraryId);
       
       // If the chat is already open, trigger a fresh session initialization for this specific itinerary
@@ -294,19 +281,14 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
       timestamp: new Date(),
       isLoginPrompt: true
     }]);
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("user");
-    setIsLoggedIn(false);
   };
 
   const fetchAndShowItineraries = async () => {
     try {
       setIsLoadingItineraries(true);
-      const userStr = localStorage.getItem("user");
-      if (!userStr) return;
-      const user = JSON.parse(userStr);
-      
-      const res = await itineraryService.getUserItineraries(user.id);
+      if (!isLoggedIn || !sessionUser) return;
+
+      const res = await itineraryService.getUserItineraries(sessionUser.id);
       if (res.data.status === 200 && res.data.data) {
         const itineraries = res.data.data;
         setUserItineraries(itineraries);
@@ -381,7 +363,6 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
 
     let currentItId = itId || selectedItineraryId;
     const currentIntent = intent;
-    console.log("[AIChatBox] handleSend - itId:", currentItId, "intent:", currentIntent);
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -411,9 +392,7 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
     }
 
     try {
-      const token = localStorage.getItem("accessToken");
-      if (!token) {
-        console.log("[AIChatBox] No token found, showing login prompt");
+      if (!isLoggedIn) {
         setTimeout(() => {
           setMessages(prev => [...prev, {
             id: 'require-login-' + Date.now(),
@@ -428,7 +407,6 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
       }
 
       const currentSessionId = forcedSessionId || sessionId;
-      console.log("[AIChatBox] currentSessionId:", currentSessionId);
 
       // Canonical grounded chat first (POST /v1/ai/chat) — no sessions/RAG.
       try {
@@ -543,7 +521,7 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
   };
 
   return (
-    <div className={styles.chatWrapper}>
+    <div className={styles.chatWrapper} data-ai-chat>
       {/* Floating Button */}
       <AnimatePresence>
         {!isOpen && (
@@ -577,7 +555,7 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
                   <AILogo size={28} />
                 </div>
                 <div className={styles.infoText}>
-                  <h3>TravelAi Assistant</h3>
+                  <h3>VivuGo Assistant</h3>
                   <div className={styles.status}>Trực tuyến</div>
                 </div>
               </div>
@@ -650,7 +628,7 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
                           <div className={styles.loginPrompt}>
                             <button 
                               className={styles.loginBtn}
-                              onClick={() => window.location.href = '/auth?mode=login'}
+                              onClick={() => window.location.href = `/auth?next=${encodeURIComponent(window.location.pathname + window.location.search)}`}
                             >
                               <SignIn size={18} weight="bold" />
                               Đăng nhập ngay
@@ -883,7 +861,7 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
               <div className={styles.inputArea}>
                 <input 
                   type="text" 
-                  placeholder="Hỏi trợ lý TravelAi..."
+                  placeholder="Hỏi trợ lý VivuGo..."
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyPress={handleKeyPress}

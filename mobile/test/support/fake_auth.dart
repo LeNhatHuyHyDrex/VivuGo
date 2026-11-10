@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:vivugo/api_client.dart';
-import 'package:vivugo/session.dart';
+import 'package:vivugo/core/api/api_client.dart';
+import 'package:vivugo/core/auth/session.dart';
 
 /// Profile payload the backend returns from `POST /v1/auth/session`.
 const Map<String, dynamic> demoProfileJson = <String, dynamic>{
@@ -29,6 +29,13 @@ class FakeAuthGateway implements AuthGateway {
   int signOutCalls = 0;
   Object? signInError;
   Object? registerError;
+  int googleCalls = 0;
+  Object? googleError;
+
+  /// Set to false to simulate dismissing the Google chooser.
+  bool googleAccepts = true;
+  Object? resetError;
+  final List<String> resetEmails = <String>[];
 
   @override
   Stream<AuthUser?> authStateChanges() => _controller.stream;
@@ -60,10 +67,25 @@ class FakeAuthGateway implements AuthGateway {
   }
 
   @override
+  Future<AuthUser?> signInWithGoogle() async {
+    googleCalls++;
+    if (googleError != null) throw googleError!;
+    if (!googleAccepts) return null;
+    return _emit(
+        const AuthUser(uid: 'uid-google', email: 'google.user@gmail.com'));
+  }
+
+  @override
   Future<void> signOut() async {
     signOutCalls++;
     _user = null;
     _controller.add(null);
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    if (resetError != null) throw resetError!;
+    resetEmails.add(email);
   }
 
   /// Pushes an auth-state change to subscribers.

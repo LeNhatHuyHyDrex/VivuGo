@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:vivugo/api_client.dart';
+import 'package:vivugo/core/api/api_client.dart';
 
 const _jsonHeaders = {'content-type': 'application/json; charset=utf-8'};
 

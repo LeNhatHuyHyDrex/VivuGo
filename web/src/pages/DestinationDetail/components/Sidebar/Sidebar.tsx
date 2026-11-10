@@ -1,18 +1,32 @@
 import React from "react";
 import {
-  MapPin,
   Cloud,
   Car,
   Compass,
   Sparkle,
   PlusCircle,
-  Clock,
   Lightning,
 } from "phosphor-react";
+import { useNavigate } from "react-router-dom";
 import styles from "./Sidebar.module.scss";
 import type { Destination } from "../../../../services/destinationService";
 
 const Sidebar: React.FC<{ data: Destination }> = ({ data }) => {
+  const navigate = useNavigate();
+
+  // Chuyển sang trình lập lịch AI với điểm đến là thành phố của địa điểm này (nếu có).
+  const planWithThisPlace = () => {
+    const city = data.city?.trim() || data.name;
+    navigate("/planner", {
+      state: {
+        destination: city,
+        destinationName: city,
+        suggestedPlace: data.name,
+        searchAt: new Date().toISOString(),
+      },
+    });
+  };
+
   return (
     <aside className={styles.destRight}>
       <div className={styles.stickySidebar} data-aos="fade-left">
@@ -63,16 +77,13 @@ const Sidebar: React.FC<{ data: Destination }> = ({ data }) => {
           </p>
           <button
             className={styles.btnAddTrip}
-            onClick={() => alert(`Đã thêm ${data.name} vào lịch trình!`)}
+            onClick={planWithThisPlace}
           >
             <PlusCircle size={20} weight="bold" /> Thêm vào lịch trình
           </button>
           <div className={styles.actionFooter}>
             <span>
-              <Clock size={14} /> Tiết kiệm 20%
-            </span>
-            <span>
-              <Lightning size={14} weight="fill" /> Tạo nhanh
+              <Lightning size={14} weight="fill" /> {data.name} sẽ được gợi ý cho AI
             </span>
           </div>
         </div>

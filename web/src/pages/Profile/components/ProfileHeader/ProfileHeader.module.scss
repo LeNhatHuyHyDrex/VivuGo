@@ -30,12 +30,12 @@
     bottom: 16px;
     right: 16px;
     padding: 8px 16px;
-    background: rgba(255, 255, 255, 0.9);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 8px;
     font-size: 13px;
     font-weight: 600;
-    color: #475569;
+    color: var(--text-muted);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -192,7 +192,7 @@
   .shareBtn {
     background: var(--surface-2);
     border: 1px solid var(--border);
-    color: #475569;
+    color: var(--text-muted);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -252,7 +252,7 @@
 }
 
 .badge {
-  background: #f0fbfb;
+  background: rgba(51, 215, 209, 0.14);
   color: #33d7d1;
   padding: 6px 14px;
   border-radius: 30px;

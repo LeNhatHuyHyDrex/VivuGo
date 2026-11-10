@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vivugo/session.dart';
+import 'package:vivugo/core/auth/session.dart';
 
 import 'support/fake_auth.dart';
 
@@ -118,6 +118,14 @@ void main() {
 
       expect(failing.status, SessionStatus.error);
       expect(failing.error, sessionUnavailableMessage);
+    });
+    test('sendPasswordReset returns null on success, message on failure',
+        () async {
+      expect(await session.sendPasswordReset(' a@b.vn '), isNull);
+      expect(auth.resetEmails, ['a@b.vn']);
+      auth.resetError = FakeFirebaseAuthException('invalid-email');
+      expect(
+          await session.sendPasswordReset('x'), 'Địa chỉ email không hợp lệ.');
     });
   });
 }

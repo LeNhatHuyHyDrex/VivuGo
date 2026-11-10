@@ -49,6 +49,7 @@ export interface StayQuery {
   accommodationType?: string;
   bookableOnly?: boolean;
   limit?: number;
+  offset?: number;
   signal?: AbortSignal;
 }
 
@@ -218,17 +219,36 @@ function mapItem(item: CatalogItemRaw): StayItem {
   };
 }
 
-export async function searchStays(query: StayQuery): Promise<StayItem[]> {
+export interface StayPage {
+  items: StayItem[];
+  /** Offset to request next; hasMore tells whether the server has more rows. */
+  nextOffset: number;
+  hasMore: boolean;
+  total: number | null;
+}
+
+export async function searchStays(query: StayQuery): Promise<StayPage> {
   const params = new URLSearchParams();
   params.set("type", "ACCOMMODATION");
   if (query.q?.trim()) params.set("q", query.q.trim());
   if (query.city?.trim()) params.set("city", query.city.trim());
   if (query.accommodationType) params.set("accommodation_type", query.accommodationType);
   if (query.bookableOnly) params.set("bookable_only", "true");
-  params.set("limit", String(query.limit ?? 40));
-  const response = await instance.get<{ data: CatalogItemRaw[] }>(
-    `/catalog/items?${params.toString()}`,
-    { signal: query.signal },
-  );
-  return (response.data?.data ?? []).map(mapItem);
+  params.set("limit", String(query.limit ?? 24));
+  if (query.offset) params.set("offset", String(query.offset));
+  const response = await instance.get<{
+    data: CatalogItemRaw[];
+    meta?: { limit?: number; offset?: number; total?: number; hasMore?: boolean; count?: number };
+  }>(`/catalog/items?${params.toString()}`, { signal: query.signal });
+  const rows = response.data?.data ?? [];
+  const meta = response.data?.meta;
+  const offset = typeof meta?.offset === "number" ? meta.offset : query.offset ?? 0;
+  // Page by the server's effective limit (it clamps), never by what we asked for.
+  const limit = typeof meta?.limit === "number" && meta.limit > 0 ? meta.limit : rows.length;
+  return {
+    items: rows.map(mapItem),
+    nextOffset: offset + (limit || rows.length),
+    hasMore: meta?.hasMore === true,
+    total: typeof meta?.total === "number" ? meta.total : null,
+  };
 }

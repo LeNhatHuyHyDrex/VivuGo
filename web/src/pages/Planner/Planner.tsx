@@ -39,6 +39,14 @@ const PROVINCE_OPTIONS = [
 ];
 
 
+const extraDestinationOption = (
+  hero: { destination?: string; destinationName?: string } | null,
+) => {
+  const value = hero?.destination?.trim();
+  if (!value || PROVINCE_OPTIONS.some((o) => o.value === value)) return null;
+  return [...PROVINCE_OPTIONS, { value, label: hero?.destinationName?.trim() || value }];
+};
+
 const Planner: React.FC = () => {
   const location = useLocation();
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -59,7 +67,12 @@ const Planner: React.FC = () => {
     budget?: string;
     totalGuests?: string;
     destinationName?: string;
+    suggestedPlace?: string;
   } | null;
+
+  // Điểm đến gõ tay (không thuộc 3 tỉnh có sẵn) vẫn được giữ lại như một lựa chọn.
+  const destinationOptions =
+    extraDestinationOption(heroData) ?? PROVINCE_OPTIONS;
 
   const getInitialBudget = (val?: string) => {
     if (!val) return "";
@@ -130,9 +143,9 @@ const Planner: React.FC = () => {
     // phiên Firebase thật (localStorage không còn giữ token).
     if (sessionStatus === "unauthenticated") {
       toast.error("Vui lòng đăng nhập để truy cập trang lập kế hoạch!");
-      navigate("/auth");
+      navigate("/auth", { state: { from: location }, replace: true });
     }
-  }, [navigate, sessionStatus]);
+  }, [navigate, sessionStatus, location]);
 
   useEffect(() => {
     AOS.init({ duration: 800, once: true });
@@ -287,7 +300,7 @@ const Planner: React.FC = () => {
               <div className={styles.inputGroup}>
                 <label>ĐIỂM ĐẾN</label>
                 <CustomDropdown
-                  options={PROVINCE_OPTIONS}
+                  options={destinationOptions}
                   value={formData.destination}
                   onChange={(val) => {
                     const selected = PROVINCE_OPTIONS.find(opt => opt.value === val);
@@ -300,6 +313,11 @@ const Planner: React.FC = () => {
                   placeholder="Chọn điểm đến..."
                   icon={<MapPin size={24} weight="duotone" color="#ef4444" />}
                 />
+                {heroData?.suggestedPlace && (
+                  <small style={{ color: "var(--text-muted)" }}>
+                    Gợi ý thêm: AI sẽ cân nhắc đưa "{heroData.suggestedPlace}" vào lịch trình.
+                  </small>
+                )}
               </div>
               <div className={styles.inputGroup}>
                 <label>THỜI GIAN</label>

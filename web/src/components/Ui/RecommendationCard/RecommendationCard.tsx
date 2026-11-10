@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styles from "./RecommendationCard.module.scss";
 import type { AIRecommendation } from "../../../services/aiRecommendationService";
 import { anhmatdinh } from "../../../assets/images/img";
@@ -8,6 +9,7 @@ interface RecommendationCardProps {
 }
 
 const RecommendationCard: React.FC<RecommendationCardProps> = ({ item }) => {
+  const navigate = useNavigate();
   const [imgSrc, setImgSrc] = useState(item.image || anhmatdinh);
 
   React.useEffect(() => {
@@ -15,7 +17,13 @@ const RecommendationCard: React.FC<RecommendationCardProps> = ({ item }) => {
   }, [item.image]);
 
   return (
-    <div className={styles.miniCard}>
+    <div
+      className={styles.miniCard}
+      role="link"
+      tabIndex={0}
+      onClick={() => navigate(`/catalog/${encodeURIComponent(item.slug)}`)}
+      onKeyDown={(e) => e.key === "Enter" && navigate(`/catalog/${encodeURIComponent(item.slug)}`)}
+    >
       <span className={styles.rankBg}>{item.rank}</span>
       <img 
         src={imgSrc} 
@@ -31,7 +39,8 @@ const RecommendationCard: React.FC<RecommendationCardProps> = ({ item }) => {
         <h4>{item.name}</h4>
         <div className={styles.matchBadge}>
           {item.rank === 1 && <span className={styles.topIcon}>👑</span>}
-          Rank #{item.rank}
+          {typeof item.score === "number" ? `Phù hợp ${Math.round(item.score)}%` : `Top #${item.rank}`}
+          {item.reasons && item.reasons.length > 0 && <span title={item.reasons.join(" · ")}> · {item.reasons[0]}</span>}
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { NotificationService } from '../notifications/notification.service';
 import { Prisma } from '@prisma/client';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
@@ -74,7 +75,10 @@ type RestaurantRow = Prisma.RestaurantGetPayload<Record<string, never>>;
 
 @Injectable()
 export class RestaurantService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly notifications?: NotificationService,
+  ) {}
 
   // ─── Partner: restaurant profile ───
 
@@ -211,7 +215,31 @@ export class RestaurantService {
       data: { status: rule.to, partnerNote: note?.trim().slice(0, 500) || row.partnerNote, decidedAt: new Date() },
       include: { restaurant: { select: { name: true } } },
     });
+    void this.notifyDecision(updated, rule.to, note);
     return this.toReservation(updated);
+  }
+
+  /** Tells the traveller what the restaurant decided (fire-and-forget; never fails the decision). */
+  private async notifyDecision(
+    row: { id: string; code: string; userId: string; reserveDate: Date; slotTime: string; restaurant: { name: string } },
+    status: ReservationStatus,
+    note?: string,
+  ): Promise<void> {
+    if (!this.notifications) return;
+    const when = `${row.slotTime} ngày ${row.reserveDate.toISOString().slice(0, 10).split('-').reverse().join('/')}`;
+    const copy: Partial<Record<ReservationStatus, { title: string; body: string }>> = {
+      CONFIRMED: { title: 'Nhà hàng đã xác nhận bàn', body: `${row.restaurant.name} xác nhận bàn ${row.code} lúc ${when}.` },
+      DECLINED: { title: 'Nhà hàng không nhận được bàn', body: `${row.restaurant.name} không thể nhận bàn ${row.code}.${note?.trim() ? ` Lý do: ${note.trim()}` : ''}` },
+    };
+    const message = copy[status];
+    if (!message) return;
+    await this.notifications.notify(row.userId, {
+      type: `reservation.${status.toLowerCase()}`,
+      title: message.title,
+      body: message.body,
+      deepLink: '/reservations',
+      payload: { reservationId: row.id, status },
+    });
   }
 
   // ─── Public / traveller ───

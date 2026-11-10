@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import "./App.css";
-import { Routes, Route, useNavigate } from "react-router-dom";
+import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { Bounce, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "./components/styles/toast.scss";
@@ -54,9 +54,9 @@ const Planner = page(() => import("./pages/Planner/Planner"));
 const Profile = page(() => import("./pages/Profile/Profile"));
 const ForgotPassword = page(() => import("./pages/Auth/ForgotPassword/ForgotPassword"));
 const ItineraryDetail = page(() => import("./pages/ItineraryDetail/ItineraryDetail"));
-const NearbyServiceDetail = page(() => import("./pages/NearbyServiceDetail/NearbyServiceDetail"));
-const NearbyServices = page(() => import("./pages/NearbyServices/NearbyServices"));
+const MyBookings = page(() => import("./pages/MyBookings/MyBookings"));
 const Stays = page(() => import("./pages/Stays/Stays"));
+const NotFound = page(() => import("./pages/NotFound/NotFound"));
 const Partner = page(() => import("./pages/Partner/Partner"));
 
 // Component để quản lý NProgress khi chuyển trang
@@ -125,17 +125,17 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/review" element={<Review />} />
             <Route path="/catalog/:slug" element={<DestinationDetail />} />
-            <Route path="/attraction/:id" element={<DestinationDetail />} />
-            <Route path="/hotel/:id" element={<DestinationDetail />} />
-            <Route path="/restaurant/:id" element={<DestinationDetail />} />
+            <Route path="/attraction/:id" element={<Navigate to="/explore" replace />} />
+            <Route path="/hotel/:id" element={<Navigate to="/explore" replace />} />
+            <Route path="/restaurant/:id" element={<Navigate to="/explore" replace />} />
             <Route path="/explore" element={<Explore />} />
             <Route path="/stays" element={<Stays />} />
             <Route path="/partner" element={<Partner />} />
             <Route path="/sample" element={<SampleItinerary />} />
             <Route path="/news" element={<News />} />
             <Route path="/news/:id" element={<NewsDetail />} />
-            <Route path="/nearby-service/:id" element={<NearbyServiceDetail />} />
-            <Route path="/nearby-services/:type/:id" element={<NearbyServices />} />
+            <Route path="/nearby-service/:id" element={<Navigate to="/explore" replace />} />
+            <Route path="/nearby-services/:type/:id" element={<Navigate to="/explore" replace />} />
             <Route
               path="/planner"
               element={
@@ -152,7 +152,15 @@ function App() {
                 </PrivateRoute>
               }
             />
-            <Route path="*" element={<div>404 Not Found</div>} />
+            <Route
+              path="/bookings"
+              element={
+                <PrivateRoute>
+                  <MyBookings />
+                </PrivateRoute>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
           </Route>
 
           {/* Group 2: Trang Auth thường không dùng chung Layout với Navbar */}

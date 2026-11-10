@@ -169,6 +169,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [load]);
 
+  // Safety net: if Firebase/backend never settle, surface an error with retry instead of an endless loader.
+  useEffect(() => {
+    if (status !== "loading") return;
+    const timer = window.setTimeout(() => {
+      setStatus((current) => {
+        if (current !== "loading") return current;
+        setError("Máy chủ phản hồi quá lâu. Vui lòng thử lại.");
+        return "error";
+      });
+    }, 20_000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   const refresh = useCallback(async () => {
     await load(getCurrentFirebaseUser());
   }, [load]);

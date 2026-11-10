@@ -9,6 +9,7 @@ import {
   List,
   X,
   House,
+  Bed,
   Compass,
   BookOpen,
   Newspaper,
@@ -20,6 +21,7 @@ import {
   Storefront,
   Sun,
   Moon,
+  CreditCard,
 } from "@phosphor-icons/react";
 import { toast } from "react-toastify";
 import styles from "./Navbar.module.scss";
@@ -96,6 +98,13 @@ const Navbar: React.FC = () => {
     return () => clearTimeout(timer);
   }, [prefetchExplore]);
 
+  // Ẩn nút chat nổi khi ngăn kéo menu đang mở để không che nội dung.
+  useEffect(() => {
+    document.body.classList.toggle("nav-drawer-open", isMenuOpen);
+    return () => document.body.classList.remove("nav-drawer-open");
+  }, [isMenuOpen]);
+
+  const here = `${location.pathname}${location.search}${location.hash}`;
   const isActive = (path: string) => location.pathname === path;
 
   const handleLogOut = async (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -133,6 +142,9 @@ const Navbar: React.FC = () => {
           <Link to="/stays" className={isActive("/stays") ? styles.active : ""}>
             Lưu trú
           </Link>
+          <Link to="/planner" className={isActive("/planner") ? styles.active : ""}>
+            Lên lịch AI
+          </Link>
           <Link to="/sample" className={isActive("/sample") ? styles.active : ""}>
             Lịch trình mẫu
           </Link>
@@ -167,6 +179,9 @@ const Navbar: React.FC = () => {
                 <Link to="/dashboard" className={styles.dropdownItem}>
                   <MapTrifoldIcon size={20} /> Lịch trình của tôi
                 </Link>
+                <Link to="/bookings" className={styles.dropdownItem}>
+                  <CreditCard size={20} /> Đặt phòng của tôi
+                </Link>
                 {hasRole("PARTNER") && (
                   <a href={PARTNER_PORTAL_URL} className={styles.dropdownItem} target="_blank" rel="noopener noreferrer">
                     <Storefront size={20} /> Cổng đối tác
@@ -178,7 +193,7 @@ const Navbar: React.FC = () => {
                   </a>
                 )}
                 <Link to="/sample" className={styles.dropdownItem}>
-                  <Sparkle size={20} /> Gợi ý từ AI
+                  <Sparkle size={20} /> Lịch trình mẫu
                 </Link>
                 <div className={styles.dropdownDivider}></div>
                 <a href="/" onClick={handleLogOut} className={styles.logoutItem}>
@@ -188,8 +203,8 @@ const Navbar: React.FC = () => {
             </div>
           ) : (
             <div className={styles.authGroup}>
-              <Link to="/auth" className={styles.loginBtn}>Đăng nhập</Link>
-              <Link to="/auth" className={styles.ctaBtn}>Bắt đầu ngay</Link>
+              <Link to="/auth" state={{ from: here }} className={styles.loginBtn}>Đăng nhập</Link>
+              <Link to="/auth" state={{ from: here }} className={styles.ctaBtn}>Bắt đầu ngay</Link>
             </div>
           )}
         </div>
@@ -219,6 +234,14 @@ const Navbar: React.FC = () => {
                 <Compass size={22} weight={isActive("/explore") ? "fill" : "bold"} />
                 <span>Khám phá</span>
               </Link>
+              <Link to="/stays" className={isActive("/stays") ? styles.active : ""} onClick={() => setIsMenuOpen(false)}>
+                <Bed size={22} weight={isActive("/stays") ? "fill" : "bold"} />
+                <span>Lưu trú</span>
+              </Link>
+              <Link to="/planner" className={isActive("/planner") ? styles.active : ""} onClick={() => setIsMenuOpen(false)}>
+                <Sparkle size={22} weight={isActive("/planner") ? "fill" : "bold"} />
+                <span>Lên lịch AI</span>
+              </Link>
               <Link to="/sample" className={isActive("/sample") ? styles.active : ""} onClick={() => setIsMenuOpen(false)}>
                 < BookOpen size={22} weight={isActive("/sample") ? "fill" : "bold"} />
                 <span>Lịch trình mẫu</span>
@@ -242,6 +265,9 @@ const Navbar: React.FC = () => {
                   <Link to="/dashboard" className={styles.mobileMenuItem} onClick={() => setIsMenuOpen(false)}>
                     <MapTrifoldIcon size={22} weight="bold" /> <span>Lịch trình của tôi</span>
                   </Link>
+                  <Link to="/bookings" className={styles.mobileMenuItem} onClick={() => setIsMenuOpen(false)}>
+                    <CreditCard size={22} weight="bold" /> <span>Đặt phòng của tôi</span>
+                  </Link>
                   {hasRole("PARTNER") && (
                     <a href={PARTNER_PORTAL_URL} className={styles.mobileMenuItem} onClick={() => setIsMenuOpen(false)} target="_blank" rel="noopener noreferrer">
                       <Storefront size={22} weight="bold" /> <span>Cổng đối tác</span>
@@ -258,8 +284,8 @@ const Navbar: React.FC = () => {
                 </div>
               ) : (
                 <div className={styles.mobileAuthBtns}>
-                  <Link to="/auth" className={styles.mobileLoginBtn} onClick={() => setIsMenuOpen(false)}>Đăng nhập</Link>
-                  <Link to="/auth" className={styles.mobileJoinBtn} onClick={() => setIsMenuOpen(false)}>Bắt đầu ngay</Link>
+                  <Link to="/auth" state={{ from: here }} className={styles.mobileLoginBtn} onClick={() => setIsMenuOpen(false)}>Đăng nhập</Link>
+                  <Link to="/auth" state={{ from: here }} className={styles.mobileJoinBtn} onClick={() => setIsMenuOpen(false)}>Bắt đầu ngay</Link>
                 </div>
               )}
             </div>

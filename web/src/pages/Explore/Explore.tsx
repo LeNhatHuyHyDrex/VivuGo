@@ -31,7 +31,8 @@ const Explore: React.FC = () => {
     handleTagToggle, handleToggleRouteSelection, handleOptimizeRoute, confirmOptimize,
     clearRouteSelection, handlePageChange, setActiveMapPointId,
     setIsOptimizeModalOpen, setFilterProvince, setFilterSubCategory, setFilterPriceRange,
-    fetchPlaces, setViewMode, handleCloseDetail
+    fetchPlaces, setViewMode, handleCloseDetail,
+    loadMore, canLoadMore, isLoadingMore, totalCount
   } = useExplore();
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -54,9 +55,11 @@ const Explore: React.FC = () => {
   };
 
   // Reset active index when data changes
+  // Only when the leading item changes (new filter/search) -- not when "Xem thêm" appends rows.
+  const firstId = displayedData[0]?.id;
   useEffect(() => {
     setActiveIndex(0);
-  }, [displayedData]);
+  }, [firstId]);
 
   const activePlace = displayedData[activeIndex] || null;
 
@@ -64,7 +67,7 @@ const Explore: React.FC = () => {
     <div className={styles.explorePage} onMouseMove={handleMouseMove}>
       {/* PREMIUM NEON PRE-LOADER */}
       <AnimatePresence>
-        {isLoading && (
+        {isLoading && displayedData.length === 0 && !error && (
           <motion.div 
             className={styles.exploreLoader}
             initial={{ opacity: 1 }}
@@ -81,7 +84,7 @@ const Explore: React.FC = () => {
               >
                 Đang chuẩn bị chuyến hành trình...
               </motion.h3>
-              <p>TravelAi đang đồng bộ dữ liệu tốt nhất cho bạn</p>
+              <p>VivuGo đang đồng bộ dữ liệu tốt nhất cho bạn</p>
             </div>
           </motion.div>
         )}
@@ -218,6 +221,35 @@ const Explore: React.FC = () => {
       {viewMode === 'grid' && <TrendingSection />}
 
       <main className={styles.mainContainer}>
+        {viewMode === 'grid' && error && (
+          <StatusState
+            type="error"
+            title="Không tải được dữ liệu khám phá"
+            description={error}
+            retryLabel="Thử lại"
+            onRetry={() => void fetchPlaces()}
+          />
+        )}
+        {viewMode === 'grid' && !error && !isLoading && displayedData.length === 0 && (
+          <StatusState
+            type="empty"
+            title="Chưa có địa điểm phù hợp"
+            description="Thử đổi từ khóa, khu vực hoặc bộ lọc để xem thêm kết quả."
+          />
+        )}
+        {viewMode === 'grid' && !error && displayedData.length > 0 && (
+          <div className={styles.loadMoreBar}>
+            <span>
+              Đang hiển thị {displayedData.length}
+              {totalCount !== null ? ` / ${totalCount}` : ""} địa điểm
+            </span>
+            {canLoadMore && (
+              <button type="button" onClick={() => void loadMore()} disabled={isLoadingMore}>
+                {isLoadingMore ? "Đang tải…" : "Xem thêm"}
+              </button>
+            )}
+          </div>
+        )}
         {viewMode === 'map' && (
           <div className={styles.mapViewWrapper}>
             {/* STATIC FILTERS FOR MAP MODE */}

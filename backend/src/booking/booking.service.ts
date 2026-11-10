@@ -1,4 +1,13 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { NotificationService } from '../notifications/notification.service';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
@@ -19,6 +28,8 @@ const BOOKING_ENDPOINT = 'POST /bookings';
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60_000;
 /** Payment hold window before a pending booking expires. */
 const HOLD_TTL_MS = 15 * 60_000;
+/** Interval between automatic expiry sweeps of unpaid booking holds. */
+const EXPIRY_SWEEP_MS = 60_000;
 const MAX_NIGHTS = 30;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -38,6 +49,7 @@ const DEMO_ROOM_FALLBACK = {
 /** Relations always loaded so a Booking row can be mapped to the domain `Booking`. */
 const BOOKING_INCLUDE = {
   statusEvents: { orderBy: { createdAt: 'asc' } },
+  accommodation: { select: { name: true, slug: true } },
 } satisfies Prisma.BookingInclude;
 
 type BookingRow = Prisma.BookingGetPayload<{ include: typeof BOOKING_INCLUDE }>;
@@ -57,8 +69,40 @@ type ResolvedRoom = {
 };
 
 @Injectable()
-export class BookingService {
-  constructor(private readonly prisma: PrismaService) {}
+export class BookingService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(BookingService.name);
+  private expiryTimer?: NodeJS.Timeout;
+  private expiryRunning = false;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly notifications?: NotificationService,
+  ) {}
+
+  onModuleInit(): void {
+    if (process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID) return;
+    this.expiryTimer = setInterval(() => void this.runExpirySweep(), EXPIRY_SWEEP_MS);
+    this.expiryTimer.unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.expiryTimer) clearInterval(this.expiryTimer);
+    this.expiryTimer = undefined;
+  }
+
+  /** One non-overlapping sweep of expired payment holds; errors are logged, never thrown. */
+  async runExpirySweep(): Promise<void> {
+    if (this.expiryRunning) return;
+    this.expiryRunning = true;
+    try {
+      const count = await this.expirePending();
+      if (count > 0) this.logger.log(`Expired ${count} pending booking hold(s).`);
+    } catch (error) {
+      this.logger.error(`Booking expiry sweep failed: ${(error as Error).message}`);
+    } finally {
+      this.expiryRunning = false;
+    }
+  }
 
   async availability(
     roomTypeId: string,
@@ -337,7 +381,30 @@ export class BookingService {
       });
       return saved;
     });
-    return this.toDomain(updated);
+    const domain = this.toDomain(updated);
+    void this.notifyStatus(domain, next);
+    return domain;
+  }
+
+  /** Fire-and-forget traveller notification; `notify()` swallows its own errors. */
+  private async notifyStatus(booking: Booking, status: BookingStatus): Promise<void> {
+    if (!this.notifications) return;
+    const place = booking.accommodationName ?? 'chỗ ở';
+    const copy: Partial<Record<BookingStatus, { title: string; body: string }>> = {
+      PAID: { title: 'Đã nhận thanh toán', body: `Đơn ${booking.bookingCode} tại ${place} đã được thanh toán. Đang chờ xác nhận.` },
+      CONFIRMED: { title: 'Đặt phòng đã được xác nhận', body: `Đơn ${booking.bookingCode} tại ${place} đã xác nhận. Chúc bạn có chuyến đi vui vẻ!` },
+      CANCELLED: { title: 'Đặt phòng đã huỷ', body: `Đơn ${booking.bookingCode} tại ${place} đã được huỷ.` },
+      EXPIRED: { title: 'Đơn đặt phòng đã hết hạn giữ chỗ', body: `Đơn ${booking.bookingCode} tại ${place} hết hạn thanh toán, phòng đã được trả lại.` },
+    };
+    const message = copy[status];
+    if (!message) return;
+    await this.notifications.notify(booking.userId, {
+      type: `booking.${status.toLowerCase()}`,
+      title: message.title,
+      body: message.body,
+      deepLink: `/bookings/${booking.id}`,
+      payload: { bookingId: booking.id, status },
+    });
   }
 
   /** `booking_status_events.actor_id` is a uuid column, so free-form actors go to metadata. */
@@ -518,6 +585,8 @@ export class BookingService {
       bookingCode: row.bookingCode,
       userId: row.userId,
       accommodationId: row.accommodationId,
+      accommodationName: row.accommodation?.name,
+      accommodationSlug: row.accommodation?.slug,
       roomTypeId: snapshot.roomTypeId,
       status: row.status,
       checkInDate: this.dateOnly(row.checkInDate),

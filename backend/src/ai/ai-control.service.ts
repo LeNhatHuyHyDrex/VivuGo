@@ -554,6 +554,8 @@ export class AiControlService {
         body: JSON.stringify({
           model: options.model || record.modelId,
           max_tokens: maxTokens,
+          // Routers like 9Router may default to SSE; we parse a single JSON body.
+          stream: false,
           messages,
           ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
         }),

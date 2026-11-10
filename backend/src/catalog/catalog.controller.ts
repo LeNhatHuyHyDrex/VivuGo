@@ -24,6 +24,7 @@ export class CatalogController {
     @Query('accommodation_type') accommodationType?: CatalogItem['accommodationType'],
     @Query('bookable_only') bookableOnly?: string,
     @Query('limit') limitRaw?: string,
+    @Query('offset') offsetRaw?: string,
   ): Promise<CatalogListResponse> {
     if (type !== undefined && !(ALLOWED_TYPES as string[]).includes(type)) {
       throw invalidFilter([
@@ -41,6 +42,15 @@ export class CatalogController {
         ]);
       }
     }
+    let offset: number | undefined;
+    if (offsetRaw !== undefined) {
+      offset = Number(offsetRaw);
+      if (offsetRaw.trim() === '' || !Number.isInteger(offset) || offset < 0) {
+        throw invalidFilter([
+          { field: 'offset', issue: String(offsetRaw), message: 'offset must be an integer >= 0.' },
+        ]);
+      }
+    }
     if (bookableOnly !== undefined && bookableOnly !== 'true' && bookableOnly !== 'false') {
       throw invalidFilter([
         { field: 'bookable_only', issue: String(bookableOnly), message: 'bookable_only must be true or false.' },
@@ -53,6 +63,7 @@ export class CatalogController {
       accommodationType,
       bookableOnly: bookableOnly === 'true',
       limit,
+      offset,
     });
   }
 

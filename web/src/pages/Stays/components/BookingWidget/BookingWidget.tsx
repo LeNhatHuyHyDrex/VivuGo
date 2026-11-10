@@ -1,19 +1,37 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CalendarBlank, CheckCircle, Users, XCircle, SpinnerGap } from "@phosphor-icons/react";
+import { Link } from "react-router-dom";
+import PaymentPanel from "../../../../components/PaymentPanel/PaymentPanel";
 import styles from "./BookingWidget.module.scss";
 import {
+  bookingErrorMessage,
   checkAvailability,
   createBooking,
   fetchRoomTypes,
+  type BookingRecord,
   type RoomType,
 } from "../../../../services/bookingService";
+import { clearDraft, loadDraft, saveDraft } from "../../../../utils/formDraft";
+
+interface BookingDraft {
+  roomTypeId: string;
+  checkIn: string;
+  checkOut: string;
+  rooms: number;
+  guests: number;
+  guestName: string;
+  guestEmail: string;
+}
 
 interface Props {
   accommodationId: string;
   /** Signed-in users only; the widget explains itself otherwise. */
   isAuthenticated: boolean;
   onRequireLogin: () => void;
+  /** Prefill liên hệ từ tài khoản đang đăng nhập khi ô còn trống. */
+  defaultName?: string;
+  defaultEmail?: string;
   /** Pre-filled from the itinerary (check-in/out dates, party size, rooms). */
   initial?: { checkIn?: string; checkOut?: string; guests?: number; rooms?: number };
 }
@@ -26,21 +44,24 @@ function todayPlus(days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRequireLogin, initial }) => {
+const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRequireLogin, defaultName, defaultEmail, initial }) => {
+  const draftKey = `booking:${accommodationId}`;
+  const [draft] = useState(() => loadDraft<BookingDraft>(draftKey));
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
   const [roomTypeId, setRoomTypeId] = useState("");
-  const [checkIn, setCheckIn] = useState(isIsoDate(initial?.checkIn) ? initial.checkIn : todayPlus(1));
-  const [checkOut, setCheckOut] = useState(isIsoDate(initial?.checkOut) ? initial.checkOut : todayPlus(3));
-  const [rooms, setRooms] = useState(initial?.rooms && initial.rooms > 0 ? initial.rooms : 1);
-  const [guests, setGuests] = useState(initial?.guests && initial.guests > 0 ? initial.guests : 2);
-  const [guestName, setGuestName] = useState("");
-  const [guestEmail, setGuestEmail] = useState("");
+  const [checkIn, setCheckIn] = useState(isIsoDate(draft?.checkIn) ? draft.checkIn : isIsoDate(initial?.checkIn) ? initial.checkIn : todayPlus(1));
+  const [checkOut, setCheckOut] = useState(isIsoDate(draft?.checkOut) ? draft.checkOut : isIsoDate(initial?.checkOut) ? initial.checkOut : todayPlus(3));
+  const [rooms, setRooms] = useState(draft?.rooms && draft.rooms > 0 ? draft.rooms : initial?.rooms && initial.rooms > 0 ? initial.rooms : 1);
+  const [guests, setGuests] = useState(draft?.guests && draft.guests > 0 ? draft.guests : initial?.guests && initial.guests > 0 ? initial.guests : 2);
+  const [guestName, setGuestName] = useState(draft?.guestName ?? "");
+  const [guestEmail, setGuestEmail] = useState(draft?.guestEmail ?? "");
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [checking, setChecking] = useState(false);
   const [booking, setBooking] = useState(false);
   const [availability, setAvailability] = useState<{ available: boolean; message?: string; totalPriceMinor?: number; currency?: string } | null>(null);
   const [error, setError] = useState("");
-  const [confirmed, setConfirmed] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<BookingRecord | null>(null);
+  const [paid, setPaid] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,14 +70,14 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
       .then((types) => {
         if (cancelled) return;
         setRoomTypes(types);
-        setRoomTypeId(types[0]?.id ?? "");
+        setRoomTypeId(types.find((t) => t.id === draft?.roomTypeId)?.id ?? types[0]?.id ?? "");
       })
       .catch(() => !cancelled && setRoomTypes([]))
       .finally(() => !cancelled && setLoadingRooms(false));
     return () => {
       cancelled = true;
     };
-  }, [accommodationId]);
+  }, [accommodationId, draft]);
 
   const selectedRoom = useMemo(
     () => roomTypes.find((room) => room.id === roomTypeId) ?? null,
@@ -80,11 +101,24 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
 
   async function handleBook() {
     if (!isAuthenticated) {
+      saveDraft(draftKey, { roomTypeId, checkIn, checkOut, rooms, guests, guestName: guestName || defaultName || "", guestEmail: guestEmail || defaultEmail || "" } satisfies BookingDraft);
       onRequireLogin();
       return;
     }
-    if (!selectedRoom || !guestName.trim() || !guestEmail.trim()) {
+    if (!selectedRoom || !(guestName || defaultName || "").trim() || !(guestEmail || defaultEmail || "").trim()) {
       setError("Vui lòng nhập tên và email liên hệ.");
+      return;
+    }
+    if (checkOut <= checkIn) {
+      setError("Ngày trả phòng phải sau ngày nhận phòng.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((guestEmail || defaultEmail || "").trim())) {
+      setError("Email liên hệ chưa đúng định dạng.");
+      return;
+    }
+    if (selectedRoom && guests > selectedRoom.maxOccupancy * rooms) {
+      setError(`Loại phòng này tối đa ${selectedRoom.maxOccupancy} khách mỗi phòng.`);
       return;
     }
     setBooking(true);
@@ -95,20 +129,16 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
         roomTypeId,
         checkIn,
         checkOut,
-        adults: Math.min(guests, selectedRoom.maxAdults),
+        adults: Math.min(guests, selectedRoom.maxAdults * rooms),
         children: 0,
         roomsCount: rooms,
-        guestName: guestName.trim(),
-        guestEmail: guestEmail.trim(),
+        guestName: (guestName || defaultName || "").trim(),
+        guestEmail: (guestEmail || defaultEmail || "").trim(),
       });
-      setConfirmed(record.id);
+      clearDraft(draftKey);
+      setConfirmed(record);
     } catch (caught: unknown) {
-      const message =
-        typeof caught === "object" && caught && "response" in caught
-          ? ((caught as { response?: { data?: { message?: string; error?: { message?: string } } } }).response?.data?.error?.message ??
-            (caught as { response?: { data?: { message?: string } } }).response?.data?.message ??
-            "")
-          : "";
+      const message = bookingErrorMessage(caught, "");
       setError(message || "Tạo đặt phòng thất bại. Phòng có thể vừa hết — hãy kiểm tra lại tình trạng phòng.");
     } finally {
       setBooking(false);
@@ -150,42 +180,54 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
           >
-            <CheckCircle size={40} weight="fill" />
-            <h3>Đặt phòng thành công!</h3>
-            <p>Mã đặt phòng: <code>{confirmed.slice(0, 8).toUpperCase()}</code></p>
-            <p className={styles.small}>
-              Xem chi tiết và trạng thái thanh toán trong Dashboard → Đặt phòng của tôi.
-            </p>
+            <ol className={styles.steps} aria-label="Tiến trình đặt phòng">
+              <li className={styles.done}><span>1</span>Giữ phòng</li>
+              <li className={paid ? styles.done : styles.current}><span>2</span>Thanh toán</li>
+              <li className={paid ? styles.current : ""}><span>3</span>Xác nhận</li>
+            </ol>
+            <CheckCircle size={44} weight="fill" className={styles.bigIcon} />
+            <h3>{paid ? "Thanh toán thành công!" : "Đã giữ phòng cho bạn"}</h3>
+            <p>Mã đặt phòng <code>{confirmed.bookingCode}</code></p>
+            {paid && <p className={styles.small}>Đối tác sẽ sớm xác nhận đặt phòng của bạn.</p>}
+            {!paid && confirmed.status === "PENDING_PAYMENT" && (
+              <PaymentPanel
+                bookingId={confirmed.id}
+                amountMinor={confirmed.totalMinor}
+                expiresAt={confirmed.expiresAt}
+                onPaid={() => setPaid(true)}
+              />
+            )}
+            <Link to="/bookings" className={styles.trackLink}>Xem trong Đặt phòng của tôi →</Link>
           </motion.div>
         ) : (
           <motion.div key="form" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <h3 className={styles.title}>Đặt phòng</h3>
             <div className={styles.grid}>
               <label>
-                Loại phòng
+                <span className={styles.labelText}>Loại phòng</span>
                 <select value={roomTypeId} onChange={(e) => { setRoomTypeId(e.target.value); setAvailability(null); }}>
                   {roomTypes.map((room) => (
                     <option key={room.id} value={room.id}>
-                      {room.name} · {formatPrice(room.basePriceMinor, room.currency)}/đêm
+                      {room.name} · {new Intl.NumberFormat("vi-VN").format(room.basePriceMinor)}đ/đêm
                     </option>
                   ))}
                 </select>
               </label>
               <div className={styles.datesRow}>
                 <label>
-                  <CalendarBlank size={16} /> Nhận phòng
+                  <span className={styles.labelText}><CalendarBlank size={16} /> Nhận phòng</span>
                   <input type="date" value={checkIn} min={todayPlus(0)}
                     onChange={(e) => { setCheckIn(e.target.value); setAvailability(null); }} />
                 </label>
                 <label>
-                  <CalendarBlank size={16} /> Trả phòng
+                  <span className={styles.labelText}><CalendarBlank size={16} /> Trả phòng</span>
                   <input type="date" value={checkOut} min={checkIn}
                     onChange={(e) => { setCheckOut(e.target.value); setAvailability(null); }} />
                 </label>
               </div>
               <div className={styles.datesRow}>
                 <label>
-                  <Users size={16} /> Khách
+                  <span className={styles.labelText}><Users size={16} /> Khách</span>
                   <input type="number" min={1} max={selectedRoom?.maxOccupancy ?? 8} value={guests}
                     onChange={(e) => setGuests(Number(e.target.value) || 1)} />
                 </label>
@@ -196,21 +238,26 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
                 </label>
               </div>
               <label>
-                Tên khách liên hệ
-                <input type="text" value={guestName} onChange={(e) => setGuestName(e.target.value)}
+                <span className={styles.labelText}>Tên khách liên hệ</span>
+                <input type="text" value={guestName || defaultName || ""} onChange={(e) => setGuestName(e.target.value)}
                   placeholder="Nguyễn Văn A" />
               </label>
               <label>
-                Email liên hệ
-                <input type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)}
+                <span className={styles.labelText}>Email liên hệ</span>
+                <input type="email" value={guestEmail || defaultEmail || ""} onChange={(e) => setGuestEmail(e.target.value)}
                   placeholder="ban@email.com" />
               </label>
             </div>
 
             {selectedRoom && (
               <p className={styles.roomMeta}>
-                {selectedRoom.bedConfig} · tối đa {selectedRoom.maxOccupancy} khách
-                {selectedRoom.sizeSqm ? ` · ${selectedRoom.sizeSqm} m²` : ""}
+                {[
+                  selectedRoom.bedConfig,
+                  `Tối đa ${selectedRoom.maxOccupancy} khách`,
+                  selectedRoom.sizeSqm ? `${selectedRoom.sizeSqm} m²` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             )}
 

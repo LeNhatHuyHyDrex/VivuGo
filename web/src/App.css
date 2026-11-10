@@ -49,3 +49,7 @@
 .read-the-docs {
   color: #888;
 }
+
+body.nav-drawer-open [data-ai-chat] {
+  display: none;
+}

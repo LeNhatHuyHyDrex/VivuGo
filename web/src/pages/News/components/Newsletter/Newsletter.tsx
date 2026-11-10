@@ -9,7 +9,7 @@ const Newsletter: React.FC = () => {
         <div className={styles.iconCircle}>
           <EnvelopeSimple size={40} weight="duotone" />
         </div>
-        <h2>Đăng ký nhận bản tin <span>TravelAi</span></h2>
+        <h2>Đăng ký nhận bản tin <span>VivuGo</span></h2>
         <p>Tham gia cộng đồng 50,000+ người du lịch để nhận những mẹo hữu ích và ưu đãi độc quyền hàng tuần.</p>
         
         <form className={styles.form} onSubmit={(e) => e.preventDefault()}>

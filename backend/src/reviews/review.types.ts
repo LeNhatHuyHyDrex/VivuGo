@@ -16,6 +16,8 @@ export interface ReviewView {
   status: ReviewStatus;
   isVerifiedStay: boolean;
   accommodationId: string | null;
+  placeId: string | null;
+  restaurantId: string | null;
   bookingId: string | null;
   author: ReviewAuthor;
   createdAt: string;
@@ -72,4 +74,28 @@ export interface UpdateReviewInput {
   rating?: number;
   title?: string;
   body?: string;
+}
+
+/** Reviewable catalog target kinds (matches `CatalogEntityType`). */
+export type ReviewTargetType = 'PLACE' | 'RESTAURANT' | 'ACCOMMODATION';
+
+export interface ReviewTargetRef {
+  type: ReviewTargetType;
+  id: string;
+  name: string;
+  slug: string;
+}
+
+/** A review without a booking: `targetId` is a uuid or a catalog slug. */
+export interface CreateTargetReviewInput {
+  targetType: ReviewTargetType;
+  targetId: string;
+  rating: number;
+  title?: string;
+  body?: string;
+}
+
+/** `GET /v1/reviews/me` row: the review plus the thing it is about. */
+export interface MyReviewView extends ReviewView {
+  target: ReviewTargetRef | null;
 }

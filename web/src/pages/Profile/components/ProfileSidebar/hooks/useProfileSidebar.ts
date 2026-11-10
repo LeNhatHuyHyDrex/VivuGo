@@ -1,12 +1,17 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import type { FavoriteItem } from "../../../../../services/profileService";
+import {
+  loadFavoriteItems,
+  removeFavorite,
+  type FavoriteItem,
+} from "../../../../../services/profileService";
+import { apiErrorMessage } from "../../../../../utils/apiError";
 
 export const useProfileSidebar = () => {
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [deleteModal, setDeleteModal] = useState<{
     isOpen: boolean;
     item: FavoriteItem | null;
@@ -14,8 +19,22 @@ export const useProfileSidebar = () => {
   
   const navigate = useNavigate();
 
-  // Favorites remain empty until the backend exposes the documented API.
-  // No mock records are rendered as if they belonged to the current user.
+  useEffect(() => {
+    let cancelled = false;
+    loadFavoriteItems()
+      .then((items) => {
+        if (!cancelled) setFavorites(items);
+      })
+      .catch((error) => {
+        if (!cancelled) toast.error(apiErrorMessage(error, "Không tải được danh sách yêu thích."));
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   /**
    * Xử lý khi người dùng nhấn nút xóa một địa điểm yêu thích.
@@ -40,11 +59,15 @@ export const useProfileSidebar = () => {
     // Đóng modal trước
     setDeleteModal({ isOpen: false, item: null });
     
-    // Optimistic UI
-    setFavorites(prev => prev.filter(f => f.id !== item.id));
-    
-    setFavorites(originalFavorites);
-    toast.info("Tính năng yêu thích chưa khả dụng vì backend chưa cung cấp API.");
+    // Optimistic UI: gỡ khỏi giao diện ngay, lỗi thì khôi phục.
+    setFavorites((prev) => prev.filter((f) => f.id !== item.id));
+    try {
+      await removeFavorite(item.entityType, item.locationId);
+      toast.success("Đã xóa khỏi danh sách yêu thích.");
+    } catch (error) {
+      setFavorites(originalFavorites);
+      toast.error(apiErrorMessage(error, "Không xóa được mục yêu thích. Vui lòng thử lại."));
+    }
   };
 
   const displayedFavorites = isExpanded ? favorites : favorites.slice(0, 3);
@@ -53,8 +76,7 @@ export const useProfileSidebar = () => {
    * Điều hướng người dùng đến trang chi tiết của địa điểm yêu thích.
    */
   const handleNavigate = (item: FavoriteItem) => {
-    const type = item.locationType.toLowerCase();
-    navigate(`/${type}/${item.locationId}`);
+    navigate(`/catalog/${encodeURIComponent(item.slug)}`);
   };
 
   return {

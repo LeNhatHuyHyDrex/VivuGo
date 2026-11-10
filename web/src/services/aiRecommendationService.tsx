@@ -1,18 +1,15 @@
-import type { AxiosResponse } from "axios";
-import instance from "../utils/AxiosCustomize";
-import { type BackendResponse } from "../types/backend";
-
+/**
+ * Một gợi ý hiển thị trong mục "Gợi ý nổi bật".
+ * `score` và `reasons` chỉ có khi mô hình cá nhân hóa (sau này) trả về — UI chỉ hiện khi có.
+ * Hiện chưa có endpoint gợi ý cá nhân hóa nên nguồn dữ liệu là catalog thật.
+ */
 export interface AIRecommendation {
-  id: number;
+  id: string;
+  slug: string;
   name: string;
-  matchPercentage: number;
   image: string;
   rank?: number;
+  /** Điểm phù hợp 0-100 từ mô hình cá nhân hóa; không bịa khi chưa có. */
+  score?: number;
+  reasons?: string[];
 }
-
-/**
- * Lấy danh sách gợi ý địa điểm từ AI
- */
-export const getAIRecommendations = async (): Promise<AxiosResponse<BackendResponse<AIRecommendation[]>>> => {
-  return await instance.get<BackendResponse<AIRecommendation[]>>("/aiRecommendations");
-};

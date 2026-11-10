@@ -8,8 +8,13 @@
 
 .destContentGrid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 50px;
+}
+
+.destLeft {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .sidebarStack {

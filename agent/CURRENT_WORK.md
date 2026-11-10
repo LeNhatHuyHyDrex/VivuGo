@@ -29,7 +29,9 @@ It must not be confused with historical roadmap progress.
 | O-2026-10-10-AIBUDGETANDSAVE | OpenCode (user request) | DONE ✅ | Resolved budget review Network Error (dev CORS tolerance + proxy targets) and trip saving error (TripService foreign key existence check + destination fallback + customize/publish route alignment). Backend trip test suites 5/5 PASS, web & backend production builds PASS. |
 | N-2026-10-10-NEWSAPI | — | DONE ✅ | Superseded: OpenCode implemented the News module directly (O-2026-10-10-NEWSMOD). Locks released. |
 | C-2026-10-11-PLANFLOW | Claude Code | DONE ✅ | Planner→Detail→Save rework: single lodging, scheduled days, snapshot persistence, honest prices, Dashboard per-trip budget/insight, location accuracy. Backend + web tests/builds PASS; logged-in browser smoke remains for owner. |
+| C-2026-10-12-MOBILE-REBUILD | Claude Code (lead Opus + Opus/Sonnet/Haiku subagents, owner-requested) | DONE ✅ (113 tests + real-device QA on S21 Ultra; AI provider timeout = owner config) | Rebuild Flutter `mobile/` from scratch to mirror every web feature with web look (light/dark), phone-first UX, real backend. Phase 13 mobile scope re-scoped from WorkBuddy to Claude by owner request. FILES LOCKED: `mobile/**` (old app moved to `mobile/legacy_v1/`). Guide: `mobile/REBUILD_GUIDE.md`. |
 | W-2026-10-10-UIHONESTY | Claude Code (Orca worktree vivugo-news-api-2, user-approved) | IN_PROGRESS 🔄 | Honesty cleanup of Dashboard + Review pages. FILES LOCKED for Claude: `web/src/pages/Dashboard/**`, `web/src/pages/Review/**` ONLY (read-only elsewhere, never touch shared services/components). No secrets, no commits outside its branch, typecheck must pass. OpenCode reviews diff before merge. |
+| C-2026-11-09-P0FIX | Claude Code (lead + Sonnet subagents, owner-requested) | DONE ✅ | P0 fixes from the 2026-11-09 audit (web + mobile); locks released. Evidence in HANDOFF. Owner: test real sign-in return flows. |
 
 ## READY Tasks
 

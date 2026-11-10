@@ -7,6 +7,7 @@ interface StatusStateProps {
   description?: string;
   icon?: React.ReactNode;
   onRetry?: () => void;
+  retryLabel?: string;
   className?: string;
 }
 
@@ -16,6 +17,7 @@ const StatusState: React.FC<StatusStateProps> = ({
   description,
   icon,
   onRetry,
+  retryLabel = "THỬ LẠI NGAY",
   className = "",
 }) => {
   const isError = type === "error";
@@ -38,7 +40,7 @@ const StatusState: React.FC<StatusStateProps> = ({
       <p>{description || defaultDesc}</p>
       {onRetry && (
         <button className={styles.retryBtn} onClick={onRetry}>
-          <i className="ph-bold ph-arrows-clockwise"></i> THỬ LẠI NGAY
+          <i className="ph-bold ph-arrows-clockwise"></i> {retryLabel}
         </button>
       )}
     </div>

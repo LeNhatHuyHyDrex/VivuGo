@@ -44,7 +44,7 @@
     transition: all 0.2s;
 
     &:hover {
-      background: #f0fbfb;
+      background: rgba(51, 215, 209, 0.14);
       text-decoration: underline;
     }
   }
@@ -290,3 +290,33 @@
 }
 
 @include ProfileSidebar.mobile-styles();
+
+.favItem {
+  position: relative;
+
+  .tripTitle {
+    padding-right: 30px;
+  }
+}
+
+.favDelete {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+  }
+}

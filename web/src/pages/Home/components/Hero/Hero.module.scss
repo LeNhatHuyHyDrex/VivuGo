@@ -273,6 +273,8 @@
 }
 
 .btnSearchSubmit {
+  position: relative;
+  z-index: 1002;
   background: vars.$primary-cyan-gradient;
   color: vars.$bg-white;
   width: 54px;
@@ -300,9 +302,10 @@
   transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 
   &.statsPushed {
-    margin-top: 180px;
+    // Transform only: changing margin re-centres the hero, moving the search button between
+    // mousedown (dropdown closes) and mouseup, which swallowed the click.
     opacity: 0.5;
-    transform: translateY(20px);
+    transform: translateY(150px);
     filter: blur(2px);
   }
 }
@@ -339,6 +342,7 @@
   z-index: 1001;
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
   transform: translateY(15px);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
@@ -348,6 +352,7 @@
   &.show {
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
     transform: translateY(0);
   }
 }
@@ -479,5 +484,80 @@
     color: vars.$text-dark;
     min-width: 20px;
     text-align: center;
+  }
+}
+
+/* Điện thoại: xếp dọc ô tìm kiếm để chữ không bị cắt */
+@media (max-width: 768px) {
+  .hero {
+    height: auto;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  .heroTitle {
+    font-size: 2rem;
+    margin-top: 0;
+    letter-spacing: 0;
+  }
+
+  .heroButtons {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .heroSearchWrapper {
+    display: block;
+    border-radius: 24px;
+    padding: 12px 18px 16px;
+    margin: 0;
+    max-width: 100%;
+  }
+
+  .premiumSearchWidget {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  .searchField {
+    min-width: 0;
+    padding: 10px 0;
+  }
+
+  .fieldInfo {
+    min-width: 0;
+  }
+
+  .searchDivider {
+    width: 100%;
+    height: 1px;
+    margin: 0;
+  }
+
+  .btnSearchSubmit {
+    width: 100%;
+    height: 48px;
+    border-radius: 999px;
+    margin-top: 10px;
+  }
+
+  .suggestionsDropdown,
+  .dropdownGuests {
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .heroStats {
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-top: 32px;
+
+    &.statsPushed {
+      margin-top: 32px;
+    }
   }
 }

@@ -69,6 +69,14 @@ export function getCurrentFirebaseUser(): User | null {
   return getFirebaseAuth().currentUser;
 }
 
+/** Resolves once Firebase has restored (or ruled out) a persisted session, then returns the user. */
+export async function waitForFirebaseUser(): Promise<User | null> {
+  if (!firebaseConfigured) return null;
+  const auth = getFirebaseAuth();
+  await auth.authStateReady();
+  return auth.currentUser;
+}
+
 export async function signInEmail(email: string, password: string): Promise<User> {
   const result = await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
   return result.user;

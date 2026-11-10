@@ -108,9 +108,18 @@ export interface CatalogListQuery {
   accommodationType?: CatalogItem['accommodationType'];
   bookableOnly?: boolean;
   limit?: number;
+  offset?: number;
 }
 
 export interface CatalogListResponse {
   data: CatalogItem[];
-  meta: { count: number; limit: number; generatedAt: string };
+  meta: {
+    count: number;
+    limit: number;
+    generatedAt: string;
+    /** Pagination (present on filtered/ranked lists): total matches before paging. */
+    total?: number;
+    offset?: number;
+    hasMore?: boolean;
+  };
 }

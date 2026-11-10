@@ -901,3 +901,91 @@ Remaining items from this entry were completed in C-2026-10-12-PARTNER-PORTAL be
 - Migration `202610120006_content_curation`: featured_sections/featured_items, trips.is_sample/sample_order/sample_hidden, perm `content.curate.global`. Backend `src/content/**`: `GET /v1/featured/home-highlights`, `GET /v1/sample-trips`, admin `/admin/featured`, `/admin/sample-trips`, `/admin/places`. Admin pages `/featured`, `/sample-itineraries`, `/destinations`. Sample cards open public `/review?tab=trips&trip=<id>`.
 - Press feed: `GET /v1/news/press` (VnExpress/Tuổi Trẻ/Dân Trí RSS, title+excerpt+link only, 3h cache), site setting `pressFeedEnabled`, web News tab "Tin báo chí".
 - Backend jest 483/483 pass; web/admin tsc pass. Admin curation pages not clicked through in a browser.
+
+## C-2026-10-12-MOBILE-REBUILD — Flutter app rebuilt from scratch (Claude Code lead + Opus/Sonnet/Haiku subagents)
+- Old app moved (not deleted) to `mobile/legacy_v1/`. New architecture in `mobile/REBUILD_GUIDE.md`: go_router (4 tabs + centre AI planner), Riverpod, web design tokens (light/dark, Plus Jakarta Sans bundled), shared UI kit, OSM maps (flutter_map; CARTO dark tiles) replacing google_maps_flutter (no key needed).
+- Features: Home, Explore (list/map/near me), Stays, catalog detail (gallery, reviews, nearby, table reservation), booking flow (room types → availability → `POST /bookings` → `POST /payments` + mock simulate), my bookings/reservations, AI planner, itinerary detail editor (map, reorder, swap lodging, AI tools, save/customize/publish), Trips dashboard, News (+compose/my posts), Community 3 tabs, Samples (`/sample-trips`), Auth (+password reset), Profile/edit/favorites/preferences, Notifications, AI chat, Partner apply, Settings.
+- Verify: `flutter analyze lib test` 0 issues; `flutter test` 113/113 pass; `flutter build apk --debug` OK. NOT yet run on a real device.
+- Decisions to confirm with owner: booking payment uses payments module (not `POST /bookings/:id/pay`); web `bookingService.createBooking` sends camelCase while backend reads snake_case (web likely broken); preference budget values BUDGET/MID/LUXURY.
+- Backend follow-ups: booking response lacks accommodation name/slug; no catalog lookup by id (favorites/bookings resolve via list); no geo/radius filter; `PATCH /me` can't change phone; PayOS returns no checkout URL.
+- Run on device: `adb reverse tcp:3000 tcp:3000` then `flutter run --dart-define=API_BASE_URL=http://localhost:3000`.
+
+## 2026-10-12 — Claude Code — Web booking → PayOS payment → My Bookings
+
+- **Scope:** `web/` + `backend/src/payments`, `backend/src/booking` (types/include only).
+- **Fixed:** web `createBooking` sent camelCase while backend reads snake_case; web `BookingRecord`/availability types did not match backend (`totalMinor`, `subtotal.amountMinor`); Axios interceptor now awaits `authStateReady()` so first requests after reload carry the Firebase token (previously `/bookings` etc. returned 404 until re-fetch).
+- **Added:** real PayOS payment-link creation (signed, `PAYMENT_ENVIRONMENT=payos`, `WEB_URL` as return/cancel base), `POST /v1/payments/sync` (pulls PayOS status; no public webhook needed locally), `PaymentPanel`, `/bookings` "Đặt phòng của tôi" page (pay, cancel, polling after PayOS return), `accommodationName/Slug` on booking responses. Removed unsafe `markBookingPaid` web helper.
+- **Verified:** backend jest (booking+payments 44 tests incl. new PayOS cases), web tsc/build; live smoke against real DB + real PayOS: availability → book → pay (redirect to pay.payos.vn) → sync → list → cancel. Console/network sweep of 11 web routes clean. Actual money payment NOT performed.
+- **Open:** PayOS webhook (needs public URL; PayOS signs the `data` object, current verify is HMAC of raw body — adapt before enabling); web lint baseline (~400 pre-existing errors) untouched.
+
+### MOBILE-REBUILD — device test session (2026-10-12, paused by owner)
+- Tested on a real Samsung S21 Ultra (adb reverse 3000). PASS: Home, Explore (list/filters/map), Stays, detail, booking e2e (hold → real PayOS checkout page → cancel; no money moved), restaurant table reservation + cancel, AI planner (generate → preview → save), register/login, profile header.
+- Fixed after device test: dark map tiles (CARTO now needs a key → inverted OSM), display name lost after register, duplicate trip on save→back (saved preview now `pushReplacement` to `/trips/<id>`), stale lists after cancel/delete (await refresh), global search results abroad (`isInServiceArea` filter in `data/catalog.dart`).
+- NOT yet device-tested: News, Community, Profile sub-screens (favorites/preferences/notifications), AI chat, Settings/light theme, Partner form, offline error recovery, and re-check of the fixes above. A Haiku QA run was stopped midway; it may have left a test trip "Lộ trình Hội An" — check the Chuyến đi tab of qa.mobile.
+- Test data to remove before launch: user `qa.mobile@vivugo.dev`, booking VVG-2026-PRCTG7 (CANCELLED), table reservation TBB983157 (CANCELLED), any "Lộ trình Hội An/Đà Nẵng" trips of that user.
+- Workflow agreed with owner: Haiku 5.5 drives the phone (tap/type/screenshot, report only), Sonnet 5.5 fixes bugs; stay under 80% of the 5-hour limit.
+- Resume: connect phone (USB debugging), `adb reverse tcp:3000 tcp:3000`, `flutter install`, continue steps 6–12 of the QA script.
+
+### MOBILE-REBUILD — device QA rounds 2–3 (DONE with caveats)
+- Round 2/3 on S21 Ultra: PASS — search scoped to service area, save→trip page (no duplicate), stop edit/reorder/budget sheet, trip delete refresh, dark map (OSM inverted), profile name, preferences save, notifications empty state, cancelled booking listing, light theme, News (list/detail/like/compose validation/my posts), Community (3 tabs + shared trip), Favorites add/remove.
+- Not verified on device: news pagination (backend returns only 4 articles), partner form below the first section + keyboard behaviour, community comment sheet, offline error UI (adb reverse goes over USB so airplane mode can't cut the backend; covered by widget tests).
+- Not an app bug: planner/chat show "AI chưa phản hồi kịp" because the backend LLM call times out (`PlannerService: ai.planner LLM call failed: ... timeout`, 9Router provider config — owner action). Chat fallback also lists unrelated foreign places (backend search is global).
+- Leftovers in dev DB (remove before launch): user qa.mobile@vivugo.dev (+ its preferences, a like on news "Rừng Dừa Bảy Mẫu", chat history), cancelled booking VVG-2026-PRCTG7, cancelled table reservations TB… (TBB983157).
+- Backend was started by the session via `npm run backend:dev` (stops when the session closes).
+
+### MOBILE + AI follow-up (2026-10-12)
+- 9Router checked: reachable and OK (`localhost:20128`, routes to openai/qwen free models by fallback). Two real causes of the planner/chat fallback: (1) planner LLM call limit was 30 s but a ~1.3k-token plan takes ~31 s → raised `ai.planner` default `timeoutMs` to 75 s in `backend/src/ai/ai-features.ts` (no stored override in DB); (2) router may answer as SSE → `completeChat` now sends `stream:false`. Verified live: planner call OK in 10 s, chat OK in 4 s, no fallback banner on device. Backend ai specs 69/69.
+- Mobile: default theme is now LIGHT (`vivugo-theme` unset → light; user can switch to dark/system in Cài đặt or via the moon button on Home); home logo sits in a white chip; flutter tests 115/115.
+- Known gaps (not done): iOS never built/tested (no Mac, no GoogleService-Info.plist); no Google/Facebook sign-in on mobile; no push (FCM) or local reminders; launcher icon/splash are still Flutter defaults; release build/signing not done (debug-signed); news cover is URL-only (no gallery upload); no offline cache; community comment sheet, partner form lower half, news pagination not device-verified.
+
+### MOBILE — Google sign-in, release build, icon/splash, offline cache, uploads (2026-10-12)
+- Google sign-in: `google_sign_in` 7.x → Firebase `signInWithCredential` (`AuthGateway.signInWithGoogle`, button "Tiếp tục với Google" on the auth screen; user-cancel is silent). Chooser verified on device. OWNER ACTION: register the SHA-1 of the debug key `25:82:BB:91:AF:7D:B8:48:22:7E:72:D3:85:12:F9:D9:D2:E0:3F:A1` and of the release key `2E:5D:B0:FA:28:41:77:E2:63:47:6B:97:AE:F0:34:27:F1:06:8D:10` in Firebase console → Project settings → Android app (`com.vivugo.app`), enable Authentication → Google, re-download `google-services.json` to `mobile/android/app/` (current file only has the web OAuth client, no Android client).
+- Release signing: `mobile/android/app/vivugo-release.jks` + `android/key.properties` (both gitignored, created locally; BACK THEM UP — losing the key blocks store updates). `flutter build apk --release --dart-define=API_BASE_URL=<https url>`. Network security config allows cleartext only for localhost/127.0.0.1/10.0.2.2.
+- Launcher icon (palm/plane emblem cropped from the 612px logo — low-res, replace `assets/icon/icon.png` + `icon_foreground.png` with a vector-quality master and re-run `dart run flutter_launcher_icons`) and native splash (`dart run flutter_native_splash:create`) generated.
+- Backend: `UPLOAD` owner type now signs/confirms for the uploader themself (PENDING, never public) — used by the news cover picker; media specs 18/18. `ai.planner` timeout 75 s + `stream:false` (see AI follow-up).
+- App: offline cache of browse lists (`vivugo-cache-catalog:*`), payment screen re-checks the booking when the app resumes from PayOS, news cover "Chọn ảnh từ máy". Tests 119/119.
+- FINDING: the backend never creates `notifications` rows and never uses `push_tokens` → the Thông báo tab is empty by design of the backend. Push (FCM) + local reminders are NOT implemented yet.
+
+### MOBILE + BACKEND — push notifications (FCM) end-to-end (2026-10-12)
+- Backend: `NotificationService.notify()` (in-app row + FCM via `FcmPushSender`, never throws, deactivates dead tokens); `POST /v1/me/push-tokens` (idempotent; token moves to the latest user) and `DELETE /v1/me/push-tokens/:token`. Producers: booking status (`BookingService.transition` → PAID/CONFIRMED/CANCELLED/EXPIRED), restaurant reservation decisions (CONFIRMED/DECLINED), partner application decisions, shared-trip moderation (APPROVE/REJECT). `NotificationService` is `@Optional()` in each producer, no constructor break. Specs: notification-push.spec (5) + booking/restaurants/partners/trips/payments suites 126/126.
+- App: `core/push/push_service.dart` (permission, token register/refresh, foreground banner + inbox refresh, tap/cold-start deep link, unregister before sign-out), Android POST_NOTIFICATIONS + channel `vivugo_default` + status icon. Tests 124/124.
+- Verified on device: permission dialog → token in `push_tokens` → real FCM push received with app in background → tap opened `/bookings`. Not verified: foreground banner on device, trip/partner/reservation pushes (same code path), iOS (no APNs/plist).
+- Not done: trip-day reminders ("Hôm nay") — needs a scheduler on the backend or `flutter_local_notifications`.
+- Dev note: `nest start --watch` on Windows sometimes dies on rapid file changes (tree-kill error) → just rerun `npm run backend:dev`.
+
+## 2026-10-12 (later) — Claude Code — Web booking UI polish + light default
+
+- Light is now the default theme for web client + admin (dark only when user opts in). Partner has no theme toggle.
+- New/redesigned in `web/`: `/bookings` (MyBookings.module.scss), `PaymentPanel.module.scss` (branded redirect interstitial; PayOS-hosted page itself cannot be restyled), BookingWidget layout fixes (left-aligned labels, no overflow, step tracker), client validation (dates/email/guests), `#booking` anchor+scroll from Stays cards.
+- Verified in browser: validation messages, availability, hold → PayOS redirect, cancel dialog, dark + 390px mobile. Test bookings cancelled. No real payment made.
+
+## C-2026-11-09-P0FIX — Claude Code (lead Opus; Sonnet fixers; Haiku QA) — 2026-11-09
+
+**Audit (read-only, 2 Sonnet + 1 Haiku):** findings summarised to the owner; key ones fixed below. Supabase project was INACTIVE (free-tier pause) → restored via Supabase MCP with owner approval; every DB endpoint returned 500 until then.
+
+**Web (`web/src` only)**
+- Login/register/Google now return to the origin (`utils/authRedirect.ts`: `state.from` string|Location incl. state, or `?next=`; internal paths only, rejects `//`, `/\`, `/auth`). Callers pass `from` (detail booking/reservation `#booking`, planner, navbar, reviews, news, itinerary; PrivateRoute/AIChatBox use `?next=`).
+- Booking/reservation drafts kept across login (`utils/formDraft.ts`, sessionStorage 2h, cleared on success); name/email prefill.
+- Hero search always → `/planner` with state (PrivateRoute handles guests); typed text matched to province or passed raw.
+- Real favourites (`hooks/useFavorite.ts`, `/me/favorites`), profile favourites list + dashboard count from API, `/catalog/:slug` links.
+- Removed fake UI: "Thêm vào lịch trình" alert (→ planner prefilled with city + hint), "Tiết kiệm 20%", SampleItinerary `fakeData`, invented AI match %, dead `/aiRecommendations` call, LocalGo demo restaurant, ReviewsTab fake success, legacy `localStorage.user/accessToken` gating (AIChatBox, Dashboard, ReviewsTab).
+- Hidden "Dịch vụ" tab (no backend); legacy `/hotel|attraction|restaurant/:id`, `/nearby-service(s)/…` → `/explore`. New `pages/NotFound`. Drawer gets "Lưu trú" + "Lên lịch AI". 390px fixes (hero stacked, detail grid `minmax(0,…)`, Stays filter bottom sheet, chat button hidden with drawer). Removed console.logs and unused `components/Ui/LocationCard/`.
+- Verify: `tsc -b` 0 errors, `npm run build` OK, eslint no new errors on touched files. Haiku browser re-test: 404, hero→planner, favourites add/reload/profile/remove (cleaned up), add-to-plan → planner, legacy redirects, /sample real data, branding, AI chat reply, drawer items, no horizontal overflow at 390px — PASS.
+
+**Mobile (`mobile/lib`, `mobile/test`)**
+- `auth_screen._leave()` pops `true` when pushed (origin screen keeps its state), falls back to `go(from)` (internal only) / `/home`; `SessionController.waitUntilReady()`; booking continues after sign-in with contact prefill; reservation sheet gated before opening; planner `from` keeps the query; favourite heart applies after login; news like/compose continue after login.
+- Push platform `ios|android`; offline banner in shell (`connectivity_plus`); `VBrand.onPrimary` / `VBrand.dangerSoft` tokens replace hardcoded colours.
+- Verify: `flutter analyze lib test` 0 issues; `flutter test` 130/130 (6 new in `test/features/auth/auth_return_test.dart`). Not run on a device.
+
+**Open / decisions for owner**
+- Backend `POST /reviews` requires `booking_id` → place/restaurant reviews from the detail ReviewsTab always fail (now shows an honest error). `GET /reviews/user` does not exist (web logs a 404). Needs a product decision before the personalization model (reviews are a planned signal).
+- Catalog list has only `limit` (≤100), no offset → mobile Explore/Stays capped at 60, favourites join limited to first 100 items.
+- Not exercised by agents: real sign-in → return flows (agents may not enter credentials into Firebase) — owner should test web + phone.
+- No commit made; ~114 pre-existing uncommitted changes (incl. the whole mobile rebuild) are still only in the working tree.
+- Follow-up after Haiku re-test: hero dropdown no longer swallows the first search click, suggestions include Hội An/Sơn Trà/Mỹ Sơn/Bà Nà + "Tìm '<text>'" fallback; profile favourites are real `<Link>`s; Stays/Explore card image+title open `/catalog/:slug`; Dashboard shows "Đã lưu N địa điểm" when N>0. `tsc -b` 0 errors, build OK; these four not re-clicked in a browser.
+
+## C-2026-11-09-P1FIX (round 3) — Claude Code (Sonnet fixers, Haiku QA) — 2026-11-10
+- Backend: booking hold expiry runs every 60 s (`BookingService` onModuleInit, no overlap, skipped under test); payment create rejects expired holds (409; webhook/reconcile untouched). Catalog `offset` + `meta {total, offset, hasMore}` (limit still clamped 50). Reviews by target (owner default decision: signed-in users may review PLACE/RESTAURANT/ACCOMMODATION without booking; verified-stay flag from paid/confirmed/completed booking; one per user/target → 409; PENDING moderation); `GET /reviews?target_type&target_id`, `GET /reviews/me` (+ `/reviews/user` alias). Migration `202611090001_reviews_place_restaurant` applied. Re-run `npx prisma generate` with the dev server stopped (engine dll EPERM). jest 511/511, tsc clean.
+- Web: Explore/Stays "Xem thêm" + count hint (Explore dropped 19/22 items because of an exact city match — removed); reviews tab + "Đánh giá của tôi" on new contracts; MyBookings countdown / "Hết hạn giữ phòng"; Axios 20 s timeout (90 s AI), bounded Firebase wait, interceptor `config` bug fixed, error+retry states on /profile /bookings /explore /PrivateRoute; provider rating labelled by source; dark-mode contrast (nav, chips, profile). Hero first-click bug root cause: closing the dropdown changed a margin and moved the button between mousedown and mouseup — now transform-only. tsc/build OK; Haiku + agent browser checks.
+- Mobile: paged Explore/Stays, write-review sheet + "Đánh giá của tôi" (`/reviews/mine`), expired-hold UI + countdown, pay-later button on booking detail. analyze 0, tests 143/143. Repo-wide `dart format` ran → noisy whitespace diff. Not run on a device.
+- Test data to delete before demo: PENDING review "QA kiểm thử" on Bán đảo Sơn Trà (QA Partner account).

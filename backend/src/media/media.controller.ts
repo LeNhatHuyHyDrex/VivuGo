@@ -26,7 +26,7 @@ export class MediaController {
     return {
       data: await this.media.signUploadForUser({
         ownerType: body.owner_type,
-        ownerId: body.owner_type === 'AVATAR' ? user.id : body.owner_id,
+        ownerId: (body.owner_type === 'AVATAR' || body.owner_type === 'UPLOAD') ? user.id : body.owner_id,
         resourceType: body.resource_type,
         publicId: body.public_id,
       }, user),

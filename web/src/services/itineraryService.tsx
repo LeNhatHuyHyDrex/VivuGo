@@ -563,44 +563,6 @@ export const getNearbyServiceById = async (
   id: string | number
 ): Promise<AxiosResponse<BackendResponse<NearbyService>>> => {
   return await instance.get<BackendResponse<NearbyService>>(`/nearby-services/${id}`);
-  /* legacy response mapping removed */
-  if (false) {
-    throw new Error("unreachable");
-    const mockService: NearbyService = {
-      id: typeof id === 'string' ? parseInt(id, 10) || 101 : id,
-      attractionId: null,
-      hotelId: null,
-      restaurantId: null,
-      provinceId: 2,
-      serviceType: "RESTAURANT",
-      serviceName: "Nhà hàng Đặc sản Miền Trung LocalGo",
-      description: "Không gian ẩm thực đậm đà bản sắc Đà Nẵng - Hội An với các món đặc sản tươi ngon phục vụ du khách.",
-      address: "120 Bạch Đằng, Hải Châu, Đà Nẵng",
-      location: "16.0678, 108.2208",
-      latitude: 16.0678,
-      longitude: 108.2208,
-      distanceKm: 0.5,
-      phoneNumber: "0905 123 456",
-      openingHours: "07:00 - 22:30",
-      rating: 4.8,
-      reviewCount: 320,
-      imageUrl: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80",
-      priceLevel: "MODERATE",
-      status: "ACTIVE"
-    };
-
-    return {
-      data: {
-        status: 200,
-        message: "Lấy chi tiết dịch vụ mẫu thành công",
-        data: mockService,
-      },
-      status: 200,
-      statusText: "OK",
-      headers: {},
-      config: {} as AxiosResponse<unknown>["config"],
-    };
-  }
 };
 
 /**

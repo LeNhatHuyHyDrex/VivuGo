@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import { resolveAuthRedirect } from "../../../../utils/authRedirect";
 import { toast } from "react-toastify";
 import { useDispatch } from "react-redux";
 import { loginSuccess } from "../../../../redux/slices/userSlice";
@@ -19,6 +20,11 @@ import { firebaseAuthMessage } from "../../../../utils/firebaseAuthErrors";
  */
 export const useLogin = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const goBack = () => {
+    const { to, state } = resolveAuthRedirect(location);
+    navigate(to, { replace: true, state });
+  };
   const dispatch = useDispatch();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -48,7 +54,7 @@ export const useLogin = () => {
       if (res.data && (res.data.status === 200 || res.data.status === 201) && res.data.data) {
         saveAuthData(res.data.data);
         toast.success(`Đăng nhập ${provider === 'google' ? 'Google' : 'Facebook'} thành công!`);
-        navigate("/");
+        goBack();
       } else {
         toast.error(res.data?.message || `Đăng nhập ${provider} thất bại!`);
       }
@@ -79,7 +85,7 @@ export const useLogin = () => {
       if (response.data && (response.data.status === 200 || response.data.status === 201) && response.data.data) {
         saveAuthData(response.data.data);
         toast.success(`Chào mừng ${response.data.data.user.fullName || cleanEmail} trở lại!`);
-        navigate("/");
+        goBack();
       } else {
         toast.error(response.data?.message || "Đăng nhập thất bại.");
       }
@@ -101,7 +107,7 @@ export const useLogin = () => {
       if (res.data && (res.data.status === 200 || res.data.status === 201) && res.data.data) {
         saveAuthData(res.data.data);
         toast.success(`Chào mừng ${res.data.data.user.fullName || "bạn"} trở lại!`);
-        navigate("/");
+        goBack();
       } else {
         toast.error(res.data?.message || "Đăng nhập Google thất bại.");
       }

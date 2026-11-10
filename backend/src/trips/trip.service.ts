@@ -1,4 +1,5 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { NotificationService } from '../notifications/notification.service';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
@@ -33,7 +34,10 @@ type TripRow = Prisma.TripGetPayload<{ include: typeof TRIP_INCLUDE }>;
 
 @Injectable()
 export class TripService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly notifications?: NotificationService,
+  ) {}
 
   async create(input: CreateTripInput): Promise<Trip> {
     if (!input.ownerId.trim() || !input.title?.trim() || !input.destination?.trim())
@@ -139,7 +143,19 @@ export class TripService {
       data: { moderationState },
       include: TRIP_INCLUDE,
     });
-    return this.toDomain(updated);
+    const trip = this.toDomain(updated);
+    if (action !== 'HIDE') {
+      void this.notifications?.notify(trip.ownerId, {
+        type: `trip.${action.toLowerCase()}`,
+        title: action === 'APPROVE' ? 'Lịch trình của bạn đã được đăng' : 'Lịch trình chưa được đăng',
+        body: action === 'APPROVE'
+          ? `"${trip.title}" đã xuất hiện trong Cộng đồng.`
+          : `"${trip.title}" chưa đáp ứng quy định cộng đồng nên chưa được đăng.`,
+        deepLink: `/community/${trip.id}`,
+        payload: { tripId: trip.id, moderationState },
+      });
+    }
+    return trip;
   }
 
   async get(id: string, actorId: string): Promise<Trip> {

@@ -4,6 +4,16 @@ import { CheckCircle, ForkKnife, SpinnerGap, Users } from "@phosphor-icons/react
 import styles from "./ReservationWidget.module.scss";
 import { createReservation, fetchAvailability, type RestaurantAvailability, type TableReservation } from "../../../../services/reservationService";
 import { apiErrorMessage } from "../../../../utils/apiError";
+import { clearDraft, loadDraft, saveDraft } from "../../../../utils/formDraft";
+
+interface ReservationDraft {
+  date: string;
+  time: string;
+  partySize: number;
+  guestName: string;
+  guestPhone: string;
+  note: string;
+}
 
 interface Props {
   restaurant: string;
@@ -16,14 +26,16 @@ interface Props {
 const vnDate = (offset = 0) => new Date(Date.now() + 7 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
 
 const ReservationWidget: React.FC<Props> = ({ restaurant, isAuthenticated, defaultName, onRequireLogin }) => {
-  const [date, setDate] = useState(vnDate(0));
+  const draftKey = `reservation:${restaurant}`;
+  const [draft] = useState(() => loadDraft<ReservationDraft>(draftKey));
+  const [date, setDate] = useState(() => (draft?.date && draft.date >= vnDate(0) ? draft.date : vnDate(0)));
   const [availability, setAvailability] = useState<RestaurantAvailability | null>(null);
   const [loadedFor, setLoadedFor] = useState("");
-  const [time, setTime] = useState("");
-  const [partySize, setPartySize] = useState(2);
-  const [guestName, setGuestName] = useState(defaultName ?? "");
-  const [guestPhone, setGuestPhone] = useState("");
-  const [note, setNote] = useState("");
+  const [time, setTime] = useState(draft?.time ?? "");
+  const [partySize, setPartySize] = useState(draft?.partySize && draft.partySize > 0 ? draft.partySize : 2);
+  const [guestName, setGuestName] = useState(draft?.guestName ?? defaultName ?? "");
+  const [guestPhone, setGuestPhone] = useState(draft?.guestPhone ?? "");
+  const [note, setNote] = useState(draft?.note ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<TableReservation | null>(null);
@@ -48,6 +60,7 @@ const ReservationWidget: React.FC<Props> = ({ restaurant, isAuthenticated, defau
 
   const submit = async () => {
     if (!isAuthenticated) {
+      saveDraft(draftKey, { date, time, partySize, guestName: name, guestPhone, note } satisfies ReservationDraft);
       onRequireLogin();
       return;
     }
@@ -57,7 +70,9 @@ const ReservationWidget: React.FC<Props> = ({ restaurant, isAuthenticated, defau
     if (!/^\+?\d{9,15}$/.test(guestPhone.replace(/[\s.-]/g, ""))) return setError("Số điện thoại chưa đúng.");
     setSubmitting(true);
     try {
-      setDone(await createReservation(restaurant, { date, time, partySize, guestName: name.trim(), guestPhone, note: note.trim() || undefined }));
+      const created = await createReservation(restaurant, { date, time, partySize, guestName: name.trim(), guestPhone, note: note.trim() || undefined });
+      clearDraft(draftKey);
+      setDone(created);
     } catch (e) {
       setError(apiErrorMessage(e, "Không gửi được yêu cầu đặt bàn."));
     } finally {

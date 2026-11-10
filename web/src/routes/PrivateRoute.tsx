@@ -1,6 +1,7 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useSession } from "../context/SessionContext";
+import StatusState from "../components/Ui/StatusState/StatusState";
 
 interface Props {
   children: React.ReactNode;
@@ -11,21 +12,26 @@ const PrivateRoute: React.FC<Props> = ({ children }) => {
   const location = useLocation();
 
   if (status === "loading") {
-    return <div aria-live="polite">Đang khôi phục phiên đăng nhập…</div>;
+    return (
+      <div aria-live="polite" aria-busy="true" style={{ padding: "6rem 1rem", textAlign: "center", color: "var(--text-muted)" }}>
+        Đang khôi phục phiên đăng nhập…
+      </div>
+    );
   }
 
   if (status === "error") {
     return (
-      <div aria-live="assertive">
-        <p>Không thể khôi phục phiên đăng nhập{error ? `: ${error}` : "."}</p>
-        <div>
-          <button type="button" onClick={() => void refresh()}>
-            Thử lại
-          </button>{" "}
-          <button type="button" onClick={() => (window.location.href = "/auth")}>
-            Về trang đăng nhập
-          </button>
-        </div>
+      <div aria-live="assertive" style={{ maxWidth: 560, margin: "6rem auto", padding: "0 1rem" }}>
+        <StatusState
+          type="error"
+          title="Không thể khôi phục phiên đăng nhập"
+          description={error ?? undefined}
+          retryLabel="Thử lại"
+          onRetry={() => void refresh()}
+        />
+        <p style={{ textAlign: "center", marginTop: "1rem" }}>
+          <a href={`/auth?next=${encodeURIComponent(location.pathname + location.search)}`}>Về trang đăng nhập</a>
+        </p>
       </div>
     );
   }

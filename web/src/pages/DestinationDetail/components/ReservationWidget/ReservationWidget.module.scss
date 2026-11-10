@@ -38,7 +38,7 @@ $primary: #00a8a2;
   gap: 0.35rem;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--text-muted);
 
   > span { display: inline-flex; align-items: center; gap: 0.3rem; }
 
@@ -140,7 +140,7 @@ $primary: #00a8a2;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
-  color: #334155;
+  color: var(--text);
   font-weight: 700;
   cursor: pointer;
 }
@@ -153,7 +153,7 @@ $primary: #00a8a2;
   color: #059669;
 
   h3 { margin: 0; color: #0f172a; font-size: 1.15rem; font-weight: 800; }
-  p { margin: 0 0 0.4rem; color: #475569; font-size: 0.88rem; line-height: 1.6; }
+  p { margin: 0 0 0.4rem; color: var(--text-muted); font-size: 0.88rem; line-height: 1.6; }
 }
 
 .spin { animation: spin 0.9s linear infinite; }

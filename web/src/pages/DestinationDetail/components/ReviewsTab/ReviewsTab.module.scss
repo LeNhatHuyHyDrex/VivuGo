@@ -9,7 +9,7 @@
   span {
     font-size: 1.3rem;
     font-weight: 700;
-    color: #334155;
+    color: var(--text);
     margin-bottom: 20px;
   }
   .btn {
@@ -149,7 +149,7 @@
         align-items: center;
         gap: 12px;
         font-size: 0.8rem;
-        color: #94a3b8;
+        color: var(--text-muted);
         .miniStars {
           color: #33d7d1;
           display: flex;
@@ -157,7 +157,7 @@
         }
         .tag {
           color: #33d7d1;
-          background: #e6fcfb; /* Đổi sang xanh nhạt hợp màu */
+          background: rgba(51, 215, 209, 0.14);
           padding: 2px 8px;
           border-radius: 4px;
         }
@@ -167,7 +167,7 @@
 
   .revContent {
     line-height: 1.6;
-    color: #475569;
+    color: var(--text);
     margin-bottom: 12px;
   }
 
@@ -205,7 +205,7 @@
   background: var(--surface-2);
   padding: 32px;
   border-radius: 20px;
-  border: 1px solid #edf2f7;
+  border: 1px solid var(--border);
 
   .formHeader {
     display: flex;
@@ -238,7 +238,7 @@
       resize: vertical;
       margin-bottom: 20px;
       background-color: var(--surface);
-      color: black;
+      color: var(--text);
     
       &:focus {
         outline: none;
@@ -341,4 +341,79 @@
     align-items: stretch;
     .btnSubmit { width: 100%; justify-content: center; }
   }
+}
+
+.titleInput {
+  width: 100%;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  background: var(--surface);
+  color: var(--text);
+
+  &:focus {
+    outline: none;
+    border-color: #33d7d1;
+    box-shadow: 0 0 0 3px rgba(51, 215, 209, 0.1);
+  }
+}
+
+.pendingNotice {
+  margin-top: 32px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--text);
+
+  strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+}
+
+.formNote {
+  margin: 0 0 12px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.formError {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: #ef4444;
+}
+
+.googleSummary {
+  text-align: center;
+  margin-bottom: 16px;
+
+  p {
+    margin: 0;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  small {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+}
+
+.revTitle {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
 }

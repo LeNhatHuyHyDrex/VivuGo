@@ -19,12 +19,13 @@ import WeatherDashboard from "./components/WeatherDashboard/WeatherDashboard";
 import type { TripPlan } from "./types";
 import { archiveTrip, getUserTrips } from "../../services/itineraryService";
 import { getUserReviews } from "../../services/reviewService";
+import { getFavorites } from "../../services/profileService";
 import { listMyBookings } from "../../services/bookingService";
 import TodayPanel from "./components/TodayPanel/TodayPanel";
 import { nearestTrip, tripPlanFromSaved } from "./tripPlan";
 import { apiErrorMessage } from "../../utils/apiError";
 import { toast } from "react-toastify";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 type DashboardTab = "itineraries" | "favorites" | "reviews" | "weather";
 type TripFilter = "all" | "upcoming" | "completed";
@@ -38,7 +39,7 @@ const FILTERS: Array<[TripFilter, string]> = [
 const Dashboard: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [trips, setTrips] = useState<TripPlan[]>([]);
-  const [favoritesCount] = useState(0);
+  const [favoritesCount, setFavoritesCount] = useState(0);
   const [reviewsCount, setReviewsCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -68,20 +69,16 @@ const Dashboard: React.FC = () => {
   const fetchDashboardData = async () => {
     setIsLoading(true);
     setLoadError("");
-    let userId = 0;
-    try {
-      const userStr = localStorage.getItem("user");
-      userId = userStr ? Number((JSON.parse(userStr) as { id?: number }).id) || 0 : 0;
-    } catch {
-      userId = 0;
-    }
-
     // Independent requests: a failing reviews call must never hide the trip list.
-    const [tripsResult, reviewsResult, bookingsResult] = await Promise.allSettled([
+    const [tripsResult, reviewsResult, bookingsResult, favoritesResult] = await Promise.allSettled([
       getUserTrips(),
-      userId ? getUserReviews(userId) : Promise.reject(new Error("no legacy user id")),
+      getUserReviews(),
       listMyBookings(),
+      getFavorites(),
     ]);
+    if (favoritesResult.status === "fulfilled") {
+      setFavoritesCount(favoritesResult.value.data?.data?.length ?? 0);
+    }
     const bookings = bookingsResult.status === "fulfilled" ? bookingsResult.value : [];
 
     if (tripsResult.status === "fulfilled") {
@@ -191,6 +188,12 @@ const Dashboard: React.FC = () => {
                 <p>
                   {header.subtitle} {header.count !== null && <span>{header.count}</span>} {header.suffix}
                 </p>
+                {activeTab === "itineraries" && favoritesCount > 0 && (
+                  <p>
+                    Đã lưu <span>{favoritesCount}</span> địa điểm ·{" "}
+                    <Link to="/profile" style={{ color: "#0d9488", fontWeight: 600 }}>Xem yêu thích</Link>
+                  </p>
+                )}
               </div>
 
               {activeTab === "itineraries" && (
