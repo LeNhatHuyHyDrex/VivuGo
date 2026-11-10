@@ -10,6 +10,32 @@ import { PersonalizationProfileService } from './profile.service';
 import { RankerService } from './ranker.service';
 import { reasons } from './reasons';
 
+const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0111/g, 'd').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+function deduplicate(items: CatalogItem[]): CatalogItem[] {
+  const preferred = (item: CatalogItem) => Number(item.provenance.ownership === 'VIVUGO_OWNED' || item.bookability === 'VIVUGO_BOOKABLE');
+  const ordered = items.map((item, index) => ({ item, index })).sort((a, b) =>
+    preferred(b.item) - preferred(a.item) || (b.item.rating.count ?? 0) - (a.item.rating.count ?? 0) || a.index - b.index);
+  const kept: typeof ordered = [];
+  for (const candidate of ordered) {
+    const { item } = candidate;
+    const name = normalize(item.name);
+    const duplicate = name && kept.some(({ item: other }) => {
+      if (normalize(other.name) !== name) return false;
+      const a = item.location, b = other.location;
+      if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) {
+        return !!normalize(a.city) && normalize(a.city) === normalize(b.city);
+      }
+      const rad = Math.PI / 180;
+      const h = Math.sin((a.lat - b.lat) * rad / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((a.lng - b.lng) * rad / 2) ** 2;
+      // Same exact name: Google often has several pins for one landmark (e.g. an old town), so allow 2 km.
+      return 12742 * Math.asin(Math.sqrt(Math.min(1, h))) <= 2;
+    });
+    if (!duplicate) kept.push(candidate);
+  }
+  return kept.sort((a, b) => a.index - b.index).map(({ item }) => item);
+}
+
 export interface ScoringContext { city?: string; date?: string; time?: string; weather?: 'rain' | 'clear' | 'auto'; centre?: { lat: number; lng: number } }
 export interface Personalization { score: number | null; matchPercent: number | null; reasons: string[]; modelVersion: string | null }
 @Injectable()
@@ -19,6 +45,7 @@ export class PersonalizationService {
     private readonly weatherService: WeatherService) {}
   async enabled() { return this.control.isFeatureEnabled('personalization.ranker'); }
   async scoreItems(userId: string | null, items: CatalogItem[], ctx: ScoringContext = {}) {
+    items = deduplicate(items);
     if (!(await this.enabled())) return items.map(item => ({ ...item, personalization: { score: null, matchPercent: null, reasons: [], modelVersion: null } }));
     const profile = await this.profile.get(userId);
     let weather = ctx.weather;

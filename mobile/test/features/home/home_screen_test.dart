@@ -76,7 +76,8 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Tìm kiếm'));
     await settle(tester);
-    await tester.tap(find.text('Đà Nẵng').first);
+    await tester.tap(find.descendant(
+        of: find.byType(BottomSheet), matching: find.text('Đà Nẵng')));
     await tester.tap(find.textContaining('Tiêu chuẩn'));
     await tester.pump();
     await tester.tap(find.text('Lập kế hoạch AI').last);

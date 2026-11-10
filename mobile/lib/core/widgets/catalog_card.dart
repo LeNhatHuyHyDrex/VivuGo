@@ -78,6 +78,26 @@ class BookabilityBadge extends StatelessWidget {
   }
 }
 
+class PersonalizationLabels extends StatelessWidget {
+  const PersonalizationLabels(this.item, {super.key, this.maxReasons = 1});
+  final CatalogItem item;
+  final int maxReasons;
+  @override
+  Widget build(BuildContext context) {
+    final p = item.personalization;
+    if (p == null || (p.matchPercent == null && p.reasons.isEmpty)) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Wrap(spacing: 4, runSpacing: 4, children: [
+          if (p.matchPercent != null)
+            VBadge('Ph\u00f9 h\u1ee3p ${p.matchPercent}%'),
+          for (final reason in p.reasons.take(maxReasons)) VBadge(reason),
+        ]));
+  }
+}
+
 /// Vertical photo card used in grids / horizontal carousels.
 class CatalogCard extends StatelessWidget {
   const CatalogCard(
@@ -132,6 +152,7 @@ class CatalogCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.tt.titleSmall),
+                      PersonalizationLabels(item),
                       const SizedBox(height: 4),
                       Row(children: [
                         Icon(Icons.location_on_outlined,
@@ -204,6 +225,7 @@ class CatalogTile extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: context.tt.titleSmall),
+            PersonalizationLabels(item),
             const SizedBox(height: 4),
             Text(item.location.isEmpty ? item.type.label : item.location,
                 maxLines: 1,

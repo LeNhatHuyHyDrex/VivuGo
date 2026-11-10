@@ -59,6 +59,36 @@ class CatalogMedia {
   final String? alt;
 }
 
+@immutable
+class Personalization {
+  const Personalization(
+      {this.score,
+      this.matchPercent,
+      this.reasons = const [],
+      this.modelVersion});
+  final double? score;
+  final int? matchPercent;
+  final List<String> reasons;
+  final String? modelVersion;
+
+  static Personalization? parse(Object? value) {
+    if (value is! Map) return null;
+    final json = asMap(value);
+    final rawReasons = json['reasons'];
+    return Personalization(
+      score: numOrNull(json['score']),
+      matchPercent: intOrNull(json['matchPercent']),
+      reasons: rawReasons is List
+          ? rawReasons
+              .map((r) => r is String ? str(r) : str(asMap(r)['label']))
+              .where((r) => r.isNotEmpty)
+              .toList()
+          : const [],
+      modelVersion: strOrNull(json['modelVersion']),
+    );
+  }
+}
+
 /// One catalog record (place, restaurant or stay). Mirrors web
 /// `exploreCatalogService.mapCatalogItem` — keep the honesty rules:
 /// no invented rating, price or photo.
@@ -90,8 +120,10 @@ class CatalogItem {
     this.website,
     this.openingHours = const [],
     this.raw = const {},
+    this.personalization,
   });
 
+  final Personalization? personalization;
   final String id;
   final String slug;
   final String name;
@@ -194,6 +226,7 @@ class CatalogItem {
       website: strOrNull(json['website']) ?? strOrNull(contact['website']),
       openingHours: _openingHours(json['openingHours']),
       raw: json,
+      personalization: Personalization.parse(json['personalization']),
     );
   }
 }
@@ -256,16 +289,19 @@ class CatalogQuery {
       this.q,
       this.accommodationType,
       this.bookableOnly = false,
-      this.limit = 60});
+      this.limit = 60,
+      this.sort});
   final CatalogType? type;
   final String? city;
   final String? q;
   final String? accommodationType;
   final bool bookableOnly;
   final int limit;
+  final String? sort;
 
   Map<String, String> toQuery() => {
         'limit': '$limit',
+        if (sort != null) 'sort': sort!,
         if (type != null) 'type': type!.api,
         if (city != null && city!.isNotEmpty) 'city': city!,
         if (q != null && q!.trim().isNotEmpty) 'q': q!.trim(),
@@ -281,11 +317,12 @@ class CatalogQuery {
       other.q == q &&
       other.accommodationType == accommodationType &&
       other.bookableOnly == bookableOnly &&
-      other.limit == limit;
+      other.limit == limit &&
+      other.sort == sort;
 
   @override
   int get hashCode =>
-      Object.hash(type, city, q, accommodationType, bookableOnly, limit);
+      Object.hash(type, city, q, accommodationType, bookableOnly, limit, sort);
 }
 
 @immutable
@@ -467,3 +504,28 @@ class CatalogPager
 
 final catalogPagedProvider = AsyncNotifierProvider.autoDispose
     .family<CatalogPager, CatalogPaged, CatalogQuery>(CatalogPager.new);
+
+@immutable
+class ForYouResult {
+  const ForYouResult(
+      this.items, this.personalized, this.requestId, this.modelVersion);
+  final List<CatalogItem> items;
+  final bool personalized;
+  final String? requestId;
+  final String? modelVersion;
+}
+
+final forYouProvider = FutureProvider.autoDispose
+    .family<ForYouResult, ({String city, String weather})>((ref, args) async {
+  final payload = await ref.watch(apiClientProvider).get('/recommendations',
+      query: {'city': args.city, 'weather': args.weather, 'limit': '20'});
+  final meta = asMap(payload['meta']);
+  return ForYouResult(
+      dataList(payload)
+          .map(CatalogItem.tryParse)
+          .whereType<CatalogItem>()
+          .toList(),
+      boolOr(meta['personalized']),
+      strOrNull(meta['requestId']),
+      strOrNull(meta['modelVersion']));
+});

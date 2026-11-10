@@ -1,3 +1,4 @@
+import type { Personalization } from "./exploreCatalogService";
 import instance from "../utils/AxiosCustomize";
 
 /**
@@ -12,6 +13,7 @@ type Ownership = "EXTERNAL_DISCOVERY" | "VIVUGO_OWNED";
 type VerificationStatus = "UNVERIFIED" | "PENDING" | "VERIFIED";
 
 export interface StayItem {
+  personalization?: Personalization;
   id: string;
   slug: string;
   name: string;
@@ -44,6 +46,7 @@ export interface StayItem {
 }
 
 export interface StayQuery {
+  sort?: "for_you";
   q?: string;
   city?: string;
   accommodationType?: string;
@@ -74,6 +77,7 @@ interface CatalogPolicyRaw {
 }
 
 interface CatalogItemRaw {
+  personalization?: Personalization;
   id: string;
   slug: string;
   name: string;
@@ -185,6 +189,7 @@ function mapItem(item: CatalogItemRaw): StayItem {
       : undefined;
 
   return {
+    personalization: item.personalization,
     id: item.id,
     slug: item.slug,
     name: item.name,
@@ -230,6 +235,7 @@ export interface StayPage {
 export async function searchStays(query: StayQuery): Promise<StayPage> {
   const params = new URLSearchParams();
   params.set("type", "ACCOMMODATION");
+  if (query.sort) params.set("sort", query.sort);
   if (query.q?.trim()) params.set("q", query.q.trim());
   if (query.city?.trim()) params.set("city", query.city.trim());
   if (query.accommodationType) params.set("accommodation_type", query.accommodationType);

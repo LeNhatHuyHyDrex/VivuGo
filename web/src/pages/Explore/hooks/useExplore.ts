@@ -55,7 +55,7 @@ export const useExplore = () => {
   const [filterProvince, setFilterProvince] = useState("2");
   const [filterPriceRange, setFilterPriceRange] = useState("all");
   const [filterSubCategory, setFilterSubCategory] = useState("all");
-  const [sortBy] = useState("rating");
+  const [sortBy, setSortBy] = useState("rating");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [isOptimizeModalOpen, setIsOptimizeModalOpen] = useState(false);
@@ -101,6 +101,7 @@ export const useExplore = () => {
             type,
             city,
             q: debouncedSearch,
+            sort: sortBy === "for_you" ? "for_you" : undefined,
             limit: 50,
           });
       const catalogItems = page?.items ?? [];
@@ -125,7 +126,7 @@ export const useExplore = () => {
     } finally {
       if (requestId === lastRequestId.current) setIsLoading(false);
     }
-  }, [activeCategory, debouncedSearch, filterProvince]);
+  }, [activeCategory, debouncedSearch, filterProvince, sortBy]);
 
   useEffect(() => {
     fetchPlaces();
@@ -160,6 +161,7 @@ export const useExplore = () => {
         q: debouncedSearch,
         limit: 50,
         offset: nextOffset,
+        sort: sortBy === "for_you" ? "for_you" : undefined,
       });
       if (requestId !== lastRequestId.current) return;
       setPlaces((current) => {
@@ -175,7 +177,7 @@ export const useExplore = () => {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [activeCategory, debouncedSearch, filterProvince, hasMore, isLoadingMore, nextOffset]);
+  }, [activeCategory, debouncedSearch, filterProvince, hasMore, isLoadingMore, nextOffset, sortBy]);
 
   useEffect(() => {
     if (!activeMapPointId) {
@@ -366,7 +368,7 @@ export const useExplore = () => {
     setFilterProvince,
     setFilterSubCategory,
     setFilterPriceRange,
-    setSortBy: () => undefined,
+    setSortBy,
     handleSearchChange,
     handleCategoryChange,
     handleTagToggle,

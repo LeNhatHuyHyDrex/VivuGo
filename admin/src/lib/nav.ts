@@ -66,6 +66,7 @@ export const NAV: NavSection[] = [
   {
     label: 'Hệ thống',
     items: [
+      { href: '/personalization', label: 'Mô hình gợi ý', icon: 'ai', title: 'Mô hình gợi ý', subtitle: 'Theo dõi mô hình và tương tác', roles: ['OWNER'] },
       { href: '/ai-control', label: 'Trung tâm AI', icon: 'ai', title: 'Trung tâm AI', subtitle: 'Gắn mô hình, prompt và giới hạn cho từng tính năng AI', roles: ['OWNER'] },
       { href: '/settings', label: 'Thương hiệu & nội dung', icon: 'brand', title: 'Thương hiệu & nội dung', subtitle: 'Logo, thông tin liên hệ và nội dung hiển thị trên website' },
       { href: '/weather-settings', label: 'Thời tiết', icon: 'weather', title: 'Nhà cung cấp thời tiết', subtitle: 'Nguồn dự báo dùng cho lịch trình và cảnh báo' },

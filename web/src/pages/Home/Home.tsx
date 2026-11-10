@@ -14,6 +14,7 @@ import HighlightLocations from "./components/HighlightLocations/HighlightLocatio
 import CTASection from "./components/CTASection/CTASection";
 import Hero from "./components/Hero/Hero";
 import Partners from "./components/Partners/Partners";
+import ForYouSection from "../../components/ForYou/ForYouSection";
 const Home: React.FC = () => {
   const { userInfo } = useSelector((state: RootState) => state.user);
   const [userName, setUserName] = useState<string | null>(null);
@@ -36,6 +37,7 @@ const Home: React.FC = () => {
         {/* Sticky Hero & Overlapping Section Wrapper */}
         <div className={styles.heroScrollWrapper}>
           <Hero userName={userName} />
+          <ForYouSection />
           <section className={styles.timeline}>
             <Timeline />
           </section>

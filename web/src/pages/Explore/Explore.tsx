@@ -9,7 +9,7 @@ import VideoHome from "../../assets/video/Da_Nang.mp4";
 
 import CategoryTabs from "./components/CategoryTabs/CategoryTabs";
 import FilterBar from "./components/FilterBar/FilterBar";
-import AIRecommendations from "./components/AIRecommendations/AIRecommendations";
+import ForYouSection from "../../components/ForYou/ForYouSection";
 import SkeletonCard from "../../components/Ui/SkeletonCard/SkeletonCard";
 import ExploreMap from "./components/ExploreMap/ExploreMap";
 import OptimizeConfigModal from "./components/OptimizeConfigModal/OptimizeConfigModal";
@@ -33,7 +33,7 @@ const Explore: React.FC = () => {
     clearRouteSelection, handlePageChange, setActiveMapPointId,
     setIsOptimizeModalOpen, setFilterProvince, setFilterSubCategory, setFilterPriceRange,
     fetchPlaces, setViewMode, handleCloseDetail,
-    loadMore, canLoadMore, isLoadingMore, totalCount
+    loadMore, canLoadMore, isLoadingMore, totalCount, sortBy, setSortBy
   } = useExplore();
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -112,6 +112,7 @@ const Explore: React.FC = () => {
         )}
       </AnimatePresence>
 
+      <ForYouSection />
       {/* CINEMATIC VIEW MODE */}
       {viewMode === 'grid' && activePlace && (
         <div className={styles.cinematicHero}>
@@ -168,6 +169,8 @@ const Explore: React.FC = () => {
                   transition={{ duration: 0.6 }}
                 >
                   <h1 className={styles.placeTitle}>{activePlace.name}</h1>
+                  {sortBy === "for_you" && activePlace.personalization?.matchPercent != null && <p>Phù hợp {activePlace.personalization.matchPercent}%</p>}
+                  {sortBy === "for_you" && activePlace.personalization?.reasons?.[0] && <p>{typeof activePlace.personalization.reasons[0] === "string" ? activePlace.personalization.reasons[0] : activePlace.personalization.reasons[0].label}</p>}
                   <div className={styles.placeMeta}>
                     <MapPin size={20} weight="fill" color="#33d7d1" />
                     <span>{activePlace.location}</span>
@@ -243,6 +246,7 @@ const Explore: React.FC = () => {
       {viewMode === 'grid' && <TrendingSection surface="explore" />}
 
       <main className={styles.mainContainer}>
+        <label> Sắp xếp: <select value={sortBy} onChange={e => setSortBy(e.target.value)}><option value="rating">Đánh giá cao</option><option value="for_you">Phù hợp với bạn</option></select></label>
         {viewMode === 'grid' && error && (
           <StatusState
             type="error"

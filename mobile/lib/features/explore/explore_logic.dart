@@ -9,6 +9,7 @@ import '../../data/catalog.dart';
 
 enum ExploreSort {
   relevance('Phù hợp nhất'),
+  forYou('Ph\u00f9 h\u1ee3p v\u1edbi b\u1ea1n'),
   priceAsc('Giá thấp → cao'),
   priceDesc('Giá cao → thấp'),
   rating('Đánh giá cao');
@@ -21,7 +22,7 @@ enum ExploreSort {
 List<CatalogItem> sortCatalog(List<CatalogItem> items, ExploreSort sort,
     {LatLng? near}) {
   final list = [...items];
-  if (near != null) {
+  if (near != null && sort != ExploreSort.forYou) {
     const d = Distance();
     double dist(CatalogItem i) => i.hasCoords
         ? d.distance(near, LatLng(i.lat!, i.lng!))
@@ -31,6 +32,7 @@ List<CatalogItem> sortCatalog(List<CatalogItem> items, ExploreSort sort,
   }
   switch (sort) {
     case ExploreSort.relevance:
+    case ExploreSort.forYou:
       break;
     case ExploreSort.priceAsc:
       list.sort((a, b) => (a.priceFrom ?? double.infinity)

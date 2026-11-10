@@ -37,6 +37,24 @@ describe('personalization serving', () => {
     expect(scored.every(x => x.personalization.modelVersion === null)).toBe(true);
     expect(profile.get).not.toHaveBeenCalled();
   });
+  it('deduplicates nearby names and prefers owned or bookable places, then reviews', async () => {
+    const base = items[0];
+    const make = (id: string, name: string, lat: number | null, city: string, owned: boolean, bookable: boolean, count: number) => ({
+      ...base, id, name, location: { ...base.location, lat, lng: lat === null ? null : 108.33, city },
+      provenance: { ...base.provenance, ownership: owned ? 'VIVUGO_OWNED' as const : 'EXTERNAL_DISCOVERY' as const },
+      bookability: bookable ? 'VIVUGO_BOOKABLE' as const : 'DISCOVERY_ONLY' as const,
+      rating: { ...base.rating, count },
+    });
+    const candidates = [make('google', 'Ph\u1ed1 C\u1ed5 H\u1ed9i An!', 15.88, 'H\u1ed9i An', false, false, 900),
+      make('owned', 'Ph\u1ed1 c\u1ed5 H\u1ed9i An', 15.881, 'Hoi An', true, false, 1),
+      make('far', 'Ph\u1ed1 c\u1ed5 H\u1ed9i An', 16, 'Hoi An', false, false, 10),
+      make('missing-low', 'Cafe A', null, '\u0110\u00e0 N\u1eb5ng', false, false, 2),
+      make('missing-high', 'Caf\u00e9 A', null, 'Da Nang', false, false, 9),
+      make('bookable', 'CAFE A', null, 'Da Nang', false, true, 1),
+      make('other-city', 'Cafe A', null, 'Hue', false, false, 20)];
+    const result = await service().scoreItems(null, candidates);
+    expect(result.map(x => x.id).sort()).toEqual(['bookable', 'far', 'other-city', 'owned']);
+  });
   it('does not invent reasons or exceed three', () => {
     const vector = model.score([], [], {group: 'beach', key: 'x'}).vector;
     expect(reasons(model.model, vector, 'beach', [], {})).toEqual([]);

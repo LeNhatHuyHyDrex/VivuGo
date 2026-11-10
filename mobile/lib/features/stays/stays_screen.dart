@@ -43,6 +43,7 @@ class _StaysScreenState extends ConsumerState<StaysScreen> {
   }
 
   CatalogQuery get _query => CatalogQuery(
+        sort: _sort == ExploreSort.forYou ? 'for_you' : null,
         type: CatalogType.accommodation,
         city: _city,
         q: _q,
@@ -318,6 +319,7 @@ class StayCard extends StatelessWidget {
           padding: const EdgeInsets.all(VSpace.sm),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            PersonalizationLabels(item),
             Text(item.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
