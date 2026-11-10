@@ -14,6 +14,10 @@ Tier_A: điểm ước lượng cao nhất thuộc RF; x_cooc>0 ở 0/51900 cặ
 
 Tier_B: điểm ước lượng cao nhất thuộc HGB; x_cooc>0 ở 23/2500 cặp ứng viên (0.92%), 4.00% query dương. Tier A không có lịch sử của người test; Tier B vẫn bị giới hạn bởi graph thưa sau khi bỏ chính người đó.
 
+## R2 (ng??i d?ng VivuGo)
+
+chưa đủ dữ liệu (n=0)
+
 ## Tier_A — all
 
 Xếp hạng: n=424 người, 519 truy vấn. Phân loại: n=444 người, 2615 cặp (519 dương).
@@ -404,4 +408,4 @@ AUC snapshot không trừ review chỉ là chẩn đoán, KHÔNG phải đánh g
 S1 không đi vào bất kỳ bảng R1, hệ số, scaler, graph hoặc model phát hành nào.
 
 
-Thời gian pipeline: 91.0 giây; phiên bản thư viện trong metrics.json.
+Thời gian pipeline: 90.5 giây; phiên bản thư viện trong metrics.json.

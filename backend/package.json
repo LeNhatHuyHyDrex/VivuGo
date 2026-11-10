@@ -21,6 +21,7 @@
     "prisma:seed": "npx prisma db seed",
     "prisma:studio": "npx prisma studio",
     "prisma:generate": "npx prisma generate",
+    "ml:export": "node prisma/export-ml-interactions.mjs",
     "ml:import": "node --env-file=.env.local prisma/import-ml-places.mjs",
     "role:grant": "node --env-file=.env.local scripts/grant-role.mjs",
     "typecheck": "tsc --noEmit",

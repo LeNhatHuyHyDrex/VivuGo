@@ -58,7 +58,19 @@ def write_markdown(metrics):
             'NDCG/HitRate chỉ đo trên 1 dương + 99 âm được lấy mẫu, không phải toàn catalog. '
             'Với một dương, Recall@10 = HitRate@10 và Precision@5 = HitRate@5 / 5.',
             interpretation(metrics)]
+    r2 = metrics['tiers'].get('R2 (ng??i d?ng VivuGo)', {}).get('all', {})
+    text += ['## R2 (ng??i d?ng VivuGo)', r2.get('status', 'ch?a ?? d? li?u (n=0)')]
+    if r2.get('status') == 'ok':
+        text += [f"Leave-last-out: n={r2['n']}; {r2['test_pairs']} c?p; bootstrap 95% theo ng??i d?ng.", '| M? h?nh | Accuracy | F1 | ROC-AUC |', '|---|---|---|---|']
+        for name, model in r2['models'].items():
+            text.append('| ' + name + ' | ' + ' | '.join(fmt(model[k]) for k in ['Accuracy', 'F1', 'ROC_AUC']) + ' |')
+        if r2['ranking_queries']:
+            text += [f"Ranking: {r2['ranking_queries']} positive queries; candidate counts in metrics.json.", '| M? h?nh | NDCG@10 |', '|---|---|']
+            for name, model in r2['models'].items():
+                text.append('| ' + name + ' | ' + fmt(model['ranking']['NDCG@10']) + ' |')
     for tier, slices in metrics['tiers'].items():
+        if tier == 'R2 (ng??i d?ng VivuGo)':
+            continue
         for slice_name, out in slices.items():
             if 'models' not in out:
                 continue

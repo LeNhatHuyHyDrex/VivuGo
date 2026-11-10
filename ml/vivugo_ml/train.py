@@ -18,12 +18,12 @@ MODEL_NAMES = ['Random', 'Popularity', 'ItemKNN', 'RF', 'HGB'] + list(ABLATIONS)
 
 
 def prior(rows):
-    ratings = [r['rating'] for r in rows if r['label'] is not None]
+    ratings = [r['rating'] for r in rows if r['label'] is not None and r['rating'] is not None]
     return float(np.mean(ratings)) if ratings else 4.0
 
 
 def feature_matrix(examples, graph, c):
-    return np.array([compute_features(e['history'], [], e['item'],
+    return np.array([compute_features(e['history'], e.get('declared_styles', []), e['item'],
                                      graph.for_pair(e['user_key'], e['item']['key']) if hasattr(graph, 'for_pair') else graph, c,
                                      heldout_rating=e['rating']) for e in examples], dtype=float)
 
@@ -45,9 +45,9 @@ def classification_examples(items, train_rows, test_rows, all_rows, seed=42, all
         hist = [v for v in h[r['user_key']] if v['order'] < r['order']]
         candidates = [(r['item_key'], r['label'], r['rating'])]
         if r['label'] == 1:
-            candidates += [(k, 0, None) for k in sample_negatives(items, all_rows, r, 4, seed, allowed=allowed)]
+            candidates += [(k, 0, None) for k in sample_negatives(items, all_rows, r, 4, seed, allowed=allowed, allow_short=r.get('source') == 'R2')]
         for k, label, rating in candidates:
-            examples.append({'history': hist, 'item': items[k], 'label': label, 'rating': rating, 'user_key': r['user_key']})
+            examples.append({'history': hist, 'item': items[k], 'label': label, 'rating': rating, 'user_key': r['user_key'], 'declared_styles': r.get('declared_styles', [])})
             meta.append({'user_key': r['user_key'], 'label': label, 'row_id': r['row_id']})
     return examples, meta
 
@@ -60,7 +60,7 @@ def ranking_matrix(items, train_rows, test_rows, all_rows, graph, c, seed=42, we
             continue
         hist = [v for v in h[r['user_key']] if v['order'] < r['order']]
         keys = [r['item_key']] + sample_negatives(items, all_rows, r, 99, seed, weighted, allowed, allow_short)
-        matrix.extend(compute_features(hist, [], items[k],
+        matrix.extend(compute_features(hist, r.get('declared_styles', []), items[k],
                       graph.for_pair(r['user_key'], k) if hasattr(graph, 'for_pair') else graph, c,
                       heldout_rating=r['rating'] if j == 0 else None) for j, k in enumerate(keys))
         queries.append(dict(r, candidate_count=len(keys)))
@@ -144,7 +144,7 @@ def refit(items, rows, all_rows, selected_bundle, seed=42, include_baselines=Tru
     models = {}
     for name, cols in ABLATIONS.items():
         models[name] = LogisticRegression(C=selected_bundle['selected_c'][name], class_weight='balanced',
-            max_iter=2000, random_state=seed).fit(z[:, cols], y)
+            max_iter=2000, random_state=seed).fit(z[:, cols], y, sample_weight=np.array([e.get('weight', 1) for e in ex]))
     if include_baselines:
         models['RF'] = RandomForestClassifier(n_estimators=300, class_weight='balanced',
             min_samples_leaf=2, max_features='sqrt', random_state=seed, n_jobs=1).fit(z, y)
