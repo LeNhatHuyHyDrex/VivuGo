@@ -18,6 +18,14 @@ Mô hình xếp hạng cá nhân hoá (Logistic Regression pointwise) cho "Dành
 - Trước mỗi pha script đọc quota (`account.json`, không tốn lượt) và **dừng khi còn < 20**.
 - Mọi phản hồi cache ở `ml/data/raw/serpapi/*.json` (khoá theo tham số); chạy lại tốn 0 lượt. Nhật ký lượt dùng: `_usage_log.jsonl`.
 
+## R2 retraining recipe
+
+1. In `backend/`, load `DATABASE_URL` into the caller's environment, then run `npm run ml:export`. The script reads `SALT` from `ml/.env` and exports anonymized interactions and preferences, excluding QA accounts.
+2. In `ml/`, run `python -m vivugo_ml.pipeline all`. Optionally add `--r2-weight 1.0` (the default). The pipeline also works without the R2 CSV files.
+3. Restart the backend to load the exported model files.
+
+R2 uses leave-last-labelled-out evaluation when at least ten users have three labelled interactions, with user bootstrap confidence intervals. Impression and view-detail events are ignored. Budget is exported but is not a model feature. The serving graph uses R1 only to avoid app-user self-leakage.
+
 ## Cách chạy
 
 ### Huấn luyện / đánh giá / xuất offline (không cần mạng hoặc secret)
@@ -34,7 +42,7 @@ python -m unittest tests.test_features tests.test_split_no_leak
 ```
 
 Pipeline seed cố định 42, giới hạn native thread pool 1 để chạy ổn định trên CPU.
-Thời gian pipeline cuối (gồm thực thi notebook): **91.0 giây**, dưới 5 phút.
+Thời gian pipeline cuối (gồm thực thi notebook): **90.5 giây**, dưới 5 phút.
 Không import collector, không đọc các file env, không truy cập mạng, không nạp S1 vào R1.
 Chạy lại thay thế các artifact ML và ba JSON model. Notebook chỉ cần `reports/metrics.json`
 và `reports/figures/`; khi đăng Kaggle chỉ tải các artifact tổng hợp này, không tải `data/`.

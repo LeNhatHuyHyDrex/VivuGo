@@ -80461,6 +80461,12 @@
           "valid_resamples": 1000
         }
       }
+    },
+    "R2 (ng??i d?ng VivuGo)": {
+      "all": {
+        "status": "chưa đủ dữ liệu (n=0)",
+        "n": 0
+      }
     }
   },
   "selection": {
@@ -166765,7 +166771,11 @@
     "classification_negatives_per_positive": 4,
     "classification_threshold": "max F1 on validation only",
     "release_selection": "Phase-A Tier B validation only; final supervised refit on all eligible phase-A R1 pairs; all R1 contributes history/graph; no S1",
-    "R2b": "unavailable",
+    "R2b": {
+      "weight": 1.0,
+      "labelled_interactions": 0,
+      "status": "chưa đủ dữ liệu (n=0)"
+    },
     "prior_C": "mean labelled review rating in training partition; m=20",
     "item_stats": "Google snapshot minus own observed review; residual future-snapshot limitation",
     "profile_test_B": "strict earlier training positives only; validation not added",
@@ -166879,5 +166889,5 @@
     "numpy": "2.2.3",
     "scikit_learn": "1.6.1"
   },
-  "runtime_seconds": 90.95655720000013
+  "runtime_seconds": 90.51560199999994
 }

@@ -1,11 +1,13 @@
 """Portable LR/scaler, graph and synthetic serving parity examples; no user IDs."""
 import json
+import os
+from pathlib import Path
 from datetime import datetime, timezone
 import numpy as np
 from .config import GROUPS, STYLE_TO_GROUP, REPO_DIR
 from .features import FEATURE_ORDER, OUTDOOR_GROUPS, CONTEXT_RULES, compute_features, probability
 
-MODEL_DIR = REPO_DIR / 'backend' / 'src' / 'personalization' / 'models'
+MODEL_DIR = Path(os.environ.get('VIVUGO_ML_MODEL_DIR', REPO_DIR / 'backend' / 'src' / 'personalization' / 'models'))
 
 
 def write_json(path, obj):
@@ -22,7 +24,7 @@ def export_model(items, bundle, metrics, data_summary, seed=42):
             graph['gm-' + item['place_id']] = bundle['export_graph'][key]
     payload = {
         'model_version': 'ranker-v1-' + now.strftime('%Y%m%d'), 'trained_at': now.isoformat(),
-        'source': 'R1_only', 'seed': seed, 'feature_order': FEATURE_ORDER,
+        'source': metrics['dataset'], 'seed': seed, 'feature_order': FEATURE_ORDER,
         'supervised_candidate_scope': 'phase A with place_id, positive reviews_count and rating; contributor-only rows are history/graph only',
         'training_cooc_estimator': 'exact leave-user-out counts and norms, recomputed top20 for every pair',
         'serving_graph_population': 'fixed anonymised Google R1 contributors; current app-user history is never inserted',

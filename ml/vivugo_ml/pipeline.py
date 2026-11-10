@@ -23,9 +23,13 @@ from .export import export_model, write_json
 from .reporting import figures, write_markdown, error_analysis, notebook, interpretation, update_readme
 from .leakage import diagnostics
 from .features import FEATURE_ORDER
+from .r2 import load_r2, evaluate_r2
+from .dataset import build_neighbors
 
 
-def all_steps():
+def all_steps(r2_weight=1.0):
+    if not np.isfinite(r2_weight) or r2_weight < 0:
+        raise ValueError("R2 weight must be finite and non-negative")
     started = time.perf_counter()
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s', force=True,
@@ -86,12 +90,19 @@ def all_steps():
     selections['Leave_items_out'] = dict(selection_summary(bundle), unseen_items=len(unseen),
         unseen_primary_items=len(primary & unseen), eligible_items=sum(i['group'] != 'stay' for i in items.values()))
     logging.info('Leave-items-out finished at %.1fs', time.perf_counter() - started)
-    released = refit(items, rows, rows, release_selection, include_baselines=False, allowed=primary)
+    r2_rows = load_r2(items)
+    for row in r2_rows:
+        row['weight'] = r2_weight
+    r2_result = evaluate_r2(items, rows, r2_rows, release_selection, r2_weight)
+    release_allowed = primary | {r['item_key'] for r in r2_rows}
+    fit_r2 = r2_rows if r2_weight > 0 else []
+    released = refit(items, rows + fit_r2, rows + fit_r2, release_selection, include_baselines=False, allowed=release_allowed if fit_r2 else primary)
+    released['export_graph'] = build_neighbors(items, rows)  # static graph must exclude app users
     history_counts = Counter(r['user_key'] for r in rows if r['label'] == 1)
     bins = Counter('0' if history_counts[u] == 0 else '1' if history_counts[u] == 1 else
                    '2' if history_counts[u] == 2 else '3-4' if history_counts[u] < 5 else '5+'
                    for u in languages)
-    metrics = {'seed': 42, 'dataset': 'R1_only', 'data_audit': audit, 'tiers': results, 'selection': selections,
+    metrics = {'seed': 42, 'dataset': 'R1_plus_R2' if r2_rows else 'R1_only', 'data_audit': audit, 'tiers': results, 'selection': selections,
         'primary_protocol': 'phase_A_known_Google_stats_only',
         'secondary_mixed_source': {'status': 'SECONDARY ONLY: mixed-source shortcut remains; LOU corrected',
                                    'tiers': protocols['secondary_mixed_source'], 'selection': all_selections['secondary_mixed_source']},
@@ -117,6 +128,8 @@ def all_steps():
         'S1_appendix': sanity_summary(items),
         'versions': {'python': platform.python_version(), 'numpy': np.__version__, 'scikit_learn': sklearn.__version__},
         'runtime_seconds': 0}
+    metrics['tiers']['R2 (ng??i d?ng VivuGo)'] = {'all': r2_result}
+    metrics['protocol']['R2b'] = {'weight': r2_weight, 'labelled_interactions': len(r2_rows), 'status': r2_result['status']}
     exported = export_model(items, released, metrics, dict(data_summary, pipeline_audit=audit,
                             primary_supervised_items=len(primary), supervised_positive_pairs=released['train_positive_pairs']))
     figures(metrics, released, data_summary)
@@ -150,9 +163,10 @@ def all_steps():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=['all'])
-    parser.parse_args()
+    parser.add_argument('--r2-weight', type=float, default=1.0)
+    args = parser.parse_args()
     with threadpool_limits(limits=1):
-        all_steps()
+        all_steps(args.r2_weight)
 
 
 if __name__ == '__main__':

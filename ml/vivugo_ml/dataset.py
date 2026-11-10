@@ -102,6 +102,8 @@ def sample_negatives(items, all_rows, row, count, seed, weighted=False, allowed=
         raise ValueError(f'Insufficient unique same-city negatives: {len(pool)} < {count}')
     count = min(count, len(pool))
     if count == 0:
+        if allow_short:
+            return []
         raise ValueError('Empty negative candidate pool')
     weights = np.array([items[k]['reviews_count'] + 1 for k in pool], dtype=float) if weighted else None
     if weighted:
@@ -188,9 +190,9 @@ def training_examples(items, rows, all_rows, seed=SEED, allowed=None):
             continue
         h = [x for x in history[r['user_key']] if x['order'] < r['order']]
         examples.append({'history': h, 'item': items[r['item_key']], 'label': r['label'],
-                         'rating': r['rating'], 'source_id': r['row_id'], 'user_key': r['user_key']})
+                         'rating': r['rating'], 'source_id': r['row_id'], 'user_key': r['user_key'], 'declared_styles': r.get('declared_styles', []), 'weight': r.get('weight', 1)})
         if r['label'] == 1:
-            for k in sample_negatives(items, all_rows, r, 4, seed, allowed=allowed):
+            for k in sample_negatives(items, all_rows, r, 4, seed, allowed=allowed, allow_short=r.get('source') == 'R2'):
                 examples.append({'history': h, 'item': items[k], 'label': 0, 'rating': None,
-                                 'source_id': r['row_id'], 'user_key': r['user_key']})
+                                 'source_id': r['row_id'], 'user_key': r['user_key'], 'declared_styles': r.get('declared_styles', []), 'weight': r.get('weight', 1)})
     return examples
