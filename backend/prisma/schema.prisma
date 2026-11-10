@@ -396,6 +396,7 @@ model UserPreference {
 // 4. Catalog & source/freshness (ERD §4)
 // ─────────────────────────────────────────────
 model Place {
+  sourceImageUrl String? @map("source_image_url")
   id              String                                @id @default(uuid()) @db.Uuid
   source          EntitySource
   externalId      String?                               @map("external_id")
@@ -434,6 +435,7 @@ model Place {
 }
 
 model Restaurant {
+  sourceImageUrl String? @map("source_image_url")
   id                  String                                @id @default(uuid()) @db.Uuid
   source              EntitySource
   externalId          String?                               @map("external_id")

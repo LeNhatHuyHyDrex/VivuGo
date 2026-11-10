@@ -275,14 +275,7 @@ extension CatalogDetailExtras on CatalogItem {
       provider == 'SERPAPI';
 
   /// "Nguồn: …" label for the provenance card.
-  String get sourceLabel {
-    if (isGoogleSourced) return 'Google Maps';
-    return switch (sourceKind) {
-      'VIVUGO' => isPartner ? 'Đối tác VivuGo' : 'VivuGo',
-      'MANUAL_IMPORT' => 'Dữ liệu tổng hợp',
-      _ => 'Chưa rõ nguồn',
-    };
-  }
+  String? get sourceLabel => sourceDisplayLabel(provider) ?? sourceDisplayLabel(sourceKind);
 
   /// Real rating only; external ratings carry their source.
   bool get hasRating => rating != null && rating! > 0;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, ChatCircleDots, Lightning, MapTrifold, PencilSimple, ShuffleAngular, Tag, Wallet } from '@phosphor-icons/react';
+import { ArrowRight, ChatCircleDots, Lightning, MapTrifold, PencilSimple, ShuffleAngular, Sparkle, Tag, Wallet } from '@phosphor-icons/react';
 import { apiClient } from '@/lib/api-client';
 import { Toggle } from '@/components/ui/admin-ui';
 import { KIND_LABEL, describeError, fmt, type Feature, type FeatureKey, type Hub } from './types';
@@ -12,6 +12,7 @@ const ICON: Record<FeatureKey, typeof ChatCircleDots> = {
   'plan.review_budget': Wallet,
   'plan.suggest_replacements': ShuffleAngular,
   'plan.estimate_price': Tag,
+  'personalization.ranker': Sparkle,
 };
 
 interface Props {
@@ -106,7 +107,7 @@ export default function FeaturesTab({ hub, reload, notify, fail, onOpen }: Props
 
       <div className="grid gap-5 xl:grid-cols-2">
         {hub.features.map((feature) => {
-          const Icon = ICON[feature.key];
+          const Icon = ICON[feature.key] ?? Sparkle;
           const kind = KIND_LABEL[feature.kind];
           const off = !feature.config.enabled || !hub.settings.enabled;
           return (

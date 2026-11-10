@@ -68,16 +68,6 @@ List<CatalogItem> buildSurveyDeck(List<CatalogItem> all, Random random,
   return picked.take(size).toList();
 }
 
-String _ratingSource(CatalogItem item) {
-  switch (item.sourceKind) {
-    case 'GOOGLE_PLACES':
-      return 'Google Maps';
-    case 'VIVUGO':
-      return 'VivuGo';
-    default:
-      return 'nguồn dữ liệu bên ngoài';
-  }
-}
 
 /// "Khảo sát sở thích": confirm styles + budget, then like / dislike 24 real
 /// catalog items. Choices are logged as `survey_like` / `survey_dislike`.
@@ -337,7 +327,7 @@ class _SurveyFlowState extends ConsumerState<_SurveyFlow> {
         ? 'Chưa có đánh giá'
         : '★ ${item.rating!.toStringAsFixed(1)}'
             '${item.reviewCount != null && item.reviewCount! > 0 ? ' (${item.reviewCount} đánh giá)' : ''}'
-            ' · theo ${_ratingSource(item)}';
+            '${sourceDisplayLabel(item.sourceKind) == null ? '' : ' · theo ${sourceDisplayLabel(item.sourceKind)}'}';
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(

@@ -20,6 +20,7 @@ const SAMPLE: Record<FeatureKey, string> = {
   'plan.review_budget': 'Tổng ước tính: 6.500.000 VND, ngân sách 5.000.000 VND, lưu trú 60%.',
   'plan.suggest_replacements': '',
   'plan.estimate_price': '',
+  'personalization.ranker': '',
 };
 
 export default function PlaygroundTab({ hub, feature, setFeature }: Props) {

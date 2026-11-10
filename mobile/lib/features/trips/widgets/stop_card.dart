@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/widgets.dart';
+import '../../../data/catalog.dart';
 import '../data/trip_models.dart';
 
 /// Colour per stop type (map pins + number badges).
@@ -170,10 +171,10 @@ class StopCard extends StatelessWidget {
                     text: 'Có thể đóng cửa lúc ${p.time}',
                     color: VBrand.danger,
                     small: true),
-              if (p.provider != null)
+              if (sourceDisplayLabel(p.provider) != null)
                 _Meta(
                     icon: Icons.verified_outlined,
-                    text: 'Nguồn: ${p.provider}',
+                    text: 'Nguồn: ${sourceDisplayLabel(p.provider)}',
                     small: true),
             ]),
           ],

@@ -893,7 +893,7 @@ export class CatalogService implements OnApplicationBootstrap {
       bookability: 'DISCOVERY_ONLY',
       verification: 'UNVERIFIED',
       isPartner: false,
-      media,
+      media: media.length ? media : this.sourceImage(item),
     });
   }
 
@@ -928,8 +928,14 @@ export class CatalogService implements OnApplicationBootstrap {
           : 'DISCOVERY_ONLY',
       verification: item.partnerStatus === 'ACTIVE' ? 'VERIFIED' : 'UNVERIFIED',
       isPartner: Boolean(item.partnerId),
-      media,
+      media: media.length ? media : this.sourceImage(item),
     });
+  }
+
+  private sourceImage(item: { source: string; name: string; sourceImageUrl?: string | null }): CatalogItem['media'] {
+    return item.source === 'GOOGLE_PLACES' && item.sourceImageUrl
+      ? [{ url: item.sourceImageUrl, width: 1000, height: 1000, alt: item.name, provenance: 'Google Maps' }]
+      : [];
   }
 
   private async loadAccommodationEvidence(

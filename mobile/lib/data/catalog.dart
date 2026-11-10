@@ -529,3 +529,10 @@ final forYouProvider = FutureProvider.autoDispose
       strOrNull(meta['requestId']),
       strOrNull(meta['modelVersion']));
 });
+
+String? sourceDisplayLabel(String? source) => switch (source?.toUpperCase()) {
+  'GOOGLE_PLACES' || 'SERPAPI' || 'GOOGLE MAPS' => 'Google Maps',
+  'VIVUGO' => 'VivuGo',
+  'MANUAL_IMPORT' => 'Nguồn tổng hợp',
+  _ => null,
+};

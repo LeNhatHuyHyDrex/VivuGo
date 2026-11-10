@@ -1,0 +1,133 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="14-trien-khai.drawio" name="14. Tri?n khai VivuGo ? c?u h?nh repository v? m?c ti?u tri?n khai">
+    <mxGraphModel dx="1600" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n1" value="14. Tri?n khai VivuGo ? c?u h?nh repository v? m?c ti?u tri?n khai" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;text;align=left;fontStyle=1;fontSize=13;" vertex="1" parent="1" tooltip="Ngu?n ??i chi?u: infrastructure/nginx/vivugo.conf; infrastructure/docker/docker-compose.yml; infrastructure/DEPLOYMENT_RUNBOOK.md; scripts/db-backup.sh">
+          <mxGeometry as="geometry" x="20" y="10" width="1560" height="30" />
+        </mxCell>
+        <mxCell id="n2" value="Vercel ? ??ch tri?n khai 3 giao di?n" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=white;strokeColor=#000000;swimlane;startSize=30;horizontal=1;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="30" y="70" width="470" height="340" />
+        </mxCell>
+        <mxCell id="n3" value="Web kh?ch h?ng ? Vite + React" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#dae8fc;strokeColor=#6c8ebf;shape=cube;" vertex="1" parent="n2">
+          <mxGeometry as="geometry" x="30" y="60" width="410" height="60" />
+        </mxCell>
+        <mxCell id="n4" value="C?ng qu?n tr? ? Next.js" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#dae8fc;strokeColor=#6c8ebf;shape=cube;" vertex="1" parent="n2">
+          <mxGeometry as="geometry" x="30" y="140" width="410" height="60" />
+        </mxCell>
+        <mxCell id="n5" value="C?ng ??i t?c ? Next.js" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#dae8fc;strokeColor=#6c8ebf;shape=cube;" vertex="1" parent="n2">
+          <mxGeometry as="geometry" x="30" y="220" width="410" height="60" />
+        </mxCell>
+        <mxCell id="n6" value="Thi?t b? Android&#10;APK Flutter" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#dae8fc;strokeColor=#6c8ebf;shape=cube;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="70" y="500" width="260" height="100" />
+        </mxCell>
+        <mxCell id="n7" value="VPS Linux" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=white;strokeColor=#000000;swimlane;startSize=30;horizontal=1;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="570" y="70" width="650" height="630" />
+        </mxCell>
+        <mxCell id="n8" value="Nginx reverse proxy&#10;HTTPS / TLS (c?u h?nh trong repo)" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#fff2cc;strokeColor=#d6b656;shape=cube;" vertex="1" parent="n7">
+          <mxGeometry as="geometry" x="30" y="60" width="590" height="80" />
+        </mxCell>
+        <mxCell id="n9" value="Docker&#10;Container backend NestJS API&#10;C?ng n?i b? 3000" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#dae8fc;strokeColor=#6c8ebf;shape=cube;" vertex="1" parent="n7">
+          <mxGeometry as="geometry" x="30" y="200" width="320" height="120" />
+        </mxCell>
+        <mxCell id="n10" value="D?ch v? kh?c tr?n VPS&#10;Ch?a c? b?ng ch?ng trong repository" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=white;strokeColor=#000000;dashed=1;" vertex="1" parent="n7">
+          <mxGeometry as="geometry" x="380" y="200" width="240" height="120" />
+        </mxCell>
+        <mxCell id="n11" value="scripts/db-backup.sh&#10;pg_dump ? gzip&#10;Ch?a x?c minh l?ch cron h?ng ng?y" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="n7">
+          <mxGeometry as="geometry" x="30" y="410" width="590" height="90" />
+        </mxCell>
+        <mxCell id="n12" value="Supabase&#10;PostgreSQL / PostGIS&#10;V?ng: ch?a x?c minh" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#d5e8d4;strokeColor=#82b366;shape=cylinder3;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1280" y="130" width="270" height="140" />
+        </mxCell>
+        <mxCell id="e13" value="HTTPS REST /v1" edge="1" parent="1" source="n2" target="n8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Helvetica;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;jumpStyle=arc;jumpSize=6;">
+          <mxGeometry as="geometry" relative="1" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="520" y="240" />
+              <mxPoint x="580" y="240" />
+              <mxPoint x="580" y="170" />
+            </Array>
+            <mxPoint as="offset" x="0" y="0" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e14" value="HTTPS /v1" edge="1" parent="1" source="n6" target="n8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Helvetica;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;jumpStyle=arc;jumpSize=6;">
+          <mxGeometry as="geometry" relative="1" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="350" y="550" />
+              <mxPoint x="510" y="550" />
+              <mxPoint x="510" y="170" />
+              <mxPoint x="580" y="170" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-20" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e15" value="proxy_pass" edge="1" parent="1" source="n8" target="n9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Helvetica;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0.5084745762711864;exitY=1;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;jumpStyle=arc;jumpSize=6;">
+          <mxGeometry as="geometry" relative="1" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="900" y="230" />
+              <mxPoint x="900" y="330" />
+              <mxPoint x="940" y="330" />
+            </Array>
+            <mxPoint as="offset" x="0" y="-60" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e16" value="Prisma / pooler" edge="1" parent="1" source="n9" target="n12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Helvetica;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;jumpStyle=arc;jumpSize=6;">
+          <mxGeometry as="geometry" relative="1" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="940" y="330" />
+              <mxPoint x="940" y="220" />
+              <mxPoint x="1260" y="220" />
+              <mxPoint x="1260" y="200" />
+            </Array>
+            <mxPoint as="offset" x="-40" y="20" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e17" value="DIRECT_URL (5432)&#10;??c d? li?u sao l?u" edge="1" parent="1" source="n12" target="n11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Helvetica;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.4444444444444444;entryPerimeter=1;jumpStyle=arc;jumpSize=6;">
+          <mxGeometry as="geometry" relative="1" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="1260" y="200" />
+              <mxPoint x="1210" y="200" />
+              <mxPoint x="1210" y="520" />
+            </Array>
+            <mxPoint as="offset" x="0" y="80" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n18" value="D?ch v? ngo?i" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=white;strokeColor=#000000;swimlane;startSize=30;horizontal=1;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="30" y="770" width="1520" height="230" />
+        </mxCell>
+        <mxCell id="n19" value="Firebase Authentication&#10;v? FCM" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="n18">
+          <mxGeometry as="geometry" x="20" y="80" width="230" height="80" />
+        </mxCell>
+        <mxCell id="n20" value="Cloudinary" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="n18">
+          <mxGeometry as="geometry" x="270" y="80" width="230" height="80" />
+        </mxCell>
+        <mxCell id="n21" value="PayOS" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="n18">
+          <mxGeometry as="geometry" x="520" y="80" width="230" height="80" />
+        </mxCell>
+        <mxCell id="n22" value="LLM provider&#10;OpenAI-compatible" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="n18">
+          <mxGeometry as="geometry" x="770" y="80" width="230" height="80" />
+        </mxCell>
+        <mxCell id="n23" value="SerpApi / Google Maps" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="n18">
+          <mxGeometry as="geometry" x="1020" y="80" width="230" height="80" />
+        </mxCell>
+        <mxCell id="n24" value="Open-Meteo&#10;WeatherAPI" style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="n18">
+          <mxGeometry as="geometry" x="1270" y="80" width="230" height="80" />
+        </mxCell>
+        <mxCell id="e25" value="HTTPS qua c?c adapter" edge="1" parent="1" source="n9" target="n18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Helvetica;fontSize=11;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;jumpStyle=arc;jumpSize=6;">
+          <mxGeometry as="geometry" relative="1" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="580" y="330" />
+              <mxPoint x="580" y="750" />
+              <mxPoint x="790" y="750" />
+            </Array>
+            <mxPoint as="offset" x="0" y="20" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n26" value="C?u h?nh ki?m ch?ng: infrastructure/nginx/vivugo.conf, docker/docker-compose.yml, scripts/db-backup.sh.&#10;Vercel l? ??ch trong t?i li?u; ch?a x?c minh domain *.vercel.app ?ang ch?y. Kh?ng t?m th?y c?u h?nh Caddy, cron h?ng ng?y ho?c b?ng ch?ng ap-southeast-1.&#10;Khung n?t ??t ?D?ch v? kh?c tr?n VPS? l? b?i c?nh ???c y?u c?u, ch?a x?c minh ?ng d?ng c? th?; kh?ng v? k?t n?i ph? thu?c." style="whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=12;shadow=0;text;align=left;verticalAlign=top;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="30" y="1020" width="1510" height="70" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

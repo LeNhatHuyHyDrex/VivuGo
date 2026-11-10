@@ -273,8 +273,8 @@ class _TitleBlock extends StatelessWidget {
           const SizedBox(height: 6),
           Row(children: [
             RatingPill(rating: item.rating, count: item.reviewCount),
-            const SizedBox(width: 6),
-            Flexible(
+            if (item.sourceLabel != null) const SizedBox(width: 6),
+            if (item.sourceLabel != null) Flexible(
                 child: Text('· ${item.sourceLabel}',
                     maxLines: 1, style: context.tt.bodySmall)),
           ]),
@@ -677,7 +677,7 @@ class _ProvenanceCard extends StatelessWidget {
     final c = context.vc;
     final fetched = item.fetchedAt;
     final lines = [
-      'Nguồn: ${item.sourceLabel}',
+      if (item.sourceLabel != null) 'Nguồn: ${item.sourceLabel}',
       if (fetched != null) 'Cập nhật ${formatDate(fetched)}',
       if (item.freshness == 'STALE') 'Thông tin có thể đã cũ',
     ];

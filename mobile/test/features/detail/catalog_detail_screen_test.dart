@@ -55,7 +55,7 @@ void main() {
         find.textContaining('1.250.000đ', findRichText: true), findsOneWidget);
     // No rating in the payload -> no rating stat is invented.
     expect(find.text('Đánh giá'), findsOneWidget); // only the tab
-    expect(find.text('Nguồn: Đối tác VivuGo · Cập nhật 11/10/2026'),
+    expect(find.text('Nguồn: VivuGo · Cập nhật 11/10/2026'),
         findsOneWidget);
     expect(find.text('Từ 14:00'), findsOneWidget);
 

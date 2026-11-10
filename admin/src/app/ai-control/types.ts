@@ -1,6 +1,6 @@
 import { ApiError, isAuthRequiredError } from '@/lib/api-client';
 
-export type FeatureKey = 'chatbot.web' | 'ai.planner' | 'plan.review_budget' | 'plan.suggest_replacements' | 'plan.estimate_price';
+export type FeatureKey = 'chatbot.web' | 'ai.planner' | 'plan.review_budget' | 'plan.suggest_replacements' | 'plan.estimate_price' | 'personalization.ranker';
 export type FeatureKind = 'LLM' | 'HYBRID' | 'RULES';
 
 export interface KnowledgeBlock {

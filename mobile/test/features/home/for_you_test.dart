@@ -5,6 +5,27 @@ import '../explore/fixtures.dart';
 import '../../support/test_app.dart';
 
 void main() {
+  testWidgets('weather switch works without a Scaffold ancestor',
+      (tester) async {
+    final backend = FakeBackend({
+      'GET /recommendations': {'data': [], 'meta': <String, Object?>{}}
+    });
+    await pumpScreen(tester, const ForYouSection(), backend: backend);
+    await settle(tester);
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.tap(find.byType(Switch));
+    await settle(tester);
+    expect(
+        backend.requests
+            .where((r) => r.url.path.endsWith('/recommendations'))
+            .last
+            .url
+            .queryParameters['weather'],
+        'rain');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   Map<String, Object?> item() => {
         ...catalogJson('beach', 'Bãi biển', 'PLACE'),
         'personalization': {
