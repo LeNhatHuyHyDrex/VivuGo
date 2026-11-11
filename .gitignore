@@ -186,3 +186,4 @@ ml/**/__pycache__/
 ml/data/
 ml/.env
 ml/.pytest_cache/
+docs/release/
