@@ -450,3 +450,8 @@
     transform: none;
   }
 }
+
+// Inside the profile page the column already sets the width.
+.embedded .container {
+  width: 100%;
+}

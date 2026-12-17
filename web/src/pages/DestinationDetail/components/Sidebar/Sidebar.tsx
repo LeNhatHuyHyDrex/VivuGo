@@ -10,6 +10,25 @@ import {
 import { useNavigate } from "react-router-dom";
 import styles from "./Sidebar.module.scss";
 import type { Destination } from "../../../../services/destinationService";
+import { isService } from "../../../../utils/places";
+
+// Ticket and tour sellers are outside businesses: show how to reach them, never a made-up price.
+const SellerContact: React.FC<{ data: Destination }> = ({ data }) => {
+  const phone = data.description.match(/Điện thoại: ([+\d][\d ().-]{7,})/)?.[1].trim();
+  const website = data.description.match(/Website: (https?:\/\/\S+)/)?.[1];
+  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.name}, ${data.location}`)}`;
+  return (
+    <div className={styles.sidebarCard}>
+      <div className={styles.widgetContent}>
+        <h4>Đặt vé / đặt tour</h4>
+        <p>VivuGo không bán vé này. Liên hệ trực tiếp nơi bán để hỏi giá và đặt chỗ.</p>
+        {phone && <a className={styles.contactBtn} href={`tel:${phone.replace(/[^+\d]/g, "")}`}>Gọi {phone}</a>}
+        {website && <a className={styles.contactBtn} href={website} target="_blank" rel="noopener noreferrer">Mở trang đặt chỗ</a>}
+        <a className={styles.contactBtn} href={maps} target="_blank" rel="noopener noreferrer">Xem trên Google Maps</a>
+      </div>
+    </div>
+  );
+};
 
 const Sidebar: React.FC<{ data: Destination }> = ({ data }) => {
   const navigate = useNavigate();
@@ -30,6 +49,8 @@ const Sidebar: React.FC<{ data: Destination }> = ({ data }) => {
   return (
     <aside className={styles.destRight}>
       <div className={styles.stickySidebar} data-aos="fade-left">
+        {isService(data.name) && <SellerContact data={data} />}
+
         {/* Map Widget */}
         <div className={`${styles.sidebarCard} ${styles.mapCardWidget}`}>
           <div className={styles.widgetMapImg}>

@@ -15,7 +15,7 @@ const FilterSection: React.FC<Props> = ({ onFilterChange, filters, onSubmit }) =
     { value: "all", label: "Tất cả địa điểm" },
     { value: "1", label: "Huế" },
     { value: "2", label: "Đà Nẵng" },
-    { value: "3", label: "Quảng Nam" },
+    { value: "3", label: "Hội An" },
   ];
 
   const priceOptions = [

@@ -77,6 +77,10 @@ const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: numbe
   return R * c; // Distance in km
 };
 
+/** The assistant writes **bold** names; show them as bold instead of raw asterisks. */
+const withBold = (text: string) =>
+  text.split(/\*\*([^*\n]+)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+
 const TypewriterText: React.FC<{ text: string, speed?: number, onUpdate?: () => void }> = ({ text, speed = 8, onUpdate }) => {
   const [displayedText, setDisplayedText] = useState('');
   const [index, setIndex] = useState(0);
@@ -94,7 +98,7 @@ const TypewriterText: React.FC<{ text: string, speed?: number, onUpdate?: () => 
 
   return (
     <span>
-      {displayedText}
+      {withBold(displayedText)}
       {index < text.length && <span className={styles.textCursor} />}
     </span>
   );
@@ -460,7 +464,7 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
       return shouldTypewrite ? (
         <TypewriterText text={text} onUpdate={scrollToBottom} />
       ) : (
-        <span>{text}</span>
+        <span>{withBold(text)}</span>
       );
     }
 
@@ -500,7 +504,7 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
                   <p>
                     {shouldTypewrite ? (
                       <TypewriterText text={description} onUpdate={scrollToBottom} />
-                    ) : description}
+                    ) : withBold(description)}
                   </p>
                 </div>
               </div>
@@ -510,7 +514,7 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
             <span key={i}>
               {shouldTypewrite ? (
                 <TypewriterText text={content} onUpdate={scrollToBottom} />
-              ) : content}
+              ) : withBold(content)}
             </span>
           );
         })}

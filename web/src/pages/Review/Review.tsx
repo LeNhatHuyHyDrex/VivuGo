@@ -1,3 +1,4 @@
+import { SAMPLE_AUTHOR } from "../../services/communityService";
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Airplane, Bed, ChatsCircle, MapPin, Sparkle, Star, UsersThree } from "@phosphor-icons/react";
@@ -73,7 +74,7 @@ const Review: React.FC = () => {
     const entries = feed.status === "fulfilled" ? feed.value : [];
     setPins(pinsFrom(entries));
     setStats({
-      trips: entries.length,
+      trips: entries.filter((entry) => entry.authorName !== SAMPLE_AUTHOR).length,
       stayCount: stays.status === "fulfilled" ? stays.value.summary.count : 0,
       siteAvg: site.status === "fulfilled" ? site.value.summary.avg : 0,
       siteCount: site.status === "fulfilled" ? site.value.summary.count : 0,

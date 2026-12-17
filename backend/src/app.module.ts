@@ -25,6 +25,7 @@ import { PartnersModule } from './partners/partners.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
 import { InteractionModule } from './interactions/interaction.module';
 import { PersonalizationModule } from './personalization/personalization.module';
+import { PayoutModule } from './payouts/payout.module';
 import { ContentModule } from './content/content.module';
 
 @Module({
@@ -59,6 +60,7 @@ import { ContentModule } from './content/content.module';
     ContentModule,
     InteractionModule,
     PersonalizationModule,
+    PayoutModule,
   ],
 })
 export class AppModule implements NestModule {

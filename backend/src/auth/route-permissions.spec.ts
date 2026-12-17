@@ -5,6 +5,7 @@ import { AdminOverviewController } from '../admin/admin-overview.controller';
 import { AdminPaymentController } from '../admin/admin-payment.controller';
 import { AdminReviewController } from '../admin/admin-review.controller';
 import { PartnerBookingController } from '../booking/partner-booking.controller';
+import { AdminPayoutController, PartnerPayoutController } from '../payouts/payout.controller';
 import { ClaimController } from '../claims/claim.controller';
 import { ListingController } from '../listings/listing.controller';
 import { MediaController } from '../media/media.controller';
@@ -24,6 +25,30 @@ interface RouteCase {
 }
 
 const ADMIN_ROUTES: RouteCase[] = [
+  {
+    route: 'GET /v1/admin/payouts',
+    controller: AdminPayoutController,
+    handler: 'overview',
+    permission: 'payment.read.global',
+  },
+  {
+    route: 'PUT /v1/admin/payouts/commission',
+    controller: AdminPayoutController,
+    handler: 'commission',
+    permission: 'payment.reconcile.global',
+  },
+  {
+    route: 'POST /v1/admin/payouts/:id/pay',
+    controller: AdminPayoutController,
+    handler: 'pay',
+    permission: 'payment.reconcile.global',
+  },
+  {
+    route: 'POST /v1/admin/payouts/:id/reject',
+    controller: AdminPayoutController,
+    handler: 'reject',
+    permission: 'payment.reconcile.global',
+  },
   {
     route: 'PUT /v1/admin/payments/mode',
     controller: AdminPaymentController,
@@ -93,6 +118,24 @@ const ADMIN_ROUTES: RouteCase[] = [
 ];
 
 const PARTNER_ROUTES: RouteCase[] = [
+  {
+    route: 'GET /v1/partner/payouts',
+    controller: PartnerPayoutController,
+    handler: 'summary',
+    permission: 'booking.read.property',
+  },
+  {
+    route: 'PUT /v1/partner/payouts/account',
+    controller: PartnerPayoutController,
+    handler: 'saveAccount',
+    permission: 'booking.read.property',
+  },
+  {
+    route: 'POST /v1/partner/payouts',
+    controller: PartnerPayoutController,
+    handler: 'request',
+    permission: 'booking.read.property',
+  },
   {
     route: 'POST /v1/partner/claims',
     controller: ClaimController,
@@ -346,6 +389,8 @@ const AUTHENTICATED_CONTROLLERS: ControllerClass[] = [
   MediaController,
   NotificationController,
   PartnerBookingController,
+  AdminPayoutController,
+  PartnerPayoutController,
   ProfileController,
 ];
 

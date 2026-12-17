@@ -33,11 +33,14 @@ export default function LocationFields({
     setError('');
     try {
       const q = [address, city, 'Việt Nam'].filter(Boolean).join(', ');
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=vn&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'vi' } });
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
       if (!res.ok) throw new Error('geocode failed');
-      const rows = (await res.json()) as Array<{ lat: string; lon: string }>;
-      if (!rows[0]) setError('Không tìm thấy toạ độ cho địa chỉ này. Bạn có thể nhập tay hoặc dùng vị trí hiện tại.');
-      else onChange(Number(rows[0].lat).toFixed(6), Number(rows[0].lon).toFixed(6));
+      const found = (await res.json()) as { point: [number, number] | null; approximate?: boolean };
+      if (!found.point) setError('Không tìm thấy toạ độ cho địa chỉ này. Bạn có thể nhập tay hoặc dùng vị trí hiện tại.');
+      else {
+        onChange(found.point[0].toFixed(6), found.point[1].toFixed(6));
+        if (found.approximate) setError('Chỉ tìm được vị trí gần đúng (theo tên đường hoặc khu vực). Hãy xem bản đồ và chỉnh lại nếu cần.');
+      }
     } catch {
       setError('Không tra được toạ độ lúc này.');
     } finally {
@@ -99,7 +102,7 @@ export default function LocationFields({
               title="Bản đồ vị trí"
               className="h-full min-h-[140px] w-full"
               loading="lazy"
-              src={`https://www.openstreetmap.org/export/embed.html?bbox=${ln - 0.006},${la - 0.004},${ln + 0.006},${la + 0.004}&layer=mapnik&marker=${la},${ln}`}
+              src={`https://maps.google.com/maps?q=${la},${ln}&z=16&hl=vi&output=embed`}
             />
           ) : (
             <div className="flex h-full min-h-[140px] items-center justify-center text-xs text-vivugo-neutral-500">Chưa có toạ độ</div>

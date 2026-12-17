@@ -8,6 +8,7 @@ import { AiToolService } from './ai-tool.service';
 import { ItineraryPlan, PlannerItem, PlannerRequest } from './ai.types';
 import { resolveCommonsImage } from './image-resolver';
 import { assignDays, pickLodging, scheduleDay, toMinutes } from './planner-schedule';
+import { isMealPlace, pickSights, popularity } from './planner-candidates';
 import { describeDayHours, isOpenDuring } from './opening-hours';
 
 const MAX_PLAN_DAYS = 14;
@@ -70,10 +71,11 @@ export class PlannerService {
     // Pools scale with the trip length so a 5-day trip is not recycled from 4 sights.
     const placeLimit = Math.min(dayCount * 3 + 3, 24);
     const restaurantLimit = Math.min(dayCount * 2 + 3, 16);
+    // Fetch a wide pool, then keep the best real sights and meal places (see planner-candidates).
     // Grounded candidates come from BOTH persisted admin data and live
     // provider discovery (SerpApi/Google), fanned out per entity type so map
     // providers return venues instead of the city itself.
-    const limits = { PLACE: placeLimit, RESTAURANT: restaurantLimit, ACCOMMODATION: 12 } as const;
+    const limits = { PLACE: 50, RESTAURANT: 50, ACCOMMODATION: 12 } as const;
     const searches = await Promise.all(
       (['PLACE', 'RESTAURANT', 'ACCOMMODATION'] as const).map((type) =>
         this.tools
@@ -109,8 +111,17 @@ export class PlannerService {
       : merged;
     // Preserve owned deduplication above; use catalog rank as the score tie-break.
     if (this.personalization) grounded = await this.personalization.scoreItems(actorId ?? null, grounded, { city: request.destination, date: request.startDate });
-    const places = grounded.filter((item: any) => item.type === 'PLACE');
-    const restaurants = grounded.filter((item: any) => item.type === 'RESTAURANT');
+    // A traveller's own selection is respected as is.
+    const allPlaces = grounded.filter((item: any) => item.type === 'PLACE');
+    const allRestaurants = grounded.filter((item: any) => item.type === 'RESTAURANT');
+    // A traveller with tastes or history keeps the model's order; scoreItems leaves score null when it is off.
+    const personal =
+      (grounded[0] as any)?.personalization?.score != null &&
+      (await this.personalization?.personalized?.(actorId ?? null)) === true;
+    const places = requestedIds.size > 0 ? allPlaces : pickSights(allPlaces as any[], personal).slice(0, placeLimit);
+    const mealPlaces = allRestaurants.filter((item: any) => isMealPlace(item.name));
+    const restaurants =
+      requestedIds.size > 0 ? allRestaurants : (mealPlaces.length > 0 ? mealPlaces : allRestaurants).slice(0, restaurantLimit);
     const stays = grounded.filter((item: any) => item.type === 'ACCOMMODATION');
     if (requestedIds.size > 0 && grounded.length === 0)
       throw new BadRequestException('Selected catalog items were not found for this destination.');
@@ -243,7 +254,7 @@ export class PlannerService {
         entity,
         kind,
         point: { lat: entity.location?.lat, lng: entity.location?.lng },
-        rating: Number(entity.rating?.avg ?? 0) || 0,
+        rating: popularity(entity),
         indoor: isIndoorVenue(entity),
       }));
     const placePool = asSchedulable(places, 'PLACE');

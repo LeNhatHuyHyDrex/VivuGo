@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CalendarBlank, CheckCircle, Users, XCircle, SpinnerGap } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
@@ -7,6 +7,7 @@ import styles from "./BookingWidget.module.scss";
 import {
   bookingErrorMessage,
   checkAvailability,
+  type AvailabilityResult,
   createBooking,
   fetchRoomTypes,
   type BookingRecord,
@@ -58,7 +59,7 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [checking, setChecking] = useState(false);
   const [booking, setBooking] = useState(false);
-  const [availability, setAvailability] = useState<{ available: boolean; message?: string; totalPriceMinor?: number; currency?: string } | null>(null);
+  const [availability, setAvailability] = useState<AvailabilityResult | null>(null);
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState<BookingRecord | null>(null);
   const [paid, setPaid] = useState(false);
@@ -84,19 +85,20 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
     [roomTypes, roomTypeId]
   );
 
-  const runAvailability = useCallback(async () => {
-    if (!roomTypeId || !checkIn || !checkOut) return;
-    setChecking(true);
+  // Quote as soon as the room, dates or room count change, so the price on screen is the one charged.
+  useEffect(() => {
+    if (!roomTypeId || !checkIn || !checkOut || checkOut <= checkIn) return;
+    let cancelled = false;
     setAvailability(null);
     setError("");
-    try {
-      const result = await checkAvailability(roomTypeId, checkIn, checkOut, rooms);
-      setAvailability(result);
-    } catch {
-      setError("Không kiểm tra được tình trạng phòng. Thử lại sau.");
-    } finally {
-      setChecking(false);
-    }
+    setChecking(true);
+    checkAvailability(roomTypeId, checkIn, checkOut, rooms)
+      .then((result) => !cancelled && setAvailability(result))
+      .catch(() => !cancelled && setError("Không kiểm tra được tình trạng phòng. Thử lại sau."))
+      .finally(() => !cancelled && setChecking(false));
+    return () => {
+      cancelled = true;
+    };
   }, [roomTypeId, checkIn, checkOut, rooms]);
 
   async function handleBook() {
@@ -205,10 +207,10 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
             <div className={styles.grid}>
               <label>
                 <span className={styles.labelText}>Loại phòng</span>
-                <select value={roomTypeId} onChange={(e) => { setRoomTypeId(e.target.value); setAvailability(null); }}>
+                <select value={roomTypeId} onChange={(e) => setRoomTypeId(e.target.value)}>
                   {roomTypes.map((room) => (
                     <option key={room.id} value={room.id}>
-                      {room.name} · {new Intl.NumberFormat("vi-VN").format(room.basePriceMinor)}đ/đêm
+                      {room.name}
                     </option>
                   ))}
                 </select>
@@ -217,12 +219,12 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
                 <label>
                   <span className={styles.labelText}><CalendarBlank size={16} /> Nhận phòng</span>
                   <input type="date" value={checkIn} min={todayPlus(0)}
-                    onChange={(e) => { setCheckIn(e.target.value); setAvailability(null); }} />
+                    onChange={(e) => setCheckIn(e.target.value)} />
                 </label>
                 <label>
                   <span className={styles.labelText}><CalendarBlank size={16} /> Trả phòng</span>
                   <input type="date" value={checkOut} min={checkIn}
-                    onChange={(e) => { setCheckOut(e.target.value); setAvailability(null); }} />
+                    onChange={(e) => setCheckOut(e.target.value)} />
                 </label>
               </div>
               <div className={styles.datesRow}>
@@ -234,7 +236,7 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
                 <label>
                   Số phòng
                   <input type="number" min={1} max={5} value={rooms}
-                    onChange={(e) => { setRooms(Math.max(1, Number(e.target.value) || 1)); setAvailability(null); }} />
+                    onChange={(e) => setRooms(Math.max(1, Number(e.target.value) || 1))} />
                 </label>
               </div>
               <label>
@@ -261,9 +263,18 @@ const BookingWidget: React.FC<Props> = ({ accommodationId, isAuthenticated, onRe
               </p>
             )}
 
-            <button type="button" className={styles.checkButton} onClick={() => void runAvailability()} disabled={checking}>
-              {checking ? "Đang kiểm tra…" : "Kiểm tra tình trạng phòng"}
-            </button>
+            {checking && <p className={styles.small}>Đang kiểm tra giá và phòng trống…</p>}
+
+            {availability?.nightly && availability.nightly.length > 0 && (
+              <ul className={styles.nightly}>
+                {availability.nightly.map((night) => (
+                  <li key={night.date}>
+                    <span>Đêm {new Date(`${night.date}T00:00:00`).toLocaleDateString("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit" })}</span>
+                    <strong>{formatPrice(night.priceMinor, availability.currency)}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {availability && (
               <div className={`${styles.availability} ${availability.available ? styles.ok : styles.no}`}>

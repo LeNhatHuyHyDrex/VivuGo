@@ -27,6 +27,7 @@ interface Props {
 
 import { useProfileHeader } from "./hooks/useProfileHeader";
 import { shareLink } from '../../../../utils/share';
+import { languageLabel } from "../../localeOptions";
 
 const ProfileHeader: React.FC<Props> = ({
   name,
@@ -124,7 +125,7 @@ const ProfileHeader: React.FC<Props> = ({
             </div>
             <div className={styles.statItem}>
               <MapPin size={18} weight="bold" />
-              {location}
+              {languageLabel(location)}
             </div>
           </div>
         </div>

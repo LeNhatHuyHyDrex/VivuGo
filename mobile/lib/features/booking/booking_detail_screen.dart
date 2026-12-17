@@ -146,7 +146,7 @@ class _Body extends ConsumerWidget {
           const _Notice(
               icon: Icons.science_outlined,
               color: VBrand.warning,
-              text: 'Thanh toán thử — không có tiền nào bị trừ.'),
+              text: 'Thanh toán demo'),
           const SizedBox(height: VSpace.sm),
         ],
         SectionCard(

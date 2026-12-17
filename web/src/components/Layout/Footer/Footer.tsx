@@ -92,7 +92,7 @@ const Footer: React.FC = () => {
 
         <div className={styles.footerBottom}>
           <div className={styles.footerBottomContent}>
-            <p>{site.copyright || `© ${new Date().getFullYear()} ${site.siteName}. Bảo lưu mọi quyền.`}</p>
+            <p>{site.copyright || `© ${new Date().getFullYear()} ${site.siteName}.`}</p>
           </div>
         </div>
       </div>

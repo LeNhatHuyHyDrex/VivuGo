@@ -25,6 +25,7 @@ import {
   Star,
   Path,
   MapTrifold,
+  HandCoins,
   X,
 } from '@phosphor-icons/react';
 import { useSession } from '@/lib/session';
@@ -37,6 +38,7 @@ const ICONS: Record<NavIcon, typeof House> = {
   partners: Handshake,
   stays: Bed,
   bookings: CalendarCheck,
+  payouts: HandCoins,
   community: ChatsCircle,
   media: Images,
   ai: Robot,

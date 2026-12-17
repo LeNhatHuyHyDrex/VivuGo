@@ -24,9 +24,9 @@ const ACCOMMODATION_TYPES = [
   { value: "HOMESTAY", label: "Homestay" },
   { value: "VILLA", label: "Villa" },
   { value: "RESORT", label: "Resort" },
-  { value: "HOSTEL", label: "Nhà nghỉ" },
+  { value: "HOSTEL", label: "Hostel" },
   { value: "APARTMENT", label: "Căn hộ" },
-  { value: "GUESTHOUSE", label: "Guesthouse" },
+  { value: "GUESTHOUSE", label: "Nhà nghỉ" },
 ];
 
 type SortMode = "relevance" | "price_asc" | "price_desc" | "rating" | "for_you";

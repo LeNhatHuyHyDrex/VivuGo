@@ -57,11 +57,11 @@ const ItineraryCard: React.FC<Props> = ({ data }) => {
         <div className={styles.overlayTags}>
           <span className={styles.priceBadge}>
             <Coins size={16} weight="fill" />
-            {budgetNum.toLocaleString()}đ
+            ~{budgetNum.toLocaleString("vi-VN")}đ / 2 người
           </span>
           <span className={styles.peopleBadge}>
             <Users size={16} weight="bold" />
-            Lộ trình mẫu
+            VivuGo gợi ý
           </span>
         </div>
         {data.averageRating != null && data.averageRating > 0 && (
@@ -110,7 +110,7 @@ const ItineraryCard: React.FC<Props> = ({ data }) => {
                         <div className={styles.stepInfo}>
                           <div className={styles.timeRow}>
                             <span className={styles.time}>{formatTime(act.startTime)}</span>
-                            <span className={styles.distance}>{act.type}</span>
+                            <span className={styles.distance}>{act.type === "restaurant" ? "Ăn uống" : act.type === "hotel" ? "Lưu trú" : "Tham quan"}</span>
                           </div>
                           <p className={styles.activity}>{act.name}</p>
                         </div>

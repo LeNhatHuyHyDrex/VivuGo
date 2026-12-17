@@ -1047,3 +1047,40 @@ Chi tiết và phần chưa kiểm được: `docs/release/BAO-CAO-KIEM-TRA.md`.
 - Dữ liệu: khôi phục ảnh hết hạn (log `backups/anh-khoi-phuc.log`); xoá ảnh chết của "HD Game".
 - Quản trị + đối tác: Antigravity sửa lỗi tải/trống, đăng xuất, chế độ tối, điện thoại; không đổi lời gọi API. Build + hooks lint sạch, đã `vercel deploy --prod`; chưa chạy thật khi đã đăng nhập.
 - Chưa commit.
+
+## 2026-12-17 — Sổ tay, toạ độ đối tác, thứ tự AI Planner (Claude Code)
+
+- Partner "Tìm từ địa chỉ": tra phía máy chủ (`partner/src/app/api/geocode/route.ts`), đã deploy Vercel, API trả toạ độ đúng.
+- Sửa lỗi do bản lọc planner cùng ngày: `pickSights` xếp theo độ phổ biến đã đè thứ tự của mô hình cá nhân hoá. Nay người có sở thích/lịch sử giữ thứ tự mô hình. Jest 620/620, build đạt. **CHƯA deploy lên VPS.**
+- Sổ tay (`sổ tay học/so-tay-bao-ve-vivugo.html`, artifact https://claude.ai/artifact/5dACmsPxkdipSStHCrLmDX, đang công khai): thêm tab "AI tự train", mục Firebase và thay đổi mới nhất; sửa 780 thành 795, APK 1.4.2, hạn mức dịch vụ, chữ thanh toán; sửa tràn ngang trên điện thoại.
+- Chưa commit/push các thay đổi từ sau commit 966799c.
+
+## 2026-12-17 — Chi trả đối tác (hoa hồng) và sửa hộp thoại bị đè (Claude Code)
+
+- Backend `backend/src/payouts/`: tài khoản nhận tiền, yêu cầu rút, duyệt/từ chối, hoa hồng (mặc định 10%, sửa ở trang quản trị, chốt theo từng yêu cầu). Migration `202612170001_partner_payouts` (3 bảng mới, RLS bật). Một đơn chỉ được chi một lần (`payout_items.booking_id` unique).
+- Chế độ thật: chỉ tính đơn PayOS/VietQR đã thanh toán và khách đã trả phòng. Chế độ demo: chỉ tính đơn MOCK, gắn nhãn demo.
+- Hệ thống không tự chuyển tiền: quản trị chuyển bằng app ngân hàng (VietQR tạo tại chỗ) rồi ghi mã giao dịch.
+- Trang mới `/payouts` ở partner và admin. Sửa: hộp thoại bị header đè (fill-mode `fade-in`) và nền mờ hở 24px (`.fixed.inset-0 { margin:0 }`).
+- Đã deploy: VPS (kèm bản sửa thứ tự AI Planner còn treo), Vercel partner + admin. Bản dist cũ: `/opt/vivugo/dist.prev-payouts`.
+- Kiểm tra: jest 634/634, nest build, next build hai trang, chụp giao diện với dữ liệu giả, chạy cả luồng trên DB thật trong giao dịch đã rollback.
+- Chưa kiểm tra: đăng nhập thật trên bản deploy, tải ảnh QR lên Cloudinary, quét VietQR bằng app ngân hàng.
+- Chưa commit/push.
+- Thêm sau đó: khung viết bài quảng bá (partner) tải được ảnh bìa từ máy (`partnerApi.uploadImage`), đã deploy partner; thử với máy chủ giả, chưa thử tải thật.
+
+## 2026-12-17 — Trang cá nhân + nhà hàng đối tác mẫu (Claude Code)
+
+- Web: ngôn ngữ/múi giờ là danh sách chọn; sửa upload avatar (web đọc `res.data.status` mà backend không trả nên báo lỗi dù đã lưu); "Đánh giá của tôi" gồm cả đánh giá trang web và chuyến đi; thêm tab "Đặt phòng của tôi"; Khám phá > Nhà hàng xếp chỗ nhận đặt bàn lên đầu (`?category=food`); trang chi tiết nhà hàng hiện giá và giờ.
+- Backend: `GET /v1/community/my-ratings`; catalog trả thêm `priceRange`.
+- Dữ liệu (đã ghi vào DB thật): `backend/scripts/seed-demo-restaurants.mjs` tạo 6 nhà hàng mẫu (tên tự đặt); "Bếp Quê Xứ Quảng" thuộc tài khoản đối tác "Nhà nghỉ Huy lê".
+- Kiểm tra: jest 634/634, build backend + web, chạy giao diện trang cá nhân với API giả.
+- Đã deploy 17/12: VPS (4 file catalog + community, bản cũ `/opt/vivugo/dist.prev-profile`) và Vercel web. Trang cá nhân chưa thử bằng đăng nhập thật. Chưa commit. App mobile không đổi.
+
+## 2026-12-17 — Nhà nghỉ, đặt bàn, gợi ý nổi bật, dữ liệu Đà Lạt, APK 1.5
+
+- Nhãn lưu trú: web và app nay dùng GUESTHOUSE = "Nhà nghỉ", HOSTEL = "Hostel" (giống partner/admin). Trước đó web gắn "Nhà nghỉ" cho HOSTEL.
+- Menu tài khoản web có "Đặt bàn của tôi" (`/profile?tab=reservations`); tab trang cá nhân nay đi theo URL. Sửa khung đặt bàn bị tràn.
+- `/featured/home-highlights`: admin chưa chọn gì thì trả danh sách xen kẽ điểm đến / lưu trú / nhà hàng theo điểm × log10(số đánh giá) (`content/featured-popular.ts`).
+- Đà Lạt: `backend/scripts/seed-dalat.mjs` (đã chạy, dữ liệu đang ở Supabase): 20 điểm, 20 nhà hàng, 12 chỗ ở từ Google Maps + 3 chỗ ở, 3 nhà hàng mẫu đặt được. Thêm Đà Lạt vào bộ lọc web và app. SerpApi: key 1 hết, key 2 còn khoảng 9 lượt.
+- App: hàng "Gợi ý nổi bật", "Đánh giá của tôi" gồm cả đánh giá trang web và chuyến đi. APK `docs/release/VivuGo-1.5.apk` (chưa cài thử trên máy thật).
+- Kiểm tra: backend 635 test qua, web build qua, Flutter analyze sạch + 156 test qua, khung đặt bàn không tràn ở 375/1100/1366px.
+- Đã deploy backend (VPS) và web (Vercel) ngày 2026-12-17, kiểm tra bản live: lọc "Nhà nghỉ" có Huy lê, gợi ý nổi bật xen kẽ, khung đặt bàn không tràn. Bản backend cũ: /opt/vivugo/backend/../dist.prev-featured. Đã commit và push.

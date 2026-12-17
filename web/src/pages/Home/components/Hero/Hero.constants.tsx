@@ -10,6 +10,7 @@ export const VIETNAM_PROVINCES: Province[] = [
 
 /** Khu vực/điểm đến phổ biến ngoài danh sách tỉnh; id = chính tên để Planner dùng nguyên văn. */
 export const POPULAR_AREAS: Province[] = [
+  { id: "Đà Lạt", name: "Đà Lạt", desc: "Thành phố ngàn thông, se lạnh", icon: <HouseLine color="#22c55e" weight="bold" /> },
   { id: "Hội An", name: "Hội An", desc: "Phố cổ đèn lồng", icon: <HouseLine color="#f59e0b" weight="bold" /> },
   { id: "Sơn Trà", name: "Sơn Trà", desc: "Bán đảo xanh bên bờ biển Đà Nẵng", icon: <Waves color="#0ea5e9" weight="bold" /> },
   { id: "Mỹ Sơn", name: "Mỹ Sơn", desc: "Thánh địa Chăm cổ, Quảng Nam", icon: <Buildings color="#a855f7" weight="bold" /> },

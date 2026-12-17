@@ -30,6 +30,7 @@ import {
   type CommunityComment,
   type CommunityEntry,
 } from "../../../services/communityService";
+import { SAMPLE_AUTHOR } from "../../../services/communityService";
 import { getUserTrips, publishItinerary, type SavedTrip } from "../../../services/itineraryService";
 import { formatVnd, totalTripCost, tripToState } from "../../ItineraryDetail/itineraryModel";
 import { Avatar, SafeImg, failToast, formatDate, timeAgo, type TabProps } from "./shared";
@@ -46,7 +47,7 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 const coverOf = (trip: SavedTrip): string | undefined =>
-  trip.items.find((item: Item) => item.kind === "ACCOMMODATION" && item.imageUrl)?.imageUrl ??
+  trip.items.find((item: Item) => item.kind === "PLACE" && item.imageUrl)?.imageUrl ??
   trip.items.find((item: Item) => typeof item.imageUrl === "string" && item.imageUrl)?.imageUrl;
 
 const costOf = (trip: SavedTrip): number => {
@@ -120,6 +121,7 @@ const TripsTab: React.FC<TabProps> = ({ viewerId, needLogin, onChanged }) => {
   }, [load]);
 
   const open = feed?.find((entry) => entry.trip.id === openId) ?? null;
+  const shared = feed?.filter((entry) => entry.authorName !== SAMPLE_AUTHOR) ?? null;
 
   const replaceEntry = (entry: CommunityEntry) =>
     setFeed((current) => current?.map((e) => (e.trip.id === entry.trip.id ? { ...e, ...entry } : e)) ?? current);
@@ -259,9 +261,9 @@ const TripsTab: React.FC<TabProps> = ({ viewerId, needLogin, onChanged }) => {
         </div>
       )}
 
-      {feed === null ? (
+      {shared === null ? (
         <div className={styles.grid}>{[0, 1, 2].map((i) => <div key={i} className={styles.skeleton} />)}</div>
-      ) : feed.length === 0 && !error ? (
+      ) : shared.length === 0 && !error ? (
         <div className={styles.empty}>
           <div className={styles.emptyIcon}><MapPin size={30} weight="duotone" /></div>
           <h3>Chưa có chuyến đi nào được chia sẻ</h3>
@@ -269,7 +271,7 @@ const TripsTab: React.FC<TabProps> = ({ viewerId, needLogin, onChanged }) => {
         </div>
       ) : (
         <div className={styles.grid}>
-          {feed.map((entry) => (
+          {shared.map((entry) => (
             <TripCard
               key={entry.trip.id}
               entry={entry}
@@ -327,7 +329,7 @@ const TripCard: React.FC<CardProps> = ({ entry, isOwner, liking, onOpen, onLike,
           <span className={styles.rating}><Star size={13} weight="fill" /> {entry.averageRating.toFixed(1)}</span>
         ) : null}
         <div className={styles.overlay}>
-          <span className={styles.price}><Wallet size={14} weight="bold" /> {cost > 0 ? formatVnd(cost) : "Chưa có giá"}</span>
+          <span className={styles.price}><Wallet size={14} weight="bold" /> {cost > 0 ? formatVnd(cost) : trip.budgetMinor ? `Ngân sách ~${formatVnd(Number(trip.budgetMinor))}` : "Chưa có giá"}</span>
           <span className={styles.glassTag}><CalendarBlank size={13} weight="bold" /> {days.length} ngày</span>
         </div>
       </div>
@@ -492,14 +494,14 @@ const TripModal: React.FC<ModalProps> = ({ entry, viewerId, needLogin, liking, o
           <button className={styles.close} onClick={onClose} aria-label="Đóng"><X size={20} weight="bold" /></button>
           <div className={styles.heroInfo}>
             <span className={styles.eyebrow} style={{ background: "rgba(255,255,255,0.18)", color: "#fff", marginBottom: 0 }}>
-              Chuyến đi cộng đồng
+              {entry.authorName === SAMPLE_AUTHOR ? "Lịch trình gợi ý" : "Chuyến đi cộng đồng"}
             </span>
             <h2>{trip.title}</h2>
             <div className={styles.chips}>
               <span className={styles.chip}><MapPin size={14} weight="bold" /> {trip.destination || "Việt Nam"}</span>
               <span className={styles.chip}><CalendarBlank size={14} weight="bold" /> {days.length} ngày</span>
               {trip.travelers ? <span className={styles.chip}><UsersThree size={14} weight="bold" /> {trip.travelers} người</span> : null}
-              <span className={styles.chip}><Wallet size={14} weight="bold" /> {cost > 0 ? formatVnd(cost) : "Chưa có giá"}</span>
+              <span className={styles.chip}><Wallet size={14} weight="bold" /> {cost > 0 ? formatVnd(cost) : trip.budgetMinor ? `Ngân sách ~${formatVnd(Number(trip.budgetMinor))}` : "Chưa có giá"}</span>
             </div>
           </div>
         </div>

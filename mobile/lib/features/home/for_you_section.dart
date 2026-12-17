@@ -82,7 +82,7 @@ class _ForYouSectionState extends ConsumerState<ForYouSection> {
                       child: InkWell(
                           onTap: () => context.push('/survey'),
                           child: Text(
-                              'Gợi ý nổi bật · Làm khảo sát để cá nhân hoá',
+                              'Làm khảo sát để gợi ý hợp với bạn hơn',
                               style: context.tt.bodyMedium
                                   ?.copyWith(color: c.primaryText)))),
               orElse: () => const SizedBox.shrink())),

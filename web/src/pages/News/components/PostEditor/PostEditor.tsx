@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import styles from "./PostEditor.module.scss";
 import type { NewsAttachedTrip, NewsItem } from "../../types";
 import { getShareableTrips, submitNewsPost, updateNewsPost } from "../../../../services/newsService";
+import { uploadPostImage } from "../../../../services/profileService";
 
 const CATEGORIES = ["Điểm đến", "Ẩm thực", "Mẹo du lịch", "Sự kiện", "Cảm hứng"];
 const MAX_TRIPS = 5;
@@ -31,6 +32,22 @@ const PostEditor: React.FC<Props> = ({ initial, onClose, onSaved }) => {
   const [trips, setTrips] = useState<NewsAttachedTrip[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [uploading, setUploading] = useState(false);
+
+  const pickCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setUploading(true);
+    try {
+      setImage(await uploadPostImage(file));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không tải được ảnh lên.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -108,15 +125,20 @@ const PostEditor: React.FC<Props> = ({ initial, onClose, onSaved }) => {
             </label>
           </div>
 
-          <label className={styles.field}>
-            <span>Ảnh bìa (đường dẫn http/https)</span>
-            <input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." inputMode="url" />
-          </label>
+          <div className={styles.field}>
+            <span>Ảnh bìa</span>
+            <label className={styles.uploadBtn}>
+              <input type="file" accept="image/*" onChange={pickCover} disabled={uploading} hidden />
+              {uploading ? "Đang tải ảnh..." : image ? "Đổi ảnh khác" : "Chọn ảnh từ máy"}
+            </label>
+            {image && <img className={styles.coverPreview} src={image} alt="Ảnh bìa đã chọn" />}
+            <input value={image} onChange={(e) => setImage(e.target.value)} placeholder="Hoặc dán đường dẫn ảnh https://..." inputMode="url" aria-label="Đường dẫn ảnh bìa" />
+          </div>
 
           <label className={styles.field}>
             <span>Nội dung</span>
             <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={10} maxLength={20000} placeholder="Chia sẻ trải nghiệm, mẹo và gợi ý của bạn..." />
-            <small>{content.length}/20000 ký tự. Văn bản thuần, không hỗ trợ HTML.</small>
+            <small>{content.length}/20000 ký tự. Văn bản thuần.</small>
           </label>
 
           <fieldset className={styles.trips}>
@@ -145,7 +167,7 @@ const PostEditor: React.FC<Props> = ({ initial, onClose, onSaved }) => {
           <p className={styles.hint}>Bài viết sẽ ở trạng thái "Đang chờ duyệt" cho đến khi quản trị viên phê duyệt.</p>
           <div className={styles.actions}>
             <button type="button" className={styles.ghost} onClick={onClose}>Hủy</button>
-            <button type="submit" className={styles.primary} disabled={saving}>
+            <button type="submit" className={styles.primary} disabled={saving || uploading}>
               {saving ? "Đang gửi..." : initial ? "Gửi lại để duyệt" : "Gửi bài"}
             </button>
           </div>

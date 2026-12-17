@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { AuthenticatedUser } from '../auth/auth.types';
 import { CatalogService } from '../catalog/catalog.service';
 import { CatalogEntityType, CatalogItem } from '../catalog/catalog.types';
+import { mixPopular } from './featured-popular';
 import { PrismaService } from '../database/prisma.service';
 import { auditCuration } from './content-audit';
 
@@ -30,7 +31,7 @@ export class FeaturedService {
     return row?.maxItems ?? DEFAULT_MAX_ITEMS;
   }
 
-  /** Public: ordered, active, still-ACTIVE catalog items limited to the configured count. Empty => caller falls back. */
+  /** Public: the admin's picks when there are any; otherwise the best known sights, stays and restaurants, alternating. */
   async publicList(section: FeaturedSectionKey = 'HOME_HIGHLIGHTS'): Promise<{ data: CatalogItem[]; curated: boolean; maxItems: number }> {
     const [max, rows] = await Promise.all([
       this.maxItems(section),
@@ -40,8 +41,11 @@ export class FeaturedService {
       }),
     ]);
     const items = await this.catalog.resolvePersisted(rows.map((row) => ({ type: row.entityType, id: row.entityId })));
-    const data = items.slice(0, max);
-    return { data, curated: data.length > 0, maxItems: max };
+    if (items.length > 0) return { data: items.slice(0, max), curated: true, maxItems: max };
+    const [PLACE, ACCOMMODATION, RESTAURANT] = await Promise.all(
+      (['PLACE', 'ACCOMMODATION', 'RESTAURANT'] as const).map(async (type) => (await this.catalog.listAllPersisted({ type })).data),
+    );
+    return { data: mixPopular({ PLACE, ACCOMMODATION, RESTAURANT }, max), curated: false, maxItems: max };
   }
 
   async adminList(sectionRaw: unknown) {

@@ -219,7 +219,12 @@ class _Content extends StatelessWidget {
           VBadge('${trip.dayCount} ngày', icon: Icons.calendar_today_outlined),
           if (trip.travelers != null)
             VBadge('${trip.travelers} người', icon: Icons.group_outlined),
-          VBadge(cost > 0 ? formatVnd(cost) : 'Chưa có giá',
+          VBadge(
+              cost > 0
+                  ? formatVnd(cost)
+                  : trip.budgetMinor != null
+                      ? '~${formatVnd(trip.budgetMinor!.round())}'
+                      : 'Chưa có giá',
               icon: Icons.payments_outlined),
         ]),
         const SizedBox(height: VSpace.md),

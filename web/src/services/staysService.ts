@@ -61,9 +61,9 @@ const ACCOMMODATION_LABELS: Record<string, string> = {
   HOMESTAY: "Homestay",
   VILLA: "Villa",
   RESORT: "Resort",
-  HOSTEL: "Nhà nghỉ",
+  HOSTEL: "Hostel",
   APARTMENT: "Căn hộ",
-  GUESTHOUSE: "Guesthouse",
+  GUESTHOUSE: "Nhà nghỉ",
 };
 
 export function accommodationLabel(type?: string): string {

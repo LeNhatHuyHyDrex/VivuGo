@@ -35,14 +35,8 @@ export const useProfileHeader = (onAvatarUpdate?: (newUrl: string) => void) => {
 
     try {
       setIsUploading(true);
-      const res = await uploadImage(file);
-      if (res.data && res.data.status === 200 && res.data.data) {
-        const path = res.data.data as string;
-        onAvatarUpdate?.(path);
-        toast.success(res.data.message || "Cập nhật ảnh đại diện thành công!");
-      } else {
-        toast.error(res.data?.message || "Không thể tải ảnh lên.");
-      }
+      onAvatarUpdate?.(await uploadImage(file));
+      toast.success("Cập nhật ảnh đại diện thành công!");
     } catch (error: any) {
       console.error("Lỗi khi tải ảnh lên:", error);
       toast.error(error.response?.data?.message || "Không thể tải ảnh lên. Vui lòng thử lại!");

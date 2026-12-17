@@ -4,7 +4,7 @@ import {
   Sparkle,
   CaretDown,
   UserCircle,
-  MapTrifoldIcon,
+  MapTrifoldIcon, ForkKnifeIcon,
   SignOut,
   List,
   X,
@@ -182,6 +182,9 @@ const Navbar: React.FC = () => {
                 <Link to="/bookings" className={styles.dropdownItem}>
                   <CreditCard size={20} /> Đặt phòng của tôi
                 </Link>
+                <Link to="/profile?tab=reservations" className={styles.dropdownItem}>
+                  <ForkKnifeIcon size={20} /> Đặt bàn của tôi
+                </Link>
                 {hasRole("PARTNER") && (
                   <a href={PARTNER_PORTAL_URL} className={styles.dropdownItem} target="_blank" rel="noopener noreferrer">
                     <Storefront size={20} /> Cổng đối tác
@@ -268,6 +271,9 @@ const Navbar: React.FC = () => {
                   <Link to="/bookings" className={styles.mobileMenuItem} onClick={() => setIsMenuOpen(false)}>
                     <CreditCard size={22} weight="bold" /> <span>Đặt phòng của tôi</span>
                   </Link>
+                  <Link to="/profile?tab=reservations" className={styles.mobileMenuItem} onClick={() => setIsMenuOpen(false)}>
+                    <ForkKnifeIcon size={22} weight="bold" /> <span>Đặt bàn của tôi</span>
+                  </Link>
                   {hasRole("PARTNER") && (
                     <a href={PARTNER_PORTAL_URL} className={styles.mobileMenuItem} onClick={() => setIsMenuOpen(false)} target="_blank" rel="noopener noreferrer">
                       <Storefront size={22} weight="bold" /> <span>Cổng đối tác</span>
@@ -296,7 +302,7 @@ const Navbar: React.FC = () => {
                 {site.socialLinks.instagram && <a href={site.socialLinks.instagram} target="_blank" rel="noreferrer" aria-label="Instagram"><InstagramLogo size={24} weight="fill" /></a>}
                 {site.socialLinks.youtube && <a href={site.socialLinks.youtube} target="_blank" rel="noreferrer" aria-label="YouTube"><YoutubeLogo size={24} weight="fill" /></a>}
               </div>
-              <div className={styles.footerCopy}>{site.copyright || `© ${new Date().getFullYear()} ${site.siteName}. Bảo lưu mọi quyền.`}</div>
+              <div className={styles.footerCopy}>{site.copyright || `© ${new Date().getFullYear()} ${site.siteName}.`}</div>
             </div>
           </div>
         </div>

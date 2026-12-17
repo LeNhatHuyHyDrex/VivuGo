@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import AOS from "aos";
 import { getProfile } from "../../../services/profileService";
 import type { ProfileData } from "../../../services/profileService";
@@ -10,7 +11,9 @@ import type { UserProfile } from "../types";
 export const useProfile = () => {
   const { user, refresh } = useSession();
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get("tab") || "info");
+  const [params, setParams] = useSearchParams();
+  const activeTab = params.get("tab") || "info";
+  const setActiveTab = (tab: string) => setParams({ tab }, { replace: true });
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);

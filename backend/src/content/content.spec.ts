@@ -29,6 +29,7 @@ describe('FeaturedService', () => {
     };
     const catalog = {
       resolvePersisted: jest.fn(async (refs: Array<{ id: string }>) => catalogItems.filter((c) => refs.some((r) => r.id === c.id))),
+      listAllPersisted: jest.fn().mockResolvedValue({ data: [] }),
     };
     return { prisma, catalog, service: new FeaturedService(prisma as never, catalog as never) };
   };

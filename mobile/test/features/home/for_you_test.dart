@@ -77,7 +77,7 @@ void main() {
         const Scaffold(body: SingleChildScrollView(child: ForYouSection())),
         backend: backend);
     await settle(tester);
-    expect(find.text('Gợi ý nổi bật · Làm khảo sát để cá nhân hoá'),
+    expect(find.text('Làm khảo sát để gợi ý hợp với bạn hơn'),
         findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });

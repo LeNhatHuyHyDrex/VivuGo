@@ -80,7 +80,7 @@ const DemoPay: React.FC = () => {
     <main className={styles.page}>
       <section className={styles.card}>
         <div className={styles.ribbon}>
-          <Flask size={18} weight="fill" /> CHẾ ĐỘ DEMO — KHÔNG TRỪ TIỀN THẬT
+          <Flask size={18} weight="fill" /> THANH TOÁN DEMO
         </div>
         <h1>VivuGo Pay thử nghiệm</h1>
 

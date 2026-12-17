@@ -10,6 +10,8 @@ export const metadata: Metadata = {
     template: '%s | VivuGo Admin',
   },
   description: 'Quản trị nền tảng du lịch VivuGo.',
+  // An internal console: keep it out of search results.
+  robots: { index: false, follow: false },
 };
 
 /**

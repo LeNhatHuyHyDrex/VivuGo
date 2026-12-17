@@ -76,7 +76,8 @@ const countdown = (ms: number) => {
 const StatusIcon: React.FC<{ tone: Tone }> = ({ tone }) =>
   tone === "bad" ? <XCircle size={14} weight="fill" /> : tone === "pending" ? <Clock size={14} weight="fill" /> : <CheckCircle size={14} weight="fill" />;
 
-const MyBookings: React.FC = () => {
+/** Also shown as the "Đặt phòng của tôi" tab of the profile page (`embedded`: no page hero). */
+const MyBookings: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const [bookings, setBookings] = useState<MyBooking[] | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -164,12 +165,15 @@ const MyBookings: React.FC = () => {
     }
   }
 
+  const Wrapper = embedded ? "div" : "main";
   return (
-    <main className={styles.page}>
-      <header className={styles.hero}>
-        <h1>Đặt phòng của tôi</h1>
-        <p>Theo dõi trạng thái, thanh toán và quản lý các kỳ nghỉ bạn đã đặt trên VivuGo.</p>
-      </header>
+    <Wrapper className={embedded ? styles.embedded : styles.page}>
+      {!embedded && (
+        <header className={styles.hero}>
+          <h1>Đặt phòng của tôi</h1>
+          <p>Theo dõi trạng thái, thanh toán và quản lý các kỳ nghỉ bạn đã đặt trên VivuGo.</p>
+        </header>
+      )}
 
       <div className={styles.container}>
         {returning && (stillPending ? (
@@ -254,7 +258,7 @@ const MyBookings: React.FC = () => {
                 <span className={styles.chip} data-tone={chipTone}>
                   <StatusIcon tone={chipTone} /> {holdExpired ? "Hết hạn giữ phòng" : BOOKING_STATUS_LABEL[booking.status] ?? booking.status}
                 </span>
-                {booking.demoPayment && <span className={styles.chip} data-tone="pending">Thanh toán thử · không trừ tiền</span>}
+                {booking.demoPayment && <span className={styles.chip} data-tone="pending">Thanh toán demo</span>}
               </div>
 
               <div className={styles.meta}>
@@ -328,7 +332,7 @@ const MyBookings: React.FC = () => {
           </div>
         </div>
       )}
-    </main>
+    </Wrapper>
   );
 };
 

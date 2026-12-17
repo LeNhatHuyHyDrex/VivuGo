@@ -84,6 +84,17 @@ export class CommunityService {
     return this.toEntry(trip, userId);
   }
 
+  /** The caller's own stars on community trips, for "Đánh giá của tôi". */
+  async myRatings(userId: string) {
+    const rows = await this.prisma.tripRating.findMany({
+      where: { userId },
+      include: { trip: { select: { title: true } } },
+      orderBy: { updatedAt: 'desc' },
+      take: 100,
+    });
+    return rows.map((r) => ({ tripId: r.tripId, title: r.trip.title, score: r.score, createdAt: r.createdAt.toISOString() }));
+  }
+
   async rate(tripId: string, userId: string, score: number): Promise<CommunityEntry> {
     await this.trips.get(tripId, userId);
     if (!Number.isInteger(score) || score < 1 || score > 5) throw new BadRequestException('Rating must be an integer from 1 to 5.');

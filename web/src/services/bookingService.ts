@@ -28,6 +28,8 @@ export interface AvailabilityResult {
   totalPriceMinor?: number;
   currency?: string;
   message?: string;
+  /** Nightly price of each night of the stay (date overrides already applied). */
+  nightly?: Array<{ date: string; priceMinor: number }>;
 }
 
 export interface BookingRecord {
@@ -77,7 +79,12 @@ export async function checkAvailability(
 ): Promise<AvailabilityResult> {
   // Backend contract: { available, nights, subtotal: { amountMinor, currency } }.
   const response = await instance.get<{
-    data: { available: boolean; nights?: number; subtotal?: { amountMinor: number; currency?: string } };
+    data: {
+      available: boolean;
+      nights?: number;
+      subtotal?: { amountMinor: number; currency?: string };
+      days?: Array<{ stayDate: string; price: { amountMinor: number } }>;
+    };
   }>(`/accommodations/${roomTypeId}/availability`, {
     params: { check_in: checkIn, check_out: checkOut, rooms: String(rooms) },
   });
@@ -88,6 +95,7 @@ export async function checkAvailability(
     nights: data.nights,
     totalPriceMinor: data.subtotal?.amountMinor,
     currency: data.subtotal?.currency,
+    nightly: data.days?.map((day) => ({ date: day.stayDate, priceMinor: day.price.amountMinor })),
   };
 }
 

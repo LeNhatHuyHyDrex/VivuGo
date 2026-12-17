@@ -476,6 +476,8 @@ class _BookingFlowState extends ConsumerState<BookingFlow>
             padding: const EdgeInsets.only(bottom: VSpace.sm),
             child: _RoomCard(
               room: r,
+              checkIn: _checkIn,
+              checkOut: _checkOut,
               selected: r.id == room.id,
               onTap: () => _change(() {
                 _roomTypeId = r.id;
@@ -731,8 +733,8 @@ class _BookingFlowState extends ConsumerState<BookingFlow>
                         onPressed: () async {
                           final uri = p.checkoutUri;
                           if (uri == null) {
-                            showSnack(context,
-                                'Không mở được trang thanh toán.',
+                            showSnack(
+                                context, 'Không mở được trang thanh toán.',
                                 error: true);
                             return;
                           }
@@ -740,14 +742,14 @@ class _BookingFlowState extends ConsumerState<BookingFlow>
                             final ok = await launchUrl(uri,
                                 mode: LaunchMode.externalApplication);
                             if (!ok && mounted) {
-                              showSnack(context,
-                                  'Không mở được trang thanh toán.',
+                              showSnack(
+                                  context, 'Không mở được trang thanh toán.',
                                   error: true);
                             }
                           } catch (_) {
                             if (mounted) {
-                              showSnack(context,
-                                  'Không mở được trang thanh toán.',
+                              showSnack(
+                                  context, 'Không mở được trang thanh toán.',
                                   error: true);
                             }
                           }
@@ -1005,16 +1007,41 @@ class _StayHeader extends StatelessWidget {
       ]);
 }
 
-class _RoomCard extends StatelessWidget {
+class _RoomCard extends ConsumerWidget {
   const _RoomCard(
-      {required this.room, required this.selected, required this.onTap});
+      {required this.room,
+      required this.checkIn,
+      required this.checkOut,
+      required this.selected,
+      required this.onTap});
   final RoomType room;
+  final DateTime checkIn;
+  final DateTime checkOut;
   final bool selected;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.vc;
+    // Show what these dates actually cost, not the room's everyday base price.
+    final nights = ref
+            .watch(stayQuoteProvider(QuoteArgs(
+                roomTypeId: room.id,
+                checkIn: checkIn,
+                checkOut: checkOut,
+                rooms: 1)))
+            .valueOrNull
+            ?.days
+            .map((d) => d.price)
+            .whereType<double>()
+            .toList() ??
+        const <double>[];
+    final sorted = [...nights]..sort();
+    final price = sorted.isEmpty
+        ? formatVnd(room.basePrice, fallback: 'Liên hệ')
+        : sorted.first == sorted.last
+            ? formatVnd(sorted.first)
+            : '${formatVnd(sorted.first)} – ${formatVnd(sorted.last)}';
     final meta = [
       'Tối đa ${room.maxOccupancy} khách',
       if (room.bedConfig != null) room.bedConfig!,
@@ -1061,7 +1088,7 @@ class _RoomCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(formatVnd(room.basePrice, fallback: 'Liên hệ'),
+            Text(price,
                 style: context.tt.labelLarge?.copyWith(
                     color: c.primaryText, fontWeight: FontWeight.w800)),
             if (room.basePrice != null)

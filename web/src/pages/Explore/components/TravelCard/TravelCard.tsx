@@ -138,9 +138,8 @@ const TravelCard: React.FC<Props> = React.memo(
                 {isOpen ? "Mở cửa" : "Đóng cửa"}
               </div>
             )}
+            {isHot && !isPlaying && <div className={styles.hotTag}>PHỔ BIẾN</div>}
           </div>
-
-          {isHot && !isPlaying && <div className={styles.hotTag}>PHỔ BIẾN</div>}
 
           <div className={styles.topActions}>
             {onToggleLike && (

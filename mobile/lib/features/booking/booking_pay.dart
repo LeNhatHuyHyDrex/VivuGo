@@ -102,37 +102,25 @@ class _BookingPayButtonState extends ConsumerState<BookingPayButton>
       );
 }
 
-/// Says, before anything is pressed, whether paying costs real money.
+/// Marks the demo mode, where paying moves no money. Real payments show nothing extra.
 class PaymentModeNote extends ConsumerWidget {
   const PaymentModeNote({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(paymentModeProvider).valueOrNull;
-    if (mode != 'DEMO' && mode != 'REAL') return const SizedBox.shrink();
-    final demo = mode == 'DEMO';
-    final color = demo ? VBrand.warning : VBrand.danger;
+    if (ref.watch(paymentModeProvider).valueOrNull != 'DEMO') {
+      return const SizedBox.shrink();
+    }
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
-        border: Border.all(color: color.withValues(alpha: .5)),
+        color: VBrand.warning.withValues(alpha: .12),
+        border: Border.all(color: VBrand.warning.withValues(alpha: .5)),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(children: [
-        Icon(demo ? Icons.science_outlined : Icons.warning_amber_rounded,
-            color: color, size: 20),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            demo
-                ? 'CHẾ ĐỘ DEMO — không trừ tiền thật.'
-                : 'Thanh toán THẬT — tiền sẽ bị trừ khỏi tài khoản.',
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-          ),
-        ),
-      ]),
+      child: const Text('Thanh toán demo',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
     );
   }
 }

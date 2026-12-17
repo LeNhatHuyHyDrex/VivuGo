@@ -104,57 +104,62 @@ class _CommunityTripsTabState extends ConsumerState<CommunityTripsTab>
                 padding: EdgeInsets.all(VSpace.gutter),
                 child: SkeletonList(
                     count: 2, itemHeight: 340, padding: EdgeInsets.zero))),
-        data: (entries) => ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-              VSpace.gutter, VSpace.sm, VSpace.gutter, VSpace.navClearance),
-          children: [
-            _ShareBanner(onTap: () {
-              if (requireSignIn(context, ref, '/community')) {
-                showShareTripsSheet(context);
-              }
-            }),
-            const SizedBox(height: VSpace.md),
-            Text('Chuyến đi từ cộng đồng', style: context.tt.titleLarge),
-            const SizedBox(height: 2),
-            Text(
-                'Lịch trình đã được kiểm duyệt, chi phí tính theo dữ liệu thật của chuyến đi.',
-                style: context.tt.bodySmall),
-            const SizedBox(height: VSpace.sm),
-            if (entries.isEmpty)
-              const EmptyView(
-                icon: Icons.travel_explore_rounded,
-                title: 'Chưa có chuyến đi nào được chia sẻ',
-                message: 'Hãy là người đầu tiên chia sẻ hành trình của bạn.',
-              )
-            else
-              for (var i = 0; i < entries.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: VSpace.md),
-                  child: TripFeedCard(
-                    entry: _view(entries[i]),
-                    isOwner:
-                        viewer != null && viewer == entries[i].trip.ownerId,
-                    onOpen: () =>
-                        context.push('/community/${entries[i].trip.id}'),
-                    onLike: () => _like(_view(entries[i])),
-                    using: _usingTripId == entries[i].trip.id,
-                    onUse:
-                        _usingTripId != null ? null : () => _use(entries[i]),
-                    onComments: () => showCommentsSheet(
-                      context,
-                      tripId: entries[i].trip.id,
-                      initialCount: _view(entries[i]).commentCount,
-                      onCountChanged: (n) => setState(() =>
-                          _local[entries[i].trip.id] =
-                              _view(entries[i]).copyWith(commentCount: n)),
-                    ),
-                    onRate: () => _rate(_view(entries[i])),
-                    onReport: () => _report(entries[i]),
-                  ).staggerIn(i),
-                ),
-          ],
-        ),
+        // Suggested itineraries have their own screen; this feed is for real shared trips.
+        data: (all) {
+          final entries =
+              all.where((e) => e.authorName != 'VivuGo gợi ý').toList();
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+                VSpace.gutter, VSpace.sm, VSpace.gutter, VSpace.navClearance),
+            children: [
+              _ShareBanner(onTap: () {
+                if (requireSignIn(context, ref, '/community')) {
+                  showShareTripsSheet(context);
+                }
+              }),
+              const SizedBox(height: VSpace.md),
+              Text('Chuyến đi từ cộng đồng', style: context.tt.titleLarge),
+              const SizedBox(height: 2),
+              Text(
+                  'Lịch trình đã được kiểm duyệt, chi phí tính theo dữ liệu thật của chuyến đi.',
+                  style: context.tt.bodySmall),
+              const SizedBox(height: VSpace.sm),
+              if (entries.isEmpty)
+                const EmptyView(
+                  icon: Icons.travel_explore_rounded,
+                  title: 'Chưa có chuyến đi nào được chia sẻ',
+                  message: 'Hãy là người đầu tiên chia sẻ hành trình của bạn.',
+                )
+              else
+                for (var i = 0; i < entries.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: VSpace.md),
+                    child: TripFeedCard(
+                      entry: _view(entries[i]),
+                      isOwner:
+                          viewer != null && viewer == entries[i].trip.ownerId,
+                      onOpen: () =>
+                          context.push('/community/${entries[i].trip.id}'),
+                      onLike: () => _like(_view(entries[i])),
+                      using: _usingTripId == entries[i].trip.id,
+                      onUse:
+                          _usingTripId != null ? null : () => _use(entries[i]),
+                      onComments: () => showCommentsSheet(
+                        context,
+                        tripId: entries[i].trip.id,
+                        initialCount: _view(entries[i]).commentCount,
+                        onCountChanged: (n) => setState(() =>
+                            _local[entries[i].trip.id] =
+                                _view(entries[i]).copyWith(commentCount: n)),
+                      ),
+                      onRate: () => _rate(_view(entries[i])),
+                      onReport: () => _report(entries[i]),
+                    ).staggerIn(i),
+                  ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -278,8 +283,14 @@ class TripFeedCard extends StatelessWidget {
               right: 12,
               bottom: 10,
               child: Wrap(spacing: 6, runSpacing: 6, children: [
-                VBadge(cost > 0 ? formatVnd(cost) : 'Chưa có giá',
-                    icon: Icons.payments_outlined, onImage: true),
+                VBadge(
+                    cost > 0
+                        ? formatVnd(cost)
+                        : trip.budgetMinor != null
+                            ? '~${formatVnd(trip.budgetMinor!.round())}'
+                            : 'Chưa có giá',
+                    icon: Icons.payments_outlined,
+                    onImage: true),
                 VBadge('${trip.dayCount} ngày',
                     icon: Icons.calendar_today_outlined, onImage: true),
               ]),

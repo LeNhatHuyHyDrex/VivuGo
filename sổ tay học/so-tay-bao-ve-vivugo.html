@@ -1028,6 +1028,9 @@
       .study-layout { grid-template-columns: 1fr !important; }
       body { background: #ffffff; color: #000000; }
     }
+    @media (max-width: 980px) { .study-layout { grid-template-columns: minmax(0, 1fr); } .study-layout > * { min-width: 0; } }
+    .code-head { flex-wrap: wrap; gap: 4px; } .code-head .file-path, code.inline { overflow-wrap: anywhere; }
+    @media (max-width: 640px) { .nav-inner { padding: 8px 12px; gap: 8px; } .tab-list { flex-wrap: nowrap; overflow-x: auto; width: 100%; } .tab-list li { flex: 0 0 auto; } }
   </style>
 </head>
 <body>
@@ -1059,8 +1062,9 @@
         <li><button class="tab-btn" data-tab="tab-huy" role="tab">3. Lê Nhật Huy</button></li>
         <li><button class="tab-btn" data-tab="tab-thinh" role="tab">4. Trần Kim Thịnh</button></li>
         <li><button class="tab-btn" data-tab="tab-tien" role="tab">5. Nguyễn Thị Thùy Tiến</button></li>
-        <li><button class="tab-btn" data-tab="tab-script" role="tab">6. Kịch bản Bảo vệ &amp; Hỏi đáp</button></li>
-        <li><button class="tab-btn" data-tab="tab-ops" role="tab">7. Lưu ở đâu · Thanh toán · Ngày thi</button></li>
+        <li><button class="tab-btn" data-tab="tab-ai" role="tab">6. AI tự train (chi tiết)</button></li>
+        <li><button class="tab-btn" data-tab="tab-script" role="tab">7. Kịch bản Bảo vệ &amp; Hỏi đáp</button></li>
+        <li><button class="tab-btn" data-tab="tab-ops" role="tab">8. Lưu ở đâu · Thanh toán · Ngày thi</button></li>
       </ul>
       <div class="nav-tools">
         <div class="search-box">
@@ -1164,7 +1168,7 @@
                 <div class="metric-label"><strong>ROC-AUC</strong> của Logistic Regression 29 đặc trưng (Accuracy <strong>82,6%</strong>, HitRate@10 <strong>62,9%</strong>)</div>
               </div>
               <div class="metric-tile">
-                <div class="metric-num">780 / 780</div>
+                <div class="metric-num">795 / 795</div>
                 <div class="metric-label">Kiểm thử tự động đạt 100%: <strong>617 Jest</strong> (Backend) + <strong>156 Flutter</strong> + <strong>22 Pytest</strong> (ML)</div>
               </div>
             </div>
@@ -1575,7 +1579,7 @@
                       • Ứng dụng Di động Flutter (<code class="inline">mobile/</code>): Điều hướng 1 tay 4 tab + nút AI, bản đồ OpenStreetMap, chế độ Offline, đồng bộ API <code class="inline">/v1</code>.<br/>
                       • Giao diện Cổng Đối tác &amp; Quản trị Next.js 15 (<code class="inline">partner/</code>, <code class="inline">admin/</code>), Design System Sáng/Tối &amp; Kiểm thử toàn hệ thống.
                     </td>
-                    <td>Trình bày trải nghiệm đồng nhất trên Website, App Flutter và Cổng Quản trị/Đối tác, giải thích lợi thế thiết kế UI/UX minh bạch của VivuGo, tổng kết 780 ca kiểm thử tự động, sơ đồ triển khai thực tế và Kết luận đề tài.</td>
+                    <td>Trình bày trải nghiệm đồng nhất trên Website, App Flutter và Cổng Quản trị/Đối tác, giải thích lợi thế thiết kế UI/UX minh bạch của VivuGo, tổng kết 795 ca kiểm thử tự động, sơ đồ triển khai thực tế và Kết luận đề tài.</td>
                   </tr>
                 </tbody>
               </table>
@@ -2471,7 +2475,7 @@ def probability(vector, scaler, coef, intercept):
               <details class="qa-item" open>
                 <summary>Câu 1: Tại sao nhóm không dùng Deep Learning hay Collaborative Filtering (Matrix Factorization / ItemKNN) mà lại dùng Logistic Regression?</summary>
                 <div class="qa-answer">
-                  <p><strong>Trả lời:</strong> Dạ nhóm có thực nghiệm đối chiếu trực tiếp với thuật toán thuần cộng tác <strong>ItemKNN</strong> trên tập dữ liệu thật, và kết quả NDCG@10 của ItemKNN chỉ đạt <strong>0,048</strong> (gần ngang đoán ngẫu nhiên 0,053). Nguyên nhân là dữ liệu du lịch rất thưa: khách chỉ đến một thành phố vài lần, ở Tầng A gần như 0% cặp kiểm tra có láng giềng cộng tác chung. Với quy mô 991 đánh giá, Deep Learning rất dễ quá khớp (overfit) và thành "hộp đen" khó giải thích. Trong khi đó, <strong>Logistic Regression trên 29 đặc trưng lai</strong> (kết hợp nội dung địa điểm + hồ sơ người dùng + tín hiệu cộng tác <code class="inline">x_cooc</code> như 1 đặc trưng) đạt <strong>ROC-AUC 0,892</strong>, tổng quát hóa tốt nhất trên địa điểm mới, rút trích được 3 lý do gợi ý từ tích <code class="inline">x_i · w_i</code> và chạy trực tiếp bằng TypeScript không tốn RAM nuôi GPU/Python server ạ.</p>
+                  <p><strong>Trả lời:</strong> Dạ nhóm có thực nghiệm đối chiếu trực tiếp với thuật toán thuần cộng tác <strong>ItemKNN</strong> trên tập dữ liệu thật, và kết quả NDCG@10 của ItemKNN chỉ đạt <strong>0,048</strong> (gần ngang đoán ngẫu nhiên 0,053). Nguyên nhân là dữ liệu du lịch rất thưa: khách chỉ đến một thành phố vài lần, ở Tầng A gần như 0% cặp kiểm tra có láng giềng cộng tác chung. Với quy mô 991 đánh giá, Deep Learning rất dễ quá khớp (overfit) và thành "hộp đen" khó giải thích. Trong khi đó, <strong>Logistic Regression trên 29 đặc trưng lai</strong> (kết hợp nội dung địa điểm + hồ sơ người dùng + tín hiệu cộng tác <code class="inline">x_cooc</code> như 1 đặc trưng) đạt <strong>ROC-AUC 0,892</strong>, giữ Recall và ROC-AUC tốt nhất trên địa điểm chưa thấy, rút trích được 3 lý do gợi ý từ tích <code class="inline">x_i · w_i</code> và chạy trực tiếp bằng TypeScript không tốn RAM nuôi GPU/Python server ạ.</p>
                 </div>
               </details>
 
@@ -2719,10 +2723,10 @@ const observer = new IntersectionObserver(entries =&gt; entries.forEach(entry =&
           </article>
 
           <!-- TIẾN 5: ƯU THẾ UI/UX & KẾT QUẢ KIỂM THỬ -->
-          <article class="section-block" id="tien-5" data-search-title="Nguyễn Thị Thùy Tiến — Lợi thế thiết kế giao diện so với app khác và kết quả 780 kiểm thử tự động">
+          <article class="section-block" id="tien-5" data-search-title="Nguyễn Thị Thùy Tiến — Lợi thế thiết kế giao diện so với app khác và kết quả 795 kiểm thử tự động">
             <div class="section-header">
               <div>
-                <h2>5. Lợi thế Thiết kế UI/UX &amp; Tổng kết Kiểm thử 780/780 ca đạt (Slide 18–19)</h2>
+                <h2>5. Lợi thế Thiết kế UI/UX &amp; Tổng kết Kiểm thử 795/795 ca đạt (Slide 18–19)</h2>
                 <div class="section-sub">Những điểm đắt giá để Tiến nhấn mạnh phần ưu thế sản phẩm và chốt bài thuyết trình thật trọn vẹn.</div>
               </div>
               <label class="mastery-check"><input type="checkbox" data-mastery="tien-5" /> Đã nắm vững</label>
@@ -2824,6 +2828,180 @@ const observer = new IntersectionObserver(entries =&gt; entries.forEach(entry =&
     <!-- ===================================================================== -->
     <!-- TAB 6: KỊCH BẢN BẢO VỆ TỪ ĐẦU TỚI CUỐI (20 SLIDE) + DEMO + HỎI ĐÁP    -->
     <!-- ===================================================================== -->
+    <section id="tab-ai" class="tab-panel" role="tabpanel">
+<div class="member-banner member-thinh"><div><h2>AI tự huấn luyện — mô hình xếp hạng "Dành cho bạn"</h2><p>Cả 3 thành viên nên đọc mục 1 và 10. Người trình bày chính: Trần Kim Thịnh (đọc hết).</p></div><div class="member-slides-pill">Liên quan<br/>Slide 10 → Slide 15</div></div>
+<div class="study-layout"><aside class="toc-card"><div class="toc-title">AI tự train</div><ul class="toc-links"><li><a href="#ai-1">1. Nói thế nào khi cô hỏi</a></li><li><a href="#ai-2">2. Dùng công cụ gì</a></li><li><a href="#ai-3">3. Code ở đâu, mở thế nào</a></li><li><a href="#ai-4">4. Đường đi dữ liệu</a></li><li><a href="#ai-5">5. 29 đặc trưng &amp; công thức</a></li><li><a href="#ai-6">6. Giải thích code Python</a></li><li><a href="#ai-7">7. Giải thích code trong app</a></li><li><a href="#ai-8">8. Kết quả &amp; hạn chế</a></li><li><a href="#ai-9">9. Train lại</a></li><li><a href="#ai-10">10. Câu hỏi hay gặp</a></li></ul></aside>
+<div>
+<article class="section-block" id="ai-1" data-search-title="AI tự train — giải thích trong 1 phút, câu trả lời khi cô hỏi"><div class="section-header"><div><h2>1. Cô hỏi "AI tự train là gì?" — nói như này</h2><div class="section-sub">Học thuộc đoạn 30 giây trước, rồi mới học các mục sau.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ai-1" /> Đã nắm vững</label></div>
+<div class="pitch-box"><div class="box-label">★ Bản 30 giây (ai trong nhóm cũng phải thuộc)</div><p>Dạ, VivuGo có <strong>2 phần AI khác nhau</strong>. Phần thứ nhất là mô hình ngôn ngữ (DeepSeek) nhóm <strong>gọi qua API, không tự train</strong>, dùng để lập lịch trình và trả lời chat. Phần thứ hai là <strong>mô hình xếp hạng nhóm tự train</strong>: nhóm tự thu thập đánh giá thật ở Đà Nẵng, Hội An, Huế, tự thiết kế 29 đặc trưng, huấn luyện <strong>Logistic Regression</strong> bằng Python, đo độ chính xác, rồi đưa trọng số vào backend để chấm điểm "Phù hợp NN%" cho từng người.</p></div><div class="analogy-box"><div class="box-label">💡 Hiểu bằng ví dụ đời thường</div><p>Giống một người bạn gợi ý chỗ đi chơi. Bạn ấy nhìn 3 thứ: <strong>bạn là ai</strong> (hay thích biển, ăn uống hay văn hóa), <strong>chỗ đó thế nào</strong> (loại gì, bao nhiêu sao, bao nhiêu người chấm) và <strong>hai bên có hợp nhau không</strong>. Mỗi điều được cộng hoặc trừ một số điểm. "Train" nghĩa là để máy tự tìm ra nên cộng, trừ bao nhiêu, bằng cách nhìn hàng nghìn ví dụ người thật đã thích và không thích.</p></div><div class="table-wrap"><table><thead><tr><th>Hay bị nhầm</th><th>Đúng là</th></tr></thead><tbody><tr><td>"Nhóm train ChatGPT / DeepSeek"</td><td>Không. LLM chỉ gọi API. Cái tự train là mô hình xếp hạng.</td></tr><tr><td>"AI tự học ngay khi người dùng bấm"</td><td>Không. Trọng số cố định trong file; chỉ <em>hồ sơ sở thích</em> của người dùng đổi theo thao tác. Muốn đổi trọng số phải chạy huấn luyện lại.</td></tr><tr><td>"Phù hợp 86% là xác suất đúng 86%"</td><td>Không. Đó là điểm để xếp thứ tự (mô hình cân bằng lớp, chưa hiệu chuẩn xác suất).</td></tr><tr><td>"Cần máy chủ Python để chạy"</td><td>Không. Python chỉ dùng lúc train. Khi chạy thật, backend NestJS tự tính bằng TypeScript.</td></tr></tbody></table></div>
+</article>
+<article class="section-block" id="ai-2" data-search-title="Công cụ, thư viện dùng để train AI và lý do chọn"><div class="section-header"><div><h2>2. Dùng những gì để làm, và vì sao</h2><div class="section-sub">Cô hỏi "dùng thư viện gì" thì chỉ bảng này.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ai-2" /> Đã nắm vững</label></div>
+<div class="table-wrap"><table><thead><tr><th>Công cụ</th><th>Dùng làm gì</th><th>Vì sao chọn</th></tr></thead><tbody><tr><td>Python</td><td>Ngôn ngữ viết toàn bộ phần huấn luyện</td><td>Hệ sinh thái học máy đầy đủ nhất</td></tr><tr><td>SerpApi (Google Maps)</td><td>Lấy địa điểm và đánh giá công khai</td><td>Lúc bắt đầu app chưa có người dùng nên chưa có dữ liệu riêng</td></tr><tr><td>pandas, numpy</td><td>Đọc, làm sạch dữ liệu, tính ma trận</td><td>Chuẩn cho dữ liệu dạng bảng</td></tr><tr><td>scikit-learn</td><td><code class="inline">LogisticRegression</code>, <code class="inline">StandardScaler</code>, chia tập <code class="inline">GroupKFold</code>; so sánh với <code class="inline">RandomForest</code>, <code class="inline">HistGradientBoosting</code></td><td>Ổn định, dễ tái lập, đủ cho dữ liệu vài nghìn mẫu</td></tr><tr><td>matplotlib, Jupyter (nbformat, nbclient)</td><td>Vẽ biểu đồ, tạo notebook báo cáo</td><td>Trình bày kết quả cho hội đồng</td></tr><tr><td>pytest</td><td>22 ca kiểm thử đặc trưng và chống rò rỉ dữ liệu</td><td>Chứng minh pipeline đúng</td></tr><tr><td>TypeScript (NestJS)</td><td>Tính điểm lúc app đang chạy</td><td>Không phải nuôi thêm server Python trên VPS</td></tr></tbody></table></div><div class="analogy-box"><div class="box-label">💡 Vì sao không dùng Deep Learning?</div><p>Chỉ có <strong>991 đánh giá</strong>, mỗi người trung bình 1 đánh giá (trung vị). Mạng nơ-ron sẽ học vẹt. Logistic Regression ít tham số (29 trọng số + 1 hệ số chặn), giải thích được từng điểm cộng trừ.</p></div>
+</article>
+<article class="section-block" id="ai-3" data-search-title="Code AI tự train nằm ở đâu, mở file nào, chạy lệnh gì"><div class="section-header"><div><h2>3. Code nằm ở đâu và mở bằng cách nào</h2><div class="section-sub">Mở VS Code tại thư mục dự án, bấm Ctrl+P rồi gõ tên file.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ai-3" /> Đã nắm vững</label></div>
+<p>Mở dự án (PowerShell):</p><div class="code-panel"><div class="code-head"><span class="file-path">PowerShell</span><span>Mở dự án trong VS Code</span></div><pre><code>code "D:\code\Nam_4_ki1\DiDongDaNenTang\VivuGo"</code></pre></div><h3>Phần huấn luyện (Python) — thư mục <code class="inline">ml/</code></h3><div class="table-wrap"><table><thead><tr><th>File</th><th>Làm gì</th><th>Thứ tự nên mở cho cô xem</th></tr></thead><tbody><tr><td><code class="inline">ml/README.md</code> · <code class="inline">ml/SPEC.md</code></td><td>Mô tả pipeline và đặc tả đầy đủ</td><td>1</td></tr><tr><td><code class="inline">ml/vivugo_ml/collect_serpapi.py</code></td><td>Thu thập dữ liệu 3 pha, ẩn danh người đánh giá</td><td>2</td></tr><tr><td><code class="inline">ml/vivugo_ml/config.py</code></td><td>Danh sách 10 nhóm địa điểm, bảng sở thích → nhóm, seed 42</td><td></td></tr><tr><td><code class="inline">ml/vivugo_ml/dataset.py</code></td><td>Gán nhãn, lấy mẫu âm, chia tập, đồ thị láng giềng</td><td>3</td></tr><tr><td><code class="inline">ml/vivugo_ml/features.py</code></td><td><strong>29 đặc trưng</strong> và công thức xác suất</td><td>4 (quan trọng nhất)</td></tr><tr><td><code class="inline">ml/vivugo_ml/train.py</code></td><td>Huấn luyện, chọn tham số C, mô hình đối chứng</td><td>5</td></tr><tr><td><code class="inline">ml/vivugo_ml/evaluate.py</code></td><td>Accuracy, ROC-AUC, NDCG, khoảng tin cậy bootstrap</td><td>6</td></tr><tr><td><code class="inline">ml/vivugo_ml/export.py</code></td><td>Xuất trọng số ra JSON cho backend</td><td>7</td></tr><tr><td><code class="inline">ml/vivugo_ml/pipeline.py</code></td><td>Chạy tất cả các bước theo thứ tự</td><td></td></tr><tr><td><code class="inline">ml/vivugo_ml/leakage.py</code></td><td>Chẩn đoán rò rỉ dữ liệu</td><td></td></tr><tr><td><code class="inline">ml/vivugo_ml/r2.py</code></td><td>Nhập tương tác thật từ app để train lại</td><td></td></tr><tr><td><code class="inline">ml/reports/metrics.md</code> · <code class="inline">ml/reports/figures/</code></td><td>Bảng số và biểu đồ</td><td>Mở khi cô hỏi kết quả</td></tr><tr><td><code class="inline">ml/notebooks/VivuGo_Ranker_Report.ipynb</code></td><td>Notebook tổng hợp kết quả</td><td></td></tr></tbody></table></div><h3>Phần chạy trong app (TypeScript) — thư mục <code class="inline">backend/src/personalization/</code></h3><div class="table-wrap"><table><thead><tr><th>File</th><th>Làm gì</th></tr></thead><tbody><tr><td><code class="inline">models/ranker-v1.json</code></td><td><strong>Mô hình đã train</strong>: 29 trọng số, hệ số chặn, mean/scale, ngày train</td></tr><tr><td><code class="inline">models/item-neighbors-v1.json</code></td><td>Địa điểm nào hay được cùng một người thích</td></tr><tr><td><code class="inline">models/parity-fixtures.json</code></td><td>45 ca mẫu để kiểm tra TypeScript tính giống Python</td></tr><tr><td><code class="inline">feature-builder.ts</code></td><td>Bản TypeScript của 29 đặc trưng</td></tr><tr><td><code class="inline">ranker.service.ts</code></td><td>Nạp file JSON, tính điểm</td></tr><tr><td><code class="inline">personalization.service.ts</code></td><td>Chấm cả danh sách, áp ngữ cảnh, sắp xếp</td></tr><tr><td><code class="inline">profile.service.ts</code></td><td>Gom sở thích và lịch sử của người dùng</td></tr><tr><td><code class="inline">context.ts</code> · <code class="inline">reasons.ts</code></td><td>Phạt đóng cửa/mưa/xa · sinh lý do gợi ý</td></tr><tr><td><code class="inline">personalization.controller.ts</code></td><td>API <code class="inline">GET /v1/recommendations</code> và thẻ mô hình cho Admin</td></tr></tbody></table></div><p>Giao diện: web <code class="inline">web/src/components/ForYou/ForYouSection.tsx</code>, app <code class="inline">mobile/lib/features/home/for_you_section.dart</code>, quản trị <code class="inline">admin/src/app/personalization/page.tsx</code>.</p><h3>Chạy thử trước mặt cô (an toàn, khoảng 10 giây)</h3><div class="code-panel"><div class="code-head"><span class="file-path">PowerShell</span><span>Vào thư mục ml</span></div><pre><code>cd "D:\code\Nam_4_ki1\DiDongDaNenTang\VivuGo\ml"</code></pre></div><div class="code-panel"><div class="code-head"><span class="file-path">PowerShell</span><span>Chạy 22 ca kiểm thử (đã chạy 17/12: 22 passed)</span></div><pre><code>$env:PYTHONIOENCODING='utf-8'; python -m pytest tests -q</code></pre></div><div class="analogy-box"><div class="box-label">⚠ Đừng làm lúc đang demo</div><p>Lệnh <code class="inline">python -m vivugo_ml.pipeline all</code> huấn luyện lại từ đầu (khoảng 90 giây) và <strong>ghi đè</strong> file mô hình trong backend. Chỉ chạy ở nhà. Thư mục <code class="inline">ml/data/</code> <strong>không đưa lên GitHub</strong> (có trong .gitignore), nên chỉ máy đang giữ dữ liệu mới train lại được: chép thư mục này nếu bạn khác muốn chạy.</p></div>
+</article>
+<article class="section-block" id="ai-4" data-search-title="Đường đi của dữ liệu từ Google Maps tới màn hình người dùng"><div class="section-header"><div><h2>4. Đường đi của dữ liệu: 6 bước</h2><div class="section-sub">Nhớ 6 bước này là kể lại được cả hệ thống.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ai-4" /> Đã nắm vững</label></div>
+<div class="flow-steps"><div class="flow-step"><div class="step-num">1</div><div><h4>Thu thập (3 pha)</h4><p>Pha A: tìm địa điểm (30 lượt). Pha B: lấy đánh giá của các nơi đông đánh giá để biết ai đã chấm (50 lượt). Pha C: xem lịch sử đánh giá của từng người đó (123 lượt). Kết quả: <strong>840 địa điểm, 991 đánh giá, 458 người</strong>.</p></div></div><div class="flow-step"><div class="step-num">2</div><div><h4>Làm sạch và ẩn danh</h4><p>Mã người dùng được băm SHA-256 kèm muối (SALT), không lưu tên hay ảnh. Bỏ cơ sở lưu trú khỏi dữ liệu học.</p></div></div><div class="flow-step"><div class="step-num">3</div><div><h4>Gán nhãn</h4><p>4–5 sao = thích (1); 1–2 sao = không thích (0); 3 sao bỏ. Mỗi lần thích ghép thêm 4 địa điểm cùng thành phố mà người đó chưa đánh giá làm mẫu âm. Tổng <strong>2.615 cặp</strong> (519 dương).</p></div></div><div class="flow-step"><div class="step-num">4</div><div><h4>Tạo 29 đặc trưng và huấn luyện</h4><p>Mỗi cặp (người, địa điểm) thành 29 con số. <code class="inline">StandardScaler</code> đưa về cùng thang đo, <code class="inline">LogisticRegression</code> tìm 29 trọng số. C = 10 chọn trên tập validation.</p></div></div><div class="flow-step"><div class="step-num">5</div><div><h4>Đánh giá</h4><p>Giấu đi địa điểm người đó thích, trộn với 99 địa điểm khác, xem mô hình xếp nó thứ mấy.</p></div></div><div class="flow-step"><div class="step-num">6</div><div><h4>Xuất và chạy thật</h4><p>Ghi ra <code class="inline">ranker-v1.json</code> (bản đang chạy: <code class="inline">ranker-v1-20261110</code>). Backend nạp lúc khởi động và tính điểm trong vài mili-giây.</p></div></div></div>
+</article>
+<article class="section-block" id="ai-5" data-search-title="29 đặc trưng và công thức tính điểm Logistic Regression"><div class="section-header"><div><h2>5. 29 đặc trưng và công thức, giải thích bằng tiếng người</h2><div class="section-sub">11 về người + 15 về địa điểm + 3 về độ hợp nhau = 29.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ai-5" /> Đã nắm vững</label></div>
+<div class="table-wrap"><table><thead><tr><th>Nhóm</th><th>Đặc trưng</th><th>Nghĩa là</th></tr></thead><tbody><tr><td>Người (11)</td><td><code class="inline">u_style_*</code> (10)</td><td>Người này thích mỗi nhóm bao nhiêu: biển, ẩm thực, cà phê, văn hóa, thiên nhiên, đêm, mua sắm, lưu trú, vui chơi, khác</td></tr><tr><td></td><td><code class="inline">u_hist_n</code></td><td>Đã có bao nhiêu lịch sử (lấy log để người dùng nhiều không lấn át)</td></tr><tr><td>Địa điểm (15)</td><td><code class="inline">i_group_*</code> (10), <code class="inline">i_type_*</code> (3)</td><td>Thuộc nhóm nào, là điểm tham quan / nhà hàng / chỗ ở (0 hoặc 1)</td></tr><tr><td></td><td><code class="inline">i_rating_bayes</code></td><td>Số sao đã hiệu chỉnh: ít người chấm thì kéo về mức trung bình 4,69</td></tr><tr><td></td><td><code class="inline">i_log_reviews</code></td><td>Độ đông người chấm (lấy log)</td></tr><tr><td>Hợp nhau (3)</td><td><code class="inline">x_style_match</code></td><td>Sở thích của người này khớp nhóm của địa điểm tới đâu (cosine)</td></tr><tr><td></td><td><code class="inline">x_cooc</code></td><td>Người thích những chỗ bạn thích có hay thích chỗ này không</td></tr><tr><td></td><td><code class="inline">x_same_city_as_hist</code></td><td>Bao nhiêu phần lịch sử của bạn nằm cùng thành phố</td></tr></tbody></table></div><div class="pitch-box"><div class="box-label">★ Công thức (viết lên bảng được)</div><p><strong>z = b + w₁·x₁' + w₂·x₂' + … + w₂₉·x₂₉'</strong> &nbsp;(x' là đặc trưng đã chuẩn hóa: trừ trung bình rồi chia độ lệch)<br/><strong>p = 1 / (1 + e<sup>−z</sup>)</strong> &nbsp;→ z = 0 cho 50%, z = 2 cho khoảng 88%, z = −2 cho khoảng 12%.<br/><strong>Điểm cuối = p × hệ số ngữ cảnh</strong>: đang đóng cửa × 0,5; trời mưa mà là biển/thiên nhiên/vui chơi × 0,8; cách tâm chuyến đi quá 25 km × 0,85.</p></div><p><strong>Ví dụ trộn sở thích:</strong> bạn khai thích văn hóa, đã thả tim 3 chỗ. Hồ sơ = (3 × hành vi thật + 3 × điều bạn khai) / 6, tức mỗi bên một nửa. Thả tim 30 chỗ thì hành vi thật chiếm khoảng 91%.</p><p><strong>Vì sao thời tiết không nằm trong 29 đặc trưng?</strong> Đánh giá cũ trên Google Maps không cho biết lúc người ta đi trời nắng hay mưa, nên không học được. Vì vậy thời tiết là luật nhân thêm ở bước cuối.</p>
+</article>
+<article class="section-block" id="ai-6" data-search-title="Giải thích code phần Python: features, dataset, train, evaluate, export"><div class="section-header"><div><h2>6. Giải thích code huấn luyện (Python)</h2><div class="section-sub">Đây là code thật trong dự án, chép nguyên. Đọc phần giải thích dưới mỗi khối.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ai-6" /> Đã nắm vững</label></div>
+<h3>6.1. Trộn hồ sơ sở thích</h3><div class="code-panel"><div class="code-head"><span class="file-path">ml/vivugo_ml/features.py</span><span>user_style()</span></div><pre><code>def user_style(history, declared_styles):
+    """Laplace history; each recognised distinct style has equal declared mass.
+
+    Without declarations use history alone, not a fictional uniform declaration.
+    With both, blend (n*history + 3*declared)/(n+3).
+    """
+    n = len(history)
+    counts = [1.0] * len(GROUPS)
+    for h in history:
+        group = h.get('group', 'other')
+        counts[GROUPS.index(group if group in GROUPS else 'other')] += 1
+    hist = [c / (n + len(GROUPS)) for c in counts]
+    styles = sorted({str(s).lower() for s in declared_styles} &amp; STYLE_TO_GROUP.keys())
+    if not styles:
+        return hist
+    declared = [0.0] * len(GROUPS)
+    for style in styles:
+        groups = STYLE_TO_GROUP[style]
+        for group in groups:
+            declared[GROUPS.index(group)] += 1 / (len(styles) * len(groups))
+    return [(n * h + 3 * d) / (n + 3) for h, d in zip(hist, declared)]</code></pre></div><ul><li><code class="inline">counts = [1.0] * len(GROUPS)</code>: mỗi nhóm được cho sẵn 1 điểm (làm mượt Laplace) để không nhóm nào bằng 0.</li><li>Vòng <code class="inline">for h in history</code>: đếm lịch sử thích theo nhóm, rồi chia thành tỉ lệ.</li><li>Không khai sở thích thì chỉ dùng lịch sử.</li><li>Dòng cuối: công thức trộn <code class="inline">(n·hist + 3·declared) / (n + 3)</code>.</li></ul><h3>6.2. Ghép 29 con số</h3><div class="code-panel"><div class="code-head"><span class="file-path">ml/vivugo_ml/features.py</span><span>compute_features() và probability()</span></div><pre><code>def compute_features(history, declared_styles, item, neighbours, prior_c, prior_m=20, heldout_rating=None):
+    """history: positive {itemKey,group,city}; neighbours: {key:[[key,sim],...]}.
+
+    heldout_rating is offline only; it must never be a serving input.
+    Item type is optional and is derived deterministically from group.
+    """
+    style = user_style(history, declared_styles)
+    group = item.get('group', 'other')
+    group = group if group in GROUPS else 'other'
+    kind = item.get('type') or item_type(group)
+    rating, reviews = item_stats(item, prior_c, prior_m, heldout_rating)
+    key = canonical_key(item.get('key'))
+    links = {canonical_key(k): v for k, v in neighbours.get(key, neighbours.get(item.get('key'), []))}
+    other = [h for h in history if canonical_key(h.get('itemKey')) != key]
+    cooc = sum(links.get(canonical_key(h.get('itemKey')), 0.0) for h in other) / len(other) if other else 0.0
+    same_city = (sum(bool(item.get('city')) and h.get('city') == item['city'] for h in history)
+                 / len(history)) if history else 0.0
+    norm = math.sqrt(sum(x * x for x in style))
+    return (style + [math.log1p(len(history))] + [float(group == g) for g in GROUPS] +
+            [float(kind == t) for t in TYPES] +
+            [rating, reviews, style[GROUPS.index(group)] / norm, cooc, same_city])
+
+
+def probability(vector, scaler, coef, intercept):
+    z = intercept + sum(w * (x - m) / s for x, m, s, w in
+                        zip(vector, scaler['mean'], scaler['scale'], coef))
+    return 1 / (1 + math.exp(-max(-700, min(700, z))))</code></pre></div><ul><li><code class="inline">item_stats()</code> trả về số sao hiệu chỉnh Bayes và log số đánh giá.</li><li><code class="inline">other = [h for h in history if ... != key]</code>: bỏ chính địa điểm đang chấm khỏi lịch sử, tránh "gian lận" tự khớp với mình.</li><li><code class="inline">cooc</code>: trung bình độ giống nhau giữa địa điểm này và những chỗ đã thích.</li><li><code class="inline">style[group] / norm</code>: chính là <code class="inline">x_style_match</code>.</li><li><code class="inline">probability()</code>: chuẩn hóa, nhân trọng số, qua hàm sigmoid. <code class="inline">max(-700, min(700, z))</code> chỉ để khỏi tràn số.</li></ul><h3>6.3. Lấy mẫu âm và chia tập</h3><div class="code-panel"><div class="code-head"><span class="file-path">ml/vivugo_ml/dataset.py</span><span>sample_negatives()</span></div><pre><code>def sample_negatives(items, all_rows, row, count, seed, weighted=False, allowed=None, allow_short=False):
+    seen = {r['item_key'] for r in all_rows if r['user_key'] == row['user_key']}
+    city = items[row['item_key']]['city']
+    pool = sorted(k for k, i in items.items() if i['group'] != 'stay' and i['city'] == city
+                  and k not in seen and (allowed is None or k in allowed))
+    if len(pool) &lt; count and not allow_short:
+        raise ValueError(f'Insufficient unique same-city negatives: {len(pool)} &lt; {count}')
+    count = min(count, len(pool))
+    if count == 0:
+        if allow_short:
+            return []
+        raise ValueError('Empty negative candidate pool')
+    weights = np.array([items[k]['reviews_count'] + 1 for k in pool], dtype=float) if weighted else None
+    if weighted:
+        weights /= weights.sum()
+    rng = np.random.default_rng(stable_seed(seed, row['row_id'], 'weighted' if weighted else 'uniform', count))
+    return rng.choice(pool, count, replace=False, p=weights).tolist()</code></pre></div><ul><li>Mẫu âm = địa điểm <strong>cùng thành phố</strong>, không phải chỗ ở, người đó <strong>chưa từng đánh giá</strong>.</li><li><code class="inline">stable_seed</code>: cùng dữ liệu thì luôn ra cùng mẫu, nên kết quả tái lập được.</li></ul><div class="code-panel"><div class="code-head"><span class="file-path">ml/vivugo_ml/dataset.py</span><span>temporal_split() — chia theo thời gian</span></div><pre><code>def temporal_split(rows):
+    by_user = defaultdict(list)
+    for r in rows:
+        by_user[r['user_key']].append(r)
+    train, val, test = [], [], []
+    for history in by_user.values():
+        history = sorted(history, key=lambda r: r['order'])
+        pos = [r for r in history if r['label'] == 1]
+        if len(pos) &lt; 3:
+            train.extend(history)
+            continue
+        v, t = pos[-2]['order'], pos[-1]['order']
+        for r in history:
+            (train if r['order'] &lt; v else val if r['order'] &lt; t else test).append(r)
+    return train, val, test</code></pre></div><ul><li>Người có từ 3 lần thích: lần <strong>cuối</strong> để kiểm tra, lần áp chót để chọn tham số, còn lại để học. Mô hình không được nhìn "tương lai".</li></ul><h3>6.4. Huấn luyện và chọn tham số</h3><div class="code-panel"><div class="code-head"><span class="file-path">ml/vivugo_ml/train.py</span><span>Trích đoạn select_and_fit()</span></div><pre><code>    for name, columns in ABLATIONS.items():
+        best = None
+        grid = {}
+        # Fixed grid order breaks a validation tie towards stronger regularisation.
+        for strength in [0.01, 0.1, 1, 10]:
+            model = LogisticRegression(C=strength, class_weight='balanced', max_iter=2000, random_state=seed)
+            model.fit(z[:, columns], y)
+            ranks = ranks_from_scores(model.predict_proba(vz[:, columns])[:, 1], queries, seed)
+            # Macro by user, also when one user has several validation positives.
+            by_user = {}
+            for rank, q in zip(ranks, queries):
+                by_user.setdefault(q['user_key'], []).append(1 / np.log2(rank + 1) if rank &lt;= 10 else 0)
+            score = float(np.mean([np.mean(v) for v in by_user.values()]))
+            grid[str(strength)] = score
+            if best is None or score &gt; best[0] + 1e-12:
+                best = score, model, strength
+        models[name] = best[1]
+        selected[name] = best[2]
+        validation[name] = grid</code></pre></div><ul><li><code class="inline">C</code> là độ nới của mô hình; thử 4 giá trị, giữ giá trị có NDCG@10 cao nhất trên tập validation (không đụng tập test).</li><li><code class="inline">class_weight="balanced"</code>: mẫu dương chỉ 1/5 nên được tăng trọng số.</li><li><code class="inline">ABLATIONS</code>: train thêm bản bỏ bớt đặc trưng để biết phần nào thật sự có ích.</li></ul><h3>6.5. Cách chấm điểm mô hình</h3><div class="code-panel"><div class="code-head"><span class="file-path">ml/vivugo_ml/evaluate.py</span><span>ranking_values() và bootstrap</span></div><pre><code>def bootstrap_counts(n, seed=42):
+    return np.random.default_rng(seed).multinomial(n, np.full(n, 1 / n), size=1000)
+
+
+def ranking_values(ranks):
+    r = np.asarray(ranks, dtype=float)
+    return np.column_stack([r &lt;= 5, r &lt;= 10, (r &lt;= 5) / 5, r &lt;= 10,
+                            (r &lt;= 5) / np.log2(r + 1), (r &lt;= 10) / np.log2(r + 1), 1 / r])</code></pre></div><ul><li><code class="inline">r</code> là thứ hạng của địa điểm đúng trong 100 ứng viên. HitRate@10 = có lọt top 10 không. NDCG@10 = lọt top càng cao điểm càng lớn.</li><li><code class="inline">bootstrap_counts</code>: lấy mẫu lại người dùng 1.000 lần để ra khoảng tin cậy 95%.</li></ul><h3>6.6. Xuất mô hình và kiểm tra khớp</h3><div class="code-panel"><div class="code-head"><span class="file-path">ml/vivugo_ml/export.py</span><span>Kiểm tra công thức tự viết khớp sklearn rồi ghi file</span></div><pre><code>        vector = compute_features(**raw)
+        expected = probability(vector, payload['scaler'], payload['coef'], payload['intercept'])
+        actual = lr.predict_proba(scaler.transform(np.array([vector])))[:, 1][0]
+        if abs(actual - expected) &gt; 1e-12:
+            raise AssertionError('Portable sigmoid does not match sklearn')
+        cases.append({'case_id': f'synthetic-{j + 1:02d}', 'inputs': raw,
+                      'feature_vector': vector, 'probability': expected})
+    fixtures = {'model_version': payload['model_version'], 'feature_order': FEATURE_ORDER,
+                'tolerance': 1e-6, 'synthetic_histories': True, 'cases': cases}
+    write_json(MODEL_DIR / 'parity-fixtures.json', fixtures)</code></pre></div><ul><li>45 ca mẫu được ghi ra file. Test Jest ở backend tính lại bằng TypeScript, lệch quá 0,000001 là báo lỗi.</li></ul>
+</article>
+<article class="section-block" id="ai-7" data-search-title="Giải thích code backend: tính điểm, ngữ cảnh, lý do gợi ý, AI Planner"><div class="section-header"><div><h2>7. Giải thích code chạy trong app (TypeScript)</h2><div class="section-sub">Từ file JSON tới con số "Phù hợp NN%" trên màn hình.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ai-7" /> Đã nắm vững</label></div>
+<div class="code-panel"><div class="code-head"><span class="file-path">backend/src/personalization/ranker.service.ts</span><span>Nạp mô hình và tính điểm</span></div><pre><code>export class RankerService {
+  readonly model: RankerModel;
+  readonly neighbours: Neighbours;
+  constructor() {
+    const read = (name: string) =&gt; JSON.parse(readFileSync(join(__dirname, 'models', name), 'utf8'));
+    this.model = read('ranker-v1.json');
+    this.neighbours = read('item-neighbors-v1.json');
+  }
+  score(history: HistoryItem[], styles: string[], item: FeatureItem) {
+    const { C, m } = this.model.item_stats_prior;
+    const vector = computeFeatures(history, styles, item, this.neighbours, C, m);
+    return { vector, score: probability(vector, this.model.scaler, this.model.coef, this.model.intercept) };
+  }
+}</code></pre></div><ul><li>Đọc 2 file JSON một lần khi backend khởi động.</li><li><code class="inline">score()</code>: tạo 29 đặc trưng rồi áp công thức. Không gọi mạng, không gọi Python.</li></ul><div class="code-panel"><div class="code-head"><span class="file-path">backend/src/personalization/context.ts</span><span>Hệ số ngữ cảnh</span></div><pre><code>export function contextMultiplier(context: ItemContext, rules: ContextRules): number {
+  let result = 1;
+  if (context.isOpen === false) result *= rules.closed;
+  if (context.weather === 'rain' &amp;&amp; ['beach', 'nature', 'attraction'].includes(context.group || '')) result *= rules.rain_outdoor;
+  if (context.distanceKm != null &amp;&amp; Number.isFinite(context.distanceKm) &amp;&amp; context.distanceKm &gt; rules.far_km) result *= rules.far;
+  return result;
+}</code></pre></div><div class="code-panel"><div class="code-head"><span class="file-path">backend/src/personalization/personalization.service.ts</span><span>Chấm cả danh sách và sắp xếp</span></div><pre><code>      const evaluated = this.ranker.score(profile.history, profile.styles, features);
+      // ... tính giờ mở cửa, khoảng cách ...
+      const multiplier = contextMultiplier({ isOpen: open, weather, group, distanceKm }, this.ranker.model.context_rules);
+      const indoor = (item.categories ?? []).some(c =&gt; /museum|mall|aquarium|gallery|theat|cinema|indoor|bao tang|thủy cung/i.test(c));
+      const explanation = reasons(this.ranker.model, evaluated.vector, group, profile.history, { rainIndoor: weather === 'rain' &amp;&amp; indoor, isOpen: open, hasStyle: profile.history.some(h =&gt; h.group === group) || profile.styles.some(style =&gt; (STYLE_TO_GROUP[style.toLowerCase()] ?? []).includes(group)), reviewsKnown: (item.rating.count ?? 0) &gt; 0 &amp;&amp; (item.rating.avg ?? 0) &gt;= 4 });
+      const score = evaluated.score * multiplier;
+      return { ...item, personalization: { score, matchPercent: Math.round(score * 100), reasons: explanation, modelVersion: this.ranker.model.model_version } };
+    });
+    return scored.sort((a, b) =&gt; b.personalization.score - a.personalization.score || b.ranking.score - a.ranking.score);</code></pre></div><ul><li>Trước khi chấm: gộp địa điểm trùng tên trong bán kính 2 km, ưu tiên chỗ đặt được.</li><li>Điểm cuối = điểm mô hình × hệ số ngữ cảnh; <code class="inline">matchPercent</code> = làm tròn điểm × 100.</li><li><code class="inline">reasons()</code> lấy các đặc trưng kéo điểm <strong>lên</strong> nhiều nhất, đổi thành tối đa 3 câu tiếng Việt.</li></ul><h3>Mô hình được dùng ở đâu</h3><div class="table-wrap"><table><thead><tr><th>Chỗ trong app</th><th>Cách dùng</th></tr></thead><tbody><tr><td>Mục "Dành cho bạn" (web, app)</td><td><code class="inline">GET /v1/recommendations</code>, có nút thử trời mưa và "Không quan tâm"</td></tr><tr><td>Trang Khám phá, sắp xếp "Dành cho bạn"</td><td>Chấm toàn bộ danh sách rồi mới phân trang</td></tr><tr><td>AI Planner</td><td>Chấm ứng viên, lọc bỏ đại lý vé/tour, khu trò chơi, quán bar/cà phê; người có sở thích thì giữ thứ tự của mô hình, khách chưa có hồ sơ thì xếp theo độ phổ biến; rồi mới gửi cho LLM</td></tr><tr><td>Trợ lý chat</td><td>Xếp lại kết quả tìm kiếm theo người hỏi</td></tr><tr><td>Cổng quản trị</td><td>Trang "Mô hình gợi ý": phiên bản, chỉ số, 29 trọng số, số sự kiện đã thu; bật/tắt tính năng <code class="inline">personalization.ranker</code></td></tr></tbody></table></div>
+</article>
+<article class="section-block" id="ai-8" data-search-title="Kết quả đánh giá mô hình, ý nghĩa các chỉ số, trọng số và hạn chế"><div class="section-header"><div><h2>8. Kết quả, đọc số thế nào, và hạn chế phải nói thật</h2><div class="section-sub">Số lấy từ ml/reports/metrics.md và ranker-v1.json.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ai-8" /> Đã nắm vững</label></div>
+<div class="table-wrap"><table><thead><tr><th>Chỉ số</th><th>Nghĩa dễ hiểu</th><th>Mô hình (Tầng A)</th></tr></thead><tbody><tr><td>Accuracy</td><td>Đoán thích/không thích đúng bao nhiêu phần</td><td>82,6%</td></tr><tr><td>Precision</td><td>Trong những chỗ đoán "thích", đúng bao nhiêu</td><td>54,2%</td></tr><tr><td>Recall</td><td>Trong những chỗ thật sự thích, tìm ra bao nhiêu</td><td>81,5%</td></tr><tr><td>ROC-AUC</td><td>Lấy 1 chỗ thích và 1 chỗ không, xếp đúng thứ tự bao nhiêu lần (0,5 là đoán mò)</td><td>0,892</td></tr><tr><td>HitRate@10</td><td>Chỗ đúng lọt top 10 trong 100 ứng viên</td><td>62,9% (đoán mò 10,6%)</td></tr><tr><td>NDCG@10</td><td>Như trên nhưng đứng càng cao càng nhiều điểm</td><td>0,310 (xếp theo phổ biến: 0,251)</td></tr></tbody></table></div><div class="table-wrap"><table><thead><tr><th>Cách kiểm tra</th><th>Mô hình nhóm (NDCG@10)</th><th>Xếp theo phổ biến</th><th>Nói thế nào</th></tr></thead><tbody><tr><td>Tầng A: người lạ (424 người)</td><td>0,310</td><td>0,251</td><td>Hơn rõ ràng (khoảng tin cậy không chứa 0)</td></tr><tr><td>Tầng B: đoán lần thích tiếp theo (<strong>chỉ 25 người</strong>)</td><td>0,352</td><td>0,173</td><td>Hơn rõ, nhưng mẫu nhỏ</td></tr><tr><td>Địa điểm chưa từng thấy</td><td>0,246</td><td>0,260</td><td><strong>Ngang nhau</strong>, không được nói là hơn</td></tr></tbody></table></div><h3>Trọng số lớn nhất của mô hình đang chạy</h3><div class="table-wrap"><table><thead><tr><th>Đặc trưng</th><th>Trọng số</th><th>Hiểu là</th></tr></thead><tbody><tr><td><code class="inline">i_group_other</code></td><td>+3,94</td><td>Nhóm "khác" được cộng nhiều; rất có thể do cách lấy mẫu dữ liệu, không nên coi là sở thích thật</td></tr><tr><td><code class="inline">i_group_attraction</code></td><td>−2,84</td><td>Nhóm vui chơi bị trừ, cùng lý do lấy mẫu</td></tr><tr><td><code class="inline">i_log_reviews</code></td><td>+2,36</td><td>Càng đông người đánh giá càng được đẩy lên (ảnh hưởng lớn nhất về chất lượng)</td></tr><tr><td><code class="inline">i_group_shopping</code> · <code class="inline">i_group_nature</code> · <code class="inline">i_group_food</code></td><td>−1,42 · +1,26 · −1,19</td><td>Khác biệt giữa các nhóm</td></tr><tr><td><code class="inline">x_style_match</code> · <code class="inline">x_cooc</code></td><td>+0,094 · +0,065</td><td>Phần "cá nhân" còn <strong>nhỏ</strong></td></tr></tbody></table></div><div class="analogy-box"><div class="box-label">⚠ Hạn chế — tự nói ra trước, đừng để cô bắt</div><p>(1) Dữ liệu ít: trung vị mỗi người chỉ 1 đánh giá, nên mô hình học độ phổ biến và loại địa điểm nhiều hơn sở thích cá nhân. (2) 5 sao chiếm phần lớn (771/991). (3) Chưa có dữ liệu giá, hơn một nửa thiếu giờ mở cửa. (4) Chỉ 37% đánh giá bằng tiếng Việt. (5) Random Forest điểm cao hơn ở Tầng A nhưng chủ yếu do nhớ địa điểm cũ. Hướng sửa: thu tương tác thật trong app rồi train lại.</p></div>
+</article>
+<article class="section-block" id="ai-9" data-search-title="Huấn luyện lại mô hình bằng dữ liệu người dùng thật (R2)"><div class="section-header"><div><h2>9. Sau này train lại bằng dữ liệu thật trong app</h2><div class="section-sub">Đường ống đã viết sẵn; hiện chưa đủ người dùng nên bản đang chạy chỉ học từ dữ liệu Google.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ai-9" /> Đã nắm vững</label></div>
+<div class="table-wrap"><table><thead><tr><th>Tín hiệu trong app</th><th>Được tính là</th></tr></thead><tbody><tr><td>Khảo sát "Quan tâm", thả tim, thêm vào chuyến đi, đặt phòng, đặt bàn, đánh giá tốt</td><td>Thích (1)</td></tr><tr><td>"Không quan tâm", ẩn gợi ý, xóa khỏi chuyến đi, đánh giá xấu, khảo sát chê</td><td>Không thích (0)</td></tr><tr><td>Chỉ lướt qua, chỉ mở xem chi tiết</td><td>Bỏ qua</td></tr></tbody></table></div><p>Cần tối thiểu <strong>10 người, mỗi người từ 3 tương tác có nhãn</strong> thì pipeline mới đánh giá được phần này (báo cáo gần nhất: n = 0).</p><div class="code-panel"><div class="code-head"><span class="file-path">PowerShell</span><span>Trong backend/: xuất tương tác đã ẩn danh (cần DATABASE_URL, SALT)</span></div><pre><code>npm run ml:export</code></pre></div><div class="code-panel"><div class="code-head"><span class="file-path">PowerShell</span><span>Trong ml/: train lại, rồi chạy test và khởi động lại backend</span></div><pre><code>python -m vivugo_ml.pipeline all</code></pre></div>
+</article>
+<article class="section-block" id="ai-10" data-search-title="Câu hỏi cô hay hỏi về AI tự train và câu trả lời mẫu"><div class="section-header"><div><h2>10. Câu hỏi cô hay hỏi về phần này</h2><div class="section-sub">Bấm để xem đáp án. Trả lời ngắn, đúng, không tô vẽ.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ai-10" /> Đã nắm vững</label></div>
+<div class="qa-list"><details class="qa-item"><summary>Em tự train thật hay chỉ gọi API?</summary><div class="qa-answer"><p>Dạ tự train. Code huấn luyện ở <code class="inline">ml/vivugo_ml</code>, kết quả là file trọng số <code class="inline">ranker-v1.json</code> trong backend. Phần gọi API là LLM lập lịch trình, hai phần tách nhau.</p></div></details><details class="qa-item"><summary>Tại sao không train luôn một mô hình ngôn ngữ?</summary><div class="qa-answer"><p>Dạ train LLM cần dữ liệu và GPU rất lớn, vượt quá phạm vi đồ án. Bài toán của nhóm là xếp hạng, dữ liệu dạng bảng, Logistic Regression phù hợp hơn.</p></div></details><details class="qa-item"><summary>Dữ liệu lấy đâu ra, có vi phạm riêng tư không?</summary><div class="qa-answer"><p>Dạ là đánh giá công khai trên Google Maps lấy qua SerpApi, chỉ dùng để học tập. Mã người dùng được băm một chiều, không lưu tên hay ảnh, dữ liệu thô không đưa lên GitHub.</p></div></details><details class="qa-item"><summary>Ít dữ liệu vậy thì tin được không?</summary><div class="qa-answer"><p>Dạ nhóm báo khoảng tin cậy chứ không chỉ một con số, và nói rõ giới hạn: phần cá nhân hóa còn nhỏ, trên địa điểm mới hoàn toàn thì ngang với xếp theo độ phổ biến.</p></div></details><details class="qa-item"><summary>Làm sao biết mô hình không học vẹt?</summary><div class="qa-answer"><p>Dạ chia tập theo người dùng và theo thời gian, thử cả trường hợp địa điểm chưa từng thấy, và so với Random Forest. Nhóm đã phát hiện, sửa 2 lỗi rò rỉ dữ liệu.</p></div></details><details class="qa-item"><summary>"Phù hợp 86%" nghĩa là gì?</summary><div class="qa-answer"><p>Dạ là điểm để xếp thứ tự, tính từ công thức sigmoid nhân hệ số ngữ cảnh. Nó không có nghĩa 86% người sẽ thích.</p></div></details><details class="qa-item"><summary>Người mới chưa có gì thì sao?</summary><div class="qa-answer"><p>Dạ dùng sở thích khai báo; khách chưa đăng nhập thì dựa vào số sao, độ đông đánh giá và thời tiết.</p></div></details><details class="qa-item"><summary>Tắt mô hình thì app còn chạy không?</summary><div class="qa-answer"><p>Dạ còn. Admin tắt tính năng thì app ẩn phần trăm phù hợp và trả về thứ tự mặc định.</p></div></details><details class="qa-item"><summary>Chứng minh nó đang chạy thật đi?</summary><div class="qa-answer"><p>Mở mục "Dành cho bạn" trên web, bấm nút trời mưa cho thấy thứ tự đổi; mở trang "Mô hình gợi ý" ở cổng quản trị; chạy <code class="inline">python -m pytest tests -q</code>.</p></div></details></div>
+</article>
+</div></div>
+</section>
+
     <section id="tab-script" class="tab-panel" role="tabpanel">
       <!-- LIVE PRACTICE TIMER -->
       <div class="timer-bar">
@@ -3033,7 +3211,7 @@ const observer = new IntersectionObserver(entries =&gt; entries.forEach(entry =&
                 <span class="badge badge-coral">12:35 – 13:30 (55 giây)</span>
               </div>
               <div class="script-speech">
-                "<em>(Slide 18)</em> Về đảm bảo chất lượng, toàn bộ hệ thống đã vượt qua <strong>780 ca kiểm thử tự động đạt 100%</strong>: gồm <strong>617 bài kiểm thử Jest</strong> ở Backend, <strong>156 bài kiểm thử trên ứng dụng Flutter</strong>, <strong>22 bài kiểm thử pytest</strong> cho pipeline học máy, đồng thời cả 3 ứng dụng web đều biên dịch thành công và đã được kiểm thử thực tế trên điện thoại Android.<br/><br/>
+                "<em>(Slide 18)</em> Về đảm bảo chất lượng, toàn bộ hệ thống đã vượt qua <strong>795 ca kiểm thử tự động đạt 100%</strong>: gồm <strong>617 bài kiểm thử Jest</strong> ở Backend, <strong>156 bài kiểm thử trên ứng dụng Flutter</strong>, <strong>22 bài kiểm thử pytest</strong> cho pipeline học máy, đồng thời cả 3 ứng dụng web đều biên dịch thành công và đã được kiểm thử thực tế trên điện thoại Android.<br/><br/>
                 Về triển khai, hệ thống hiện đã hoạt động thật trên Internet: ba giao diện Website, Quản trị và Đối tác triển khai trên <strong>Vercel</strong>; Backend NestJS chạy bằng <strong>PM2</strong> đứng sau reverse proxy <strong>Caddy</strong> cấp HTTPS tự động trên <strong>VPS Ubuntu 24.04</strong>, kết nối tới CSDL <strong>PostgreSQL 17 trên Supabase</strong>."
               </div>
             </div>
@@ -3078,7 +3256,7 @@ const observer = new IntersectionObserver(entries =&gt; entries.forEach(entry =&
               <div class="flow-step">
                 <div class="step-num">3</div>
                 <div>
-                  <h4>Cảnh 3 (45 giây) — Đặt phòng giữ chỗ 15 phút chuyển sang mã QR PayOS thật</h4>
+                  <h4>Cảnh 3 (45 giây) — Đặt phòng giữ chỗ 15 phút chuyển sang trang thanh toán demo</h4>
                   <p>Mở trang khách sạn đối tác (<code class="inline">VIVUGO_BOOKABLE</code>) → chọn ngày nhận/trả phòng → bấm Đặt phòng → cho Hội đồng thấy đơn chuyển trạng thái <strong><code class="inline">PENDING_PAYMENT</code> giữ chỗ 15 phút</strong> và mở ra trang thanh toán <strong>mã VietQR thật của PayOS</strong> (so sánh nhanh với 1 thẻ <code class="inline">DISCOVERY_ONLY</code> chỉ có nút Xem bản đồ/trang web để khoe tính minh bạch!).</p>
                 </div>
               </div>
@@ -3137,7 +3315,7 @@ const observer = new IntersectionObserver(entries =&gt; entries.forEach(entry =&
             <li><a href="#ops-2">2. Demo thanh toán</a></li>
             <li><a href="#ops-3">3. Sự cố ngày thi</a></li>
             <li><a href="#ops-4">4. Kiểm tra tối trước</a></li>
-            <li><a href="#ops-5">5. Con số có thể bị vặn</a></li>
+            <li><a href="#ops-5">5. Con số có thể bị vặn</a></li><li><a href="#ops-6">6. Firebase làm gì</a></li><li><a href="#ops-7">7. Thay đổi mới nhất</a></li>
           </ul>
         </aside>
         <div>
@@ -3157,14 +3335,14 @@ const observer = new IntersectionObserver(entries =&gt; entries.forEach(entry =&
             <div class="section-header">
               <div>
                 <h2>2. Thanh toán: công tắc Demo / Thật</h2>
-                <div class="section-sub">Mặc định là DEMO: quét QR thoải mái, không đồng nào bị trừ.</div>
+                <div class="section-sub">Demo thì quét QR thoải mái, không trừ tiền. Lúc kiểm ngày 17/12 máy chủ đang ở chế độ THẬT: nhớ gạt sang Demo trước khi trình diễn.</div>
               </div>
               <label class="mastery-check"><input type="checkbox" data-mastery="ops-2" /> Đã nắm vững</label>
             </div>
-            <div class="pitch-box"><div class="box-label">★ Nhận biết đang ở chế độ nào</div><p><strong>DEMO:</strong> có nhãn vàng "CHẾ ĐỘ DEMO — không trừ tiền thật" trên web, app, trang quét QR và trang quản trị. <strong>THẬT:</strong> nhãn đỏ "Thanh toán THẬT — tiền sẽ bị trừ".</p></div>
+            <div class="pitch-box"><div class="box-label">★ Nhận biết đang ở chế độ nào</div><p><strong>DEMO:</strong> web và app có dòng vàng "Thanh toán demo", trang quét QR ghi "THANH TOÁN DEMO", trang quản trị ghi "CHẾ ĐỘ DEMO — không trừ tiền thật". <strong>THẬT:</strong> khách chỉ thấy nút "Thanh toán" và mã QR của PayOS; xem công tắc ở trang quản trị để biết chắc.</p></div>
             <h3>Demo trên máy chiếu (nên dùng)</h3>
             <ol>
-              <li>Web: chọn khách sạn đối tác → đặt phòng → bấm <strong>Thanh toán thử (demo)</strong>. Trang quét QR hiện ra.</li>
+              <li>Web: chọn khách sạn đối tác → đặt phòng → bấm <strong>Thanh toán</strong>. Trang quét QR hiện ra.</li>
               <li>Lấy điện thoại mở <strong>camera</strong> (không dùng app ngân hàng) quét mã → bấm <strong>Xác nhận thanh toán thử</strong>.</li>
               <li>Màn hình máy tính tự chuyển sang "Thanh toán thử thành công", đơn thành <strong>Đã xác nhận</strong>.</li>
             </ol>
@@ -3179,17 +3357,17 @@ const observer = new IntersectionObserver(entries =&gt; entries.forEach(entry =&
             <div class="section-header">
               <div>
                 <h2>3. Sự cố ngày thi: hỏng cái gì thì làm gì</h2>
-                <div class="section-sub">Hạn mức đã kiểm tra ngày 16/12/2026.</div>
+                <div class="section-sub">Hạn mức đã kiểm tra trên máy chủ ngày 17/12/2026.</div>
               </div>
               <label class="mastery-check"><input type="checkbox" data-mastery="ops-3" /> Đã nắm vững</label>
             </div>
             <div class="table-wrap"><table><thead><tr><th>Dịch vụ</th><th>Hạn mức hiện tại</th><th>Nếu lỗi / hết lượt thì app ra sao</th></tr></thead><tbody>
-              <tr><td>DeepSeek (AI Planner, chat)</td><td>Trả trước theo lượt, đang còn số dư</td><td>Planner tự xếp lịch bằng thuật toán dự phòng; chat trả lời mẫu từ dữ liệu</td></tr>
-              <tr><td>SerpApi (tìm địa điểm ngoài CSDL)</td><td>Còn 245/250 lượt tháng</td><td>Chỉ hiện địa điểm đã lưu trong CSDL. Chỉ gọi khi dữ liệu của mình có dưới 3 kết quả</td></tr>
+              <tr><td>DeepSeek (AI Planner, chat)</td><td>Trả trước theo lượt, còn khoảng 9,4 USD</td><td>Planner tự xếp lịch bằng thuật toán dự phòng; chat trả lời mẫu từ dữ liệu</td></tr>
+              <tr><td>SerpApi (tìm địa điểm ngoài CSDL)</td><td>Còn 30/250 lượt tháng (làm mới tháng 1/2027)</td><td>Chỉ hiện địa điểm đã lưu trong CSDL. Chỉ gọi khi dữ liệu của mình có dưới 3 kết quả</td></tr>
               <tr><td>Thời tiết: Open-Meteo, dự phòng WeatherAPI</td><td>Open-Meteo 10.000 lượt/ngày, không cần khóa</td><td>Tự chuyển nguồn; cả hai lỗi thì lịch trình không có cảnh báo mưa</td></tr>
               <tr><td>Bản đồ: OpenStreetMap, khung Google Maps nhúng</td><td>Miễn phí, không cần khóa</td><td>Ô bản đồ trắng, danh sách vẫn dùng được</td></tr>
               <tr><td>Supabase (CSDL)</td><td>Dùng 26/500 MB</td><td>Web mở được nhưng không có dữ liệu → chiếu video</td></tr>
-              <tr><td>Cloudinary (ảnh)</td><td>Dùng 4% hạn mức tháng</td><td>Ảnh trống</td></tr>
+              <tr><td>Cloudinary (ảnh)</td><td>Dùng 9,6% hạn mức tháng</td><td>Ảnh trống</td></tr>
               <tr><td>PayOS</td><td>Chỉ dùng khi bật Thật</td><td>Chế độ demo không phụ thuộc PayOS</td></tr>
               <tr><td>Wi‑Fi hội trường</td><td>—</td><td>Phát 4G từ điện thoại</td></tr>
               <tr><td>VPS (backend)</td><td>Kiểm tra hạn thuê trên trang Tino</td><td>Web mở được nhưng không có dữ liệu → chiếu video</td></tr>
@@ -3208,7 +3386,7 @@ const observer = new IntersectionObserver(entries =&gt; entries.forEach(entry =&
             </div>
             <ul>
               <li>Mở <code class="inline">https://api.103-130-219-114.sslip.io/health/ready</code> — phải thấy <code class="inline">"status":"ok"</code>.</li>
-              <li>Cài APK <strong>VivuGo-1.3</strong> (các bản cũ lỗi địa chỉ server, thiếu thanh toán demo hoặc bản đồ trắng). Đăng nhập Google một lần.</li>
+              <li>Cài APK <strong>VivuGo-1.4.2</strong> (<code class="inline">docs/release/VivuGo-1.4.2.apk</code>) (các bản cũ lỗi địa chỉ server, thiếu thanh toán demo hoặc bản đồ trắng). Đăng nhập Google một lần.</li>
               <li>Thử trên đúng mạng sẽ dùng khi thi. Một số mạng nhà (VNPT) không tìm thấy openstreetmap.org: bản đồ đã tự đổi sang máy chủ dự phòng, còn ô tìm địa chỉ trên bản đồ thì cần 4G hoặc đổi DNS sang 8.8.8.8.</li>
               <li>Đăng nhập sẵn 3 website; tạo sẵn một lịch trình AI.</li>
               <li>Hỏi chatbot 1 câu, tạo 1 lịch trình để chắc LLM còn số dư.</li>
@@ -3224,8 +3402,15 @@ const observer = new IntersectionObserver(entries =&gt; entries.forEach(entry =&
               </div>
               <label class="mastery-check"><input type="checkbox" data-mastery="ops-5" /> Đã nắm vững</label>
             </div>
-            <div class="table-wrap"><table><thead><tr><th>Bị hỏi</th><th>Trả lời</th></tr></thead><tbody><tr><td>Kiểm thử gồm những gì?</td><td>617 test backend (Jest), 156 test app Flutter, 22 ca Python cho mô hình; web, quản trị và đối tác kiểm tra kiểu và build thành công.</td></tr><tr><td>100% địa điểm trong lịch trình có thật?</td><td>Đúng theo nghĩa LLM chỉ được chọn mã do Backend cấp. Dữ liệu lấy từ Google Maps vẫn có thể cũ hoặc ghi sai.</td></tr><tr><td>Sao lịch trình "Đà Nẵng" lại có điểm ở Hội An?</td><td>Từ 2025 Quảng Nam sáp nhập vào Đà Nẵng nên địa chỉ Hội An ghi Đà Nẵng.</td></tr></tbody></table></div>
+            <div class="table-wrap"><table><thead><tr><th>Bị hỏi</th><th>Trả lời</th></tr></thead><tbody><tr><td>Kiểm thử gồm những gì?</td><td>Theo slide: 617 test backend (Jest), 156 test app Flutter, 22 ca Python = 795 (mã hiện tại có 620 test backend do thêm sau khi làm slide); web, quản trị và đối tác kiểm tra kiểu và build thành công.</td></tr><tr><td>100% địa điểm trong lịch trình có thật?</td><td>Đúng theo nghĩa LLM chỉ được chọn mã do Backend cấp. Dữ liệu lấy từ Google Maps vẫn có thể cũ hoặc ghi sai.</td></tr><tr><td>Sao lịch trình "Đà Nẵng" lại có điểm ở Hội An?</td><td>Từ 2025 Quảng Nam sáp nhập vào Đà Nẵng nên địa chỉ Hội An ghi Đà Nẵng.</td></tr></tbody></table></div>
           </article>
+<article class="section-block" id="ops-6" data-search-title="Firebase làm gì trong VivuGo: đăng nhập, thông báo đẩy"><div class="section-header"><div><h2>6. Firebase làm gì (và không làm gì)</h2><div class="section-sub">Cô hay nhầm Firebase là cơ sở dữ liệu. Trong đồ án này thì không.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ops-6" /> Đã nắm vững</label></div>
+<div class="table-wrap"><table><thead><tr><th>Việc</th><th>Cách hoạt động</th><th>Code</th></tr></thead><tbody><tr><td><strong>Đăng nhập</strong> (Firebase Authentication)</td><td>Email/mật khẩu, Google, quên mật khẩu. Firebase giữ mật khẩu và cấp ID Token; nhóm không lưu mật khẩu</td><td><code class="inline">web/src/services/firebase.ts</code> · <code class="inline">mobile/lib/core/auth/session.dart</code> · <code class="inline">partner/src/lib/session.tsx</code></td></tr><tr><td><strong>Xác minh ở backend</strong> (firebase-admin)</td><td>Mỗi request gửi token; backend kiểm chữ ký, lần đầu thì tạo dòng user trong PostgreSQL. Phân quyền (USER, PARTNER, ADMIN, OWNER) nằm trong PostgreSQL</td><td><code class="inline">backend/src/auth/firebase-auth.guard.ts</code></td></tr><tr><td><strong>Thông báo đẩy</strong> (Cloud Messaging)</td><td>App gửi mã thiết bị lên; khi đơn đổi trạng thái backend gửi thông báo, mã hỏng thì tự xóa</td><td><code class="inline">backend/src/notifications/push-sender.ts</code></td></tr><tr><td><strong>Không dùng</strong></td><td>Không dùng Firestore, Realtime Database hay Firebase Storage. Dữ liệu ở Supabase, ảnh ở Cloudinary</td><td>—</td></tr></tbody></table></div><div class="qa-list"><details class="qa-item"><summary>Tài khoản người dùng lưu ở đâu?</summary><div class="qa-answer"><p>Dạ thông tin đăng nhập nằm ở Firebase Authentication (mọi tài khoản đăng ký, không chỉ tài khoản của nhóm); hồ sơ, vai trò, đơn đặt, sở thích nằm ở PostgreSQL trên Supabase, nối nhau bằng mã <code class="inline">firebase_uid</code>.</p></div></details><details class="qa-item"><summary>Vì sao không tự viết đăng nhập?</summary><div class="qa-answer"><p>Dạ để không phải tự giữ mật khẩu, có sẵn đăng nhập Google và email đặt lại mật khẩu, giảm rủi ro bảo mật.</p></div></details></div><p>Trước ngày thi nên thử trên điện thoại thật một lần để chắc thông báo đẩy tới máy (phần này chưa được kiểm lại trong đợt rà 17/12).</p>
+</article>
+<article class="section-block" id="ops-7" data-search-title="Cập nhật mới nhất 17/12: lịch trình gợi ý, thanh toán, giá phòng, khám phá, planner"><div class="section-header"><div><h2>7. Những thay đổi mới nhất (17/12)</h2><div class="section-sub">Để không bị bất ngờ khi mở app.</div></div><label class="mastery-check"><input type="checkbox" data-mastery="ops-7" /> Đã nắm vững</label></div>
+<ul><li><strong>Trang Lịch trình mẫu</strong>: 12 lịch trình "VivuGo gợi ý" (Đà Nẵng, Hội An, Huế), dựng sẵn từ địa điểm thật trong catalog. Đây <em>không phải</em> chuyến người dùng đã đi và cũng không phải AI Planner tạo tại chỗ. Trang Cộng đồng chỉ hiện bài người dùng chia sẻ.</li><li><strong>Khám phá / Trang chủ</strong>: mục địa điểm nổi bật xếp theo số sao và số lượt đánh giá Google; đại lý vé, tour nằm ở phần dịch vụ.</li><li><strong>Đặt phòng</strong>: chọn ngày là giá hiện ngay theo từng đêm, đúng giá sẽ thanh toán. Nút ghi "Thanh toán"; chế độ demo có dòng vàng "Thanh toán demo".</li><li><strong>AI Planner</strong>: không còn xếp đại lý vé, khu trò chơi, quán bar hay cà phê làm điểm tham quan hoặc bữa ăn (trừ khi khách tự chọn).</li><li><strong>Viết bài</strong>: tải ảnh từ máy được. <strong>Đối tác</strong>: tìm toạ độ từ địa chỉ chạy qua máy chủ nên không phụ thuộc mạng đang dùng.</li></ul>
+</article>
+
         </div>
       </div>
     </section>
@@ -3327,8 +3512,9 @@ const observer = new IntersectionObserver(entries =&gt; entries.forEach(entry =&
         'tab-huy': 'Tab 3 · Lê Nhật Huy',
         'tab-thinh': 'Tab 4 · Trần Kim Thịnh',
         'tab-tien': 'Tab 5 · Nguyễn Thị Thùy Tiến',
-        'tab-script': 'Tab 6 · Kịch bản Bảo vệ & Hỏi đáp',
-        'tab-ops': 'Tab 7 · Lưu ở đâu · Thanh toán · Ngày thi'
+        'tab-ai': 'Tab 6 · AI tự train',
+        'tab-script': 'Tab 7 · Kịch bản Bảo vệ & Hỏi đáp',
+        'tab-ops': 'Tab 8 · Lưu ở đâu · Thanh toán · Ngày thi'
       };
 
       const searchableBlocks = Array.from(document.querySelectorAll('article.section-block')).map((el) => {

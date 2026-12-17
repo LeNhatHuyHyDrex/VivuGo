@@ -188,3 +188,6 @@
 .sidebar-scroll::-webkit-scrollbar { width: 6px; }
 .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
 .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* A dialog rendered inside a `space-y-*` page must not inherit its top margin (it left a strip uncovered). */
+.fixed.inset-0 { margin: 0 !important; }

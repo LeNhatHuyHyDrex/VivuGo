@@ -1,3 +1,4 @@
+import { isService, popularity } from "../../../utils/places";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -8,7 +9,7 @@ import type { SavedTrip } from "../../../services/profileService";
 import * as itineraryService from "../../../services/itineraryService";
 import {
   cityForExploreProvince,
-  fetchExploreCatalogPage,
+  fetchExploreCatalogPage, fetchAllPlaces,
   type ExploreCatalogItem,
 } from "../../../services/exploreCatalogService";
 
@@ -20,6 +21,7 @@ const CITY_LABELS: Record<string, string> = {
   "1": "Huế",
   "2": "Đà Nẵng",
   "3": "Quảng Nam",
+  "4": "Đà Lạt",
 };
 
 const semanticMatches = (item: ExploreCatalogItem, tags: string[]): boolean => {
@@ -36,6 +38,14 @@ const semanticMatches = (item: ExploreCatalogItem, tags: string[]): boolean => {
   return tags.every((tag) => (terms[tag] ?? [tag]).some((term) => text.includes(term)));
 };
 
+// Sightseeing and service tabs need the whole city, not only the first page.
+async function fetchCityPage(city: string | undefined, search: string) {
+  const q = search.trim().toLocaleLowerCase();
+  const all = await fetchAllPlaces(city);
+  const items = q ? all.filter((item) => item.name.toLocaleLowerCase().includes(q)) : all;
+  return { items, meta: { limit: items.length, offset: 0, total: items.length, hasMore: false } };
+}
+
 export const useExplore = () => {
   const navigate = useNavigate();
   const { userInfo } = useSelector((state: RootState) => state.user as UserState);
@@ -44,7 +54,11 @@ export const useExplore = () => {
   const [savedTrips] = useState<SavedTrip[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeCategory, setActiveCategory] = useState<ExploreCategory>("pin");
+  // "/explore?category=food" opens a tab directly (e.g. from "Đặt bàn của tôi").
+  const [activeCategory, setActiveCategory] = useState<ExploreCategory>(() => {
+    const wanted = new URLSearchParams(window.location.search).get("category");
+    return wanted === "food" || wanted === "bed" || wanted === "service" || wanted === "all" ? wanted : "pin";
+  });
   const [searchTerm, setSearchTerm] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
   const [selectedRoutePoints, setSelectedRoutePoints] = useState<ExploreCatalogItem[]>([]);
@@ -93,10 +107,11 @@ export const useExplore = () => {
     setVisibleCount(ITEMS_PER_PAGE);
     setHasMore(false);
     try {
-      // The canonical catalog has no SERVICE entity. Keep the existing tab visible,
-      // but do not fabricate service records from unrelated legacy endpoints.
+      // The catalog has no SERVICE type: ticket, tour and rental businesses are stored
+      // as places, so the services tab reads every place page and keeps those.
       const page = activeCategory === "service"
-        ? null
+        || (activeCategory === "pin" && !debouncedSearch)
+        ? await fetchCityPage(city, debouncedSearch)
         : await fetchExploreCatalogPage({
             type,
             city,
@@ -104,7 +119,15 @@ export const useExplore = () => {
             sort: sortBy === "for_you" ? "for_you" : undefined,
             limit: 50,
           });
-      const catalogItems = page?.items ?? [];
+      let catalogItems = page?.items ?? [];
+      if (type === "RESTAURANT") {
+        // Restaurants that take bookings on VivuGo come first; they may sit beyond the first page.
+        const bookable = await fetchExploreCatalogPage({ type, city, q: debouncedSearch, bookableOnly: true, limit: 50 })
+          .then((r) => r.items)
+          .catch(() => []);
+        const ids = new Set(bookable.map((item) => item.id));
+        catalogItems = [...bookable, ...catalogItems.filter((item) => !ids.has(item.id))];
+      }
 
       if (requestId !== lastRequestId.current) return;
       setPlaces(catalogItems);
@@ -143,7 +166,7 @@ export const useExplore = () => {
       setVisibleCount((count) => count + ITEMS_PER_PAGE);
       return;
     }
-    if (!hasMore || isLoadingMore || activeCategory === "service") return;
+    if (!hasMore || isLoadingMore) return;
     const requestId = lastRequestId.current;
     const city = filterProvince === "all" ? undefined : cityForExploreProvince(filterProvince);
     const type = activeCategory === "bed"
@@ -196,7 +219,11 @@ export const useExplore = () => {
   const filteredData = useMemo(() => {
     const searchLower = debouncedSearch.toLocaleLowerCase();
     const result = places.filter((item) => {
-      const matchesMainCategory = activeCategory === "all" || item.type === activeCategory;
+      // Ticket and tour sellers live in the services tab only (a search still finds them).
+      const service = item.type === "pin" && isService(item.name);
+      const matchesMainCategory = activeCategory === "service"
+        ? service
+        : (activeCategory === "all" || item.type === activeCategory) && (!service || searchLower !== "");
       const category = item.category.toLocaleLowerCase();
       const selectedCategory = filterSubCategory.toLocaleLowerCase();
       const matchesSubCategory = filterSubCategory === "all" || category.includes(selectedCategory);
@@ -217,12 +244,20 @@ export const useExplore = () => {
         matchesSearch && semanticMatches(item, selectedTags);
     });
 
-    return result.sort((a, b) => {
+    const sorted = result.sort((a, b) => {
       if (sortBy !== "rating") return 0;
-      if (a.rating === null && b.rating === null) return 0;
-      if (a.rating === null) return 1;
-      if (b.rating === null) return -1;
-      return b.rating - a.rating;
+      if (activeCategory === "food" && a.canBook !== b.canBook) return a.canBook ? -1 : 1;
+      return popularity(b.rating, b.reviewCount) - popularity(a.rating, a.reviewCount);
+    });
+    if (searchLower || activeCategory === "service") return sorted;
+    // Google lists one attraction several times; show each name once.
+    const seen = new Set<string>();
+    return sorted.filter((item) => {
+      if (item.type !== "pin") return true;
+      const key = item.name.normalize("NFC").toLocaleLowerCase("vi").trim();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
   }, [places, activeCategory, filterPriceRange, filterSubCategory, sortBy, selectedTags, debouncedSearch]);
 

@@ -12,13 +12,14 @@
 
 .tabsList {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
 .tabItem {
   background: transparent;
   border: none;
-  padding: 12px 24px;
+  padding: 12px 18px;
   display: flex;
   align-items: center;
   gap: 10px;

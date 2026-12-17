@@ -40,7 +40,8 @@ const accommodationTypeLabels = <String, String>{
   'RESORT': 'Resort',
   'MOTEL': 'Nhà nghỉ',
   'APARTMENT': 'Căn hộ',
-  'GUESTHOUSE': 'Guesthouse',
+  'GUESTHOUSE': 'Nhà nghỉ',
+  'HOSTEL': 'Hostel',
 };
 
 /// Cities the product covers (web `CITY_BY_PROVINCE`). `api` is what the
@@ -49,6 +50,7 @@ const supportedCities = <({String label, String api})>[
   (label: 'Đà Nẵng', api: 'Da Nang'),
   (label: 'Hội An', api: 'Hoi An'),
   (label: 'Huế', api: 'Hue'),
+  (label: 'Đà Lạt', api: 'Da Lat'),
 ];
 
 @immutable
@@ -528,6 +530,17 @@ final forYouProvider = FutureProvider.autoDispose
       boolOr(meta['personalized']),
       strOrNull(meta['requestId']),
       strOrNull(meta['modelVersion']));
+});
+
+/// The home carousel: admin picks, or the best known sights, stays and restaurants alternating.
+final featuredProvider =
+    FutureProvider.autoDispose<List<CatalogItem>>((ref) async {
+  final payload =
+      await ref.watch(apiClientProvider).get('/featured/home-highlights');
+  return dataList(payload)
+      .map(CatalogItem.tryParse)
+      .whereType<CatalogItem>()
+      .toList();
 });
 
 String? sourceDisplayLabel(String? source) => switch (source?.toUpperCase()) {

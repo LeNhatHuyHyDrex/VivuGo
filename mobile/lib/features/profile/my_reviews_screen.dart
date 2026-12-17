@@ -7,7 +7,7 @@ import '../../core/widgets/widgets.dart';
 import '../detail/detail_repository.dart';
 
 /// "Đánh giá của tôi": every review the caller wrote with its moderation
-/// status (`GET /reviews/me`). New reviews stay PENDING until VivuGo approves.
+/// status: places, stays, restaurants, the site and shared trips. New reviews stay PENDING until VivuGo approves.
 class MyReviewsScreen extends ConsumerWidget {
   const MyReviewsScreen({super.key});
 
@@ -79,11 +79,11 @@ class _MyReviewCard extends StatelessWidget {
     final target = entry.target;
     final (label, color) = MyReviewsScreen.statusOf(r.status);
     final slug = target?.slug;
+    final route = target?.route ??
+        (slug == null || slug.isEmpty ? null : '/catalog/$slug');
     return VCard(
       shadow: false,
-      onTap: slug == null || slug.isEmpty
-          ? null
-          : () => context.push('/catalog/$slug'),
+      onTap: route == null ? null : () => context.push(route),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(

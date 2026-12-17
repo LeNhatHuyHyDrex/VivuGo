@@ -15,6 +15,7 @@ import {
   EyeSlash,
 } from "phosphor-react";
 import { useProfileForm } from "./hooks/useProfileForm";
+import { LANGUAGES, TIMEZONES, withCurrent } from "../../localeOptions";
 
 interface ProfileFormProps {
   title: string;
@@ -97,7 +98,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ title, mode, profile }) => {
                     />
                   </div>
                   <span className={styles.helperText}>
-                    Email được quản lý bởi Firebase Authentication.
+                    Email đăng nhập, không thể thay đổi.
                   </span>
                 </div>
               </div>
@@ -112,13 +113,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ title, mode, profile }) => {
                   <label htmlFor="locale">Ngôn ngữ</label>
                   <div className={styles.inputWrapper}>
                     <MapPin weight="bold" />
-                    <input
-                      id="locale"
-                      type="text"
-                      name="locale"
-                      defaultValue={profile?.locale || "vi-VN"}
-                      placeholder="vi-VN"
-                    />
+                    <select id="locale" name="locale" defaultValue={profile?.locale || "vi-VN"}>
+                      {withCurrent(LANGUAGES, profile?.locale || "vi-VN").map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
@@ -126,13 +125,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ title, mode, profile }) => {
                   <label htmlFor="timezone">Múi giờ</label>
                   <div className={styles.inputWrapper}>
                     <MapPin weight="bold" />
-                    <input
-                      id="timezone"
-                      type="text"
-                      name="timezone"
-                      defaultValue={profile?.timezone || "Asia/Ho_Chi_Minh"}
-                      placeholder="Asia/Ho_Chi_Minh"
-                    />
+                    <select id="timezone" name="timezone" defaultValue={profile?.timezone || "Asia/Ho_Chi_Minh"}>
+                      {withCurrent(TIMEZONES, profile?.timezone || "Asia/Ho_Chi_Minh").map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               </div>

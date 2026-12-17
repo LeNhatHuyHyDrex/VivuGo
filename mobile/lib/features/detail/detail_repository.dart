@@ -54,11 +54,18 @@ class StayReview {
 @immutable
 class ReviewTarget {
   const ReviewTarget(
-      {required this.type, required this.id, required this.name, this.slug});
+      {required this.type,
+      required this.id,
+      required this.name,
+      this.slug,
+      this.route});
   final CatalogType? type;
   final String id;
   final String name;
   final String? slug;
+
+  /// Screen to open when the rating is not about a catalog item.
+  final String? route;
 }
 
 @immutable
@@ -172,11 +179,40 @@ class DetailRepository {
   }
 
   /// `GET /reviews/me` → the caller's reviews in any status, each with its target.
-  Future<List<MyReview>> myReviews() async =>
-      dataList(await _api.get('/reviews/me'))
-          .map(MyReview.fromJson)
-          .where((r) => r.review.id.isNotEmpty)
-          .toList();
+  Future<List<MyReview>> myReviews() async {
+    final results = await Future.wait([
+      _api.get('/reviews/me'),
+      _api.get('/me/feedback'),
+      _api.get('/community/my-ratings'),
+    ]);
+    final site = dataMap(results[1]);
+    final all = [
+      ...dataList(results[0]).map(MyReview.fromJson),
+      if (site.isNotEmpty)
+        MyReview(
+            review: StayReview.fromJson(site),
+            target: const ReviewTarget(
+                type: null,
+                id: 'site',
+                name: 'Trang web VivuGo',
+                route: '/community?tab=2')),
+      for (final trip in dataList(results[2]))
+        MyReview(
+            review: StayReview(
+                id: str(trip['tripId']),
+                rating: (intOrNull(trip['score']) ?? 0).clamp(0, 5),
+                createdAt: dateOrNull(trip['createdAt'])),
+            target: ReviewTarget(
+                type: null,
+                id: str(trip['tripId']),
+                name: 'Chuyến đi: ${str(trip['title'])}',
+                route: '/community/${str(trip['tripId'])}')),
+    ].where((r) => r.review.id.isNotEmpty).toList();
+    final epoch = DateTime(0);
+    all.sort((a, b) =>
+        (b.review.createdAt ?? epoch).compareTo(a.review.createdAt ?? epoch));
+    return all;
+  }
 
   Future<List<ReviewEligibility>> eligibility() async =>
       dataList(await _api.get('/me/reviews/eligibility'))
@@ -275,7 +311,8 @@ extension CatalogDetailExtras on CatalogItem {
       provider == 'SERPAPI';
 
   /// "Nguồn: …" label for the provenance card.
-  String? get sourceLabel => sourceDisplayLabel(provider) ?? sourceDisplayLabel(sourceKind);
+  String? get sourceLabel =>
+      sourceDisplayLabel(provider) ?? sourceDisplayLabel(sourceKind);
 
   /// Real rating only; external ratings carry their source.
   bool get hasRating => rating != null && rating! > 0;

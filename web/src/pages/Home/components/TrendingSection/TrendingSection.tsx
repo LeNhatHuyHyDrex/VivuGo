@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import styles from "./TrendingSection.module.scss";
 import ImpressionSentinel from "../../../../components/Ui/ImpressionSentinel/ImpressionSentinel";
-import { getFeaturedAttractions } from "../../../../services/highlightService";
+import { fetchAllPlaces } from "../../../../services/exploreCatalogService";
+import { topSights } from "../../../../utils/places";
 
 interface TrendingItem {
   id?: string | number;
@@ -13,6 +14,8 @@ interface TrendingItem {
   location: string;
   type?: "PLACE" | "RESTAURANT" | "ACCOMMODATION";
   isFallback?: boolean;
+  rating?: number | null;
+  reviewCount?: number | null;
 }
 
 const DEFAULT_TRENDING_DATA: TrendingItem[] = [
@@ -74,21 +77,18 @@ const TrendingSection: React.FC<{ surface?: "home" | "explore" }> = ({ surface =
     let cancelled = false;
     const fetchData = async () => {
       try {
-        const response = await getFeaturedAttractions(20);
-        const data = (response.data?.data || []).filter((item: any) => item.media?.[0]?.url || item.imageUrl);
+        const sights = topSights(await fetchAllPlaces(), 10);
         if (cancelled) return;
-        if (data.length > 0) {
-          setTrendingData(data.map((item: any) => ({
-            id: item.id,
-            slug: item.slug,
-            name: item.name,
-            type: item.type,
-            imageUrl: item.media?.[0]?.url || item.imageUrl,
-            location: typeof item.location === "string" ? item.location : item.location?.addressLine || item.location?.city || "Việt Nam"
-          })));
-        } else {
-          setTrendingData(DEFAULT_TRENDING_DATA);
-        }
+        setTrendingData(sights.length ? sights.map((item) => ({
+          id: item.id,
+          slug: item.slug,
+          name: item.name,
+          type: "PLACE" as const,
+          imageUrl: item.imageUrl,
+          location: item.city || item.location,
+          rating: item.rating,
+          reviewCount: item.reviewCount,
+        })) : DEFAULT_TRENDING_DATA);
       } catch {
         if (!cancelled) setTrendingData(DEFAULT_TRENDING_DATA);
       }
@@ -127,7 +127,8 @@ const TrendingSection: React.FC<{ surface?: "home" | "explore" }> = ({ surface =
         {/* Center Title */}
         <div className={styles.centerHeader}>
           <span className={styles.subtitle}>HÀNH TRÌNH KHÁM PHÁ</span>
-          <h2 className={styles.mainTitle}>Top địa điểm <span className={styles.highlight}>Thịnh Hành</span></h2>
+          <h2 className={styles.mainTitle}>Top địa điểm <span className={styles.highlight}>Nổi Bật</span></h2>
+          <p className={styles.rankNote}>Xếp theo điểm và số lượt đánh giá trên Google Maps</p>
         </div>
 
         {/* Infinite Marquee Cards */}
@@ -163,6 +164,9 @@ const TrendingSection: React.FC<{ surface?: "home" | "explore" }> = ({ surface =
                   <div className={styles.cardOverlay}>
                     <h3>{item.name}</h3>
                     <span className={styles.location}>{item.location.split(',').pop()}</span>
+                    {item.rating != null && (
+                      <span className={styles.location}>★ {item.rating} · {(item.reviewCount ?? 0).toLocaleString("vi-VN")} đánh giá</span>
+                    )}
                   </div>
                 </motion.div>
               );

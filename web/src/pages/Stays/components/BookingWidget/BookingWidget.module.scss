@@ -261,3 +261,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+.nightly {
+  list-style: none;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color, #cbeee9);
+  border-radius: 12px;
+  max-height: 190px;
+  overflow-y: auto;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    font-size: 0.9rem;
+  }
+}

@@ -108,6 +108,9 @@ export interface BackendAttraction {
 }
 
 export interface CatalogItemResponse {
+  priceRange?: string;
+  /** Imported places carry `summary`; partner listings type one `text` line. */
+  openingHours?: { summary?: string; text?: string };
   id: string;
   slug: string;
   name: string;
@@ -205,7 +208,7 @@ function catalogLocation(item: CatalogItemResponse): string {
 
 function catalogPrice(item: CatalogItemResponse): string {
   if (!item.pricing || !Number.isFinite(item.pricing.priceFrom) || item.pricing.priceFrom <= 0) {
-    return "Chưa cập nhật";
+    return item.priceRange || "Chưa cập nhật";
   }
   return `${new Intl.NumberFormat("vi-VN").format(item.pricing.priceFrom)} ${item.pricing.currency}`;
 }
@@ -227,7 +230,7 @@ export function mapCatalogItemToDestination(item: CatalogItemResponse): Destinat
     reviews: ratingIsKnown ? item.rating.count.toLocaleString("vi-VN") : "Chưa có",
     distance: "Chưa xác định",
     price: catalogPrice(item),
-    time: "Chưa cập nhật",
+    time: item.openingHours?.summary || item.openingHours?.text || "Chưa cập nhật",
     category: catalogCategory(item),
     description,
     gallery: media.map((entry) => entry.url),

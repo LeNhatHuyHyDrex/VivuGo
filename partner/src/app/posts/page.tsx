@@ -24,6 +24,7 @@ export default function PostsPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>(blank);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -42,6 +43,20 @@ export default function PostsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function uploadCover(file: File | undefined) {
+    if (!file) return;
+    setFormError('');
+    setUploading(true);
+    try {
+      const url = await partnerApi.uploadImage(file);
+      setForm((current) => ({ ...current, image: url }));
+    } catch (caught) {
+      setFormError(describeError(caught, 'Không tải được ảnh bìa.'));
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function submit() {
     setFormError('');
@@ -139,7 +154,7 @@ export default function PostsPage() {
           footer={
             <>
               <button type="button" className="btn-secondary" onClick={() => setOpen(false)}>Hủy</button>
-              <button type="button" className="btn-primary" disabled={saving} onClick={() => void submit()}>
+              <button type="button" className="btn-primary" disabled={saving || uploading} onClick={() => void submit()}>
                 {saving ? <Spinner /> : null} Gửi duyệt
               </button>
             </>
@@ -173,10 +188,29 @@ export default function PostsPage() {
                 <input className="input-field mt-1 w-full" value={form.destination} maxLength={100} placeholder="Mặc định theo thành phố của cơ sở" onChange={(e) => setForm({ ...form, destination: e.target.value })} />
               </label>
             </div>
-            <label className="block text-sm font-semibold text-vivugo-neutral-700">
-              Ảnh bìa (đường dẫn http/https)
-              <input className="input-field mt-1 w-full" value={form.image} placeholder="https://…" onChange={(e) => setForm({ ...form, image: e.target.value })} />
-            </label>
+            <div className="text-sm font-semibold text-vivugo-neutral-700">
+              Ảnh bìa
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                aria-label="Tải ảnh bìa từ máy"
+                disabled={uploading}
+                onChange={(e) => {
+                  void uploadCover(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+                className="mt-1 block w-full text-sm font-normal text-vivugo-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-vivugo-teal-50 file:px-3 file:py-2 file:font-semibold file:text-vivugo-teal-700"
+              />
+              {uploading && <p className="mt-2 flex items-center gap-2 text-xs font-normal"><Spinner /> Đang tải ảnh…</p>}
+              <input className="input-field mt-2 w-full" aria-label="Đường dẫn ảnh bìa" value={form.image} placeholder="Hoặc dán đường dẫn ảnh https://…" onChange={(e) => setForm({ ...form, image: e.target.value })} />
+              {/^https?:\/\//i.test(form.image.trim()) && (
+                <div className="mt-2">
+                  {/* A broken link shows its alt text, so the partner notices before sending. */}
+                  <img src={form.image.trim()} alt="Không xem trước được ảnh bìa" className="max-h-48 w-full rounded-xl border border-vivugo-neutral-200 object-cover" />
+                  <button type="button" className="mt-1 text-xs font-bold text-red-700" onClick={() => setForm({ ...form, image: '' })}>Bỏ ảnh</button>
+                </div>
+              )}
+            </div>
             <label className="block text-sm font-semibold text-vivugo-neutral-700">
               Nội dung
               <textarea className="input-field mt-1 min-h-48 w-full" value={form.content} maxLength={20000} onChange={(e) => setForm({ ...form, content: e.target.value })} />

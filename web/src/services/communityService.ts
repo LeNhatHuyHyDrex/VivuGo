@@ -6,6 +6,9 @@ import type { SavedTrip } from "./itineraryService";
  * Every number shown here comes from the backend; nothing is invented client-side.
  */
 
+/** Account that owns the suggested itineraries; they belong to the samples page, not the community grid. */
+export const SAMPLE_AUTHOR = "VivuGo gợi ý";
+
 export interface CommunityEntry {
   trip: SavedTrip;
   likeCount: number;

@@ -94,16 +94,13 @@ const PaymentPanel: React.FC<Props> = ({ bookingId, amountMinor, expiresAt, onPa
       </div>
 
       {demo && (
-        <p className={styles.mock}><strong>CHẾ ĐỘ DEMO — không trừ tiền thật.</strong> Đừng chuyển khoản thật.</p>
-      )}
-      {mode === "REAL" && (
-        <p className={styles.real}><strong>Thanh toán THẬT</strong> — tiền sẽ được trừ khỏi tài khoản của bạn.</p>
+        <p className={styles.mock}><strong>Thanh toán demo</strong></p>
       )}
       {error && <p role="alert" className={styles.error}>{error}</p>}
 
       <button type="button" className={styles.payButton} onClick={() => void start()} disabled={busy}>
         {payment?.status === "SUCCESS" ? <CheckCircle size={20} weight="fill" /> : <CreditCard size={20} weight="bold" />}
-        {busy ? "Đang xử lý…" : demo ? "Thanh toán thử (demo)" : "Thanh toán an toàn"}
+        {busy ? "Đang xử lý…" : "Thanh toán"}
       </button>
 
       <div className={styles.trust}>

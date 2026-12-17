@@ -36,6 +36,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
     { value: "1", label: "Thừa Thiên Huế" },
     { value: "2", label: "Đà Nẵng" },
     { value: "3", label: "Quảng Nam" },
+    { value: "4", label: "Đà Lạt" },
   ];
  
   const getCategoryOptions = () => {

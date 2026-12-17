@@ -1,6 +1,6 @@
 # Cập nhật mục lục, danh mục hình/bảng và trường SEQ bằng Word, rồi xuất PDF.
 # Dùng:  powershell -ExecutionPolicy Bypass -File update_fields.ps1 [đường_dẫn_docx]
-param([string]$Path = "$PSScriptRoot\Bao-cao-DACN2-VivuGo-3chuong.docx")
+param([string]$Path = "$PSScriptRoot\Bao-cao-DACN2-VivuGo.docx")
 $Path = (Resolve-Path $Path).Path
 $pdf = [System.IO.Path]::ChangeExtension($Path, ".pdf")
 $word = New-Object -ComObject Word.Application

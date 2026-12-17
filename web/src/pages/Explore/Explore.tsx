@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { cityForExploreProvince, fetchAllPlaces } from "../../services/exploreCatalogService";
+import { topSights } from "../../utils/places";
 import { useNavigate } from "react-router-dom";
 import { 
   CaretLeft, CaretRight, MapTrifold, SquaresFour, Sparkle, Trash, ArrowsMerge, MapPin, CaretUp, CaretDown
@@ -48,22 +50,36 @@ const Explore: React.FC = () => {
     setMousePosition({ x, y });
   };
 
+  // The slider shows headline sights of the chosen city, whatever tab or search is open below.
+  const [sights, setSights] = useState<typeof displayedData>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetchAllPlaces(filterProvince === "all" ? undefined : cityForExploreProvince(filterProvince))
+      .then((items) => {
+        if (!cancelled) setSights(topSights(items, 10));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [filterProvince]);
+
   const handleNext = () => {
-    setActiveIndex((prev) => (prev + 1) % displayedData.length);
+    setActiveIndex((prev) => (prev + 1) % sights.length);
   };
 
   const handlePrev = () => {
-    setActiveIndex((prev) => (prev - 1 + displayedData.length) % displayedData.length);
+    setActiveIndex((prev) => (prev - 1 + sights.length) % sights.length);
   };
 
   // Reset active index when data changes
   // Only when the leading item changes (new filter/search) -- not when "Xem thêm" appends rows.
-  const firstId = displayedData[0]?.id;
+  const firstId = sights[0]?.id;
   useEffect(() => {
     setActiveIndex(0);
   }, [firstId]);
 
-  const activePlace = displayedData[activeIndex] || null;
+  const activePlace = sights[activeIndex] || null;
 
   // Hero spotlight counts as an impression once it has been on screen for 1 s.
   const spotlightId = activePlace?.id;
@@ -202,9 +218,9 @@ const Explore: React.FC = () => {
               </button>
               
               <div className={styles.thumbList}>
-                {Array.from({ length: Math.min(4, displayedData.length) }).map((_, i) => {
-                  const dataIndex = (activeIndex + i) % displayedData.length;
-                  const place = displayedData[dataIndex];
+                {Array.from({ length: Math.min(4, sights.length) }).map((_, i) => {
+                  const dataIndex = (activeIndex + i) % sights.length;
+                  const place = sights[dataIndex];
                   return (
                     <motion.div
                       key={place.id}
@@ -301,7 +317,9 @@ const Explore: React.FC = () => {
                   onDetail={() => navigate(`/catalog/${encodeURIComponent(place.slug)}`)}
                   onAddToItinerary={() => handleToggleRouteSelection(place)}
                   isInItinerary={selectedRoutePoints.some((p) => p.id === place.id)}
-                />
+                >
+                  {place.type === "food" && place.canBook && <span className={styles.bookableTag}>Đặt bàn qua VivuGo</span>}
+                </TravelCard>
               ))}
             </div>
             <div className={styles.loadMoreBar}>
@@ -386,7 +404,7 @@ const Explore: React.FC = () => {
 
       <OptimizeConfigModal
         isOpen={isOptimizeModalOpen} onClose={() => setIsOptimizeModalOpen(false)} onConfirm={confirmOptimize}
-        provinceName={filterProvince === '1' ? "Huế" : filterProvince === '2' ? "Đà Nẵng" : "Quảng Nam"}
+        provinceName={filterProvince === '1' ? "Huế" : filterProvince === '2' ? "Đà Nẵng" : filterProvince === '4' ? "Đà Lạt" : "Quảng Nam"}
       />
       {viewMode === 'grid' && <ExploreNewsSection />}
     </div>

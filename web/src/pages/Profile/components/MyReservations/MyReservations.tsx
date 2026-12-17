@@ -51,7 +51,7 @@ const MyReservations: React.FC = () => {
         <div className={styles.empty}>
           <ForkKnife size={36} />
           <p>Bạn chưa đặt bàn nào. Tìm nhà hàng có nhãn “Đặt bàn qua VivuGo” ở trang Khám phá.</p>
-          <Link to="/explore" className={styles.link}>Khám phá nhà hàng</Link>
+          <Link to="/explore?category=food" className={styles.link}>Khám phá nhà hàng</Link>
         </div>
       ) : (
         <ul className={styles.list}>

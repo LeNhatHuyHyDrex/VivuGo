@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/catalog.dart';
 import 'home_data.dart';
+import 'featured_section.dart';
 import 'for_you_section.dart';
 import 'home_search_sheet.dart';
 import 'home_sections.dart';
@@ -55,6 +56,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.invalidate(testimonialsProvider);
     ref.invalidate(catalogListProvider);
     ref.invalidate(forYouProvider);
+    ref.invalidate(featuredProvider);
     await ref
         .read(siteSettingsProvider.future)
         .catchError((_) => const SiteSettings());
@@ -111,6 +113,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 SliverToBoxAdapter(
                     child: AnnouncementBanner(settings: settings)),
               const SliverToBoxAdapter(child: QuickActions()),
+              const SliverToBoxAdapter(child: FeaturedSection()),
               const SliverToBoxAdapter(child: ForYouSection()),
               const SliverToBoxAdapter(child: HomeSections()),
               const SliverToBoxAdapter(

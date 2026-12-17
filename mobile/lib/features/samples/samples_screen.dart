@@ -211,7 +211,12 @@ class _SampleCard extends StatelessWidget {
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text('Chi phí ước tính',
                   style: context.tt.labelSmall?.copyWith(color: c.textMuted)),
-              Text(cost > 0 ? formatVndCompact(cost) : 'Chưa có giá',
+              Text(
+                  cost > 0
+                      ? formatVndCompact(cost)
+                      : trip.budgetMinor != null
+                          ? '~${formatVndCompact(trip.budgetMinor!.round())}'
+                          : 'Chưa có giá',
                   style:
                       context.tt.titleMedium?.copyWith(color: c.primaryText)),
             ]),

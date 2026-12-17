@@ -14,6 +14,15 @@ export class CommunityController {
     return { data: await this.community.feed(viewerId) };
   }
 
+  // Declared before ':tripId' so it is not read as a trip id.
+  @Get('my-ratings')
+  @ApiBearerAuth()
+  @UseGuards(FirebaseAuthGuard)
+  @RequirePermissions('review.create.own')
+  async myRatings(@CurrentUser() user: AuthenticatedUser) {
+    return { data: await this.community.myRatings(user.id) };
+  }
+
   @Get(':tripId')
   async detail(@Param('tripId') tripId: string, @Query('viewerId') viewerId = 'guest') {
     return { data: await this.community.detail(tripId, viewerId) };

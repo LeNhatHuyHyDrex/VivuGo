@@ -153,6 +153,40 @@ export interface PostListing {
   city: string | null;
 }
 
+export type PayoutStatus = 'REQUESTED' | 'PAID' | 'REJECTED';
+
+export interface PayoutAmounts { count: number; gross: number; commission: number; net: number }
+
+export interface PayoutRecord {
+  id: string;
+  code: string;
+  status: PayoutStatus;
+  isDemo: boolean;
+  commissionPercent: number;
+  gross: number;
+  commission: number;
+  net: number;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  transferRef: string | null;
+  note: string | null;
+  requestedAt: string;
+  processedAt: string | null;
+}
+
+export interface PayoutSummary {
+  demo: boolean;
+  commissionPercent: number;
+  available: PayoutAmounts;
+  waiting: PayoutAmounts;
+  paidTotal: number;
+  bookings: { bookingCode: string; accommodation: string; checkOutDate: string; gross: number; commission: number; net: number }[];
+  account: { bankBin: string; bankName: string; accountNumber: string; accountHolder: string; qrImageUrl: string | null } | null;
+  banks: { bin: string; name: string }[];
+  payouts: PayoutRecord[];
+}
+
 type Envelope<T> = { data: T };
 const unwrap = async <T,>(p: Promise<Envelope<T>>) => (await p).data;
 
@@ -161,6 +195,16 @@ export const partnerApi = {
   postListings: () => unwrap(apiClient.get<Envelope<PostListing[]>>('/news/partner/listings')),
   createPost: (body: Record<string, unknown>) => unwrap(apiClient.post<Envelope<PartnerPost>>('/news/partner', body)),
   application: () => unwrap(apiClient.get<Envelope<PartnerApplication | null>>('/me/partner-application')),
+
+  payouts: () => unwrap(apiClient.get<Envelope<PayoutSummary>>('/partner/payouts')),
+  savePayoutAccount: (body: { bankBin: string; accountNumber: string; accountHolder: string; qrImageUrl: string }) =>
+    unwrap(apiClient.put<Envelope<PayoutSummary>>('/partner/payouts/account', body)),
+  requestPayout: () => unwrap(apiClient.post<Envelope<PayoutSummary>>('/partner/payouts')),
+  /** An image that is not part of a listing gallery: payout QR, post cover. */
+  async uploadImage(file: File) {
+    const ticket = await unwrap(apiClient.post<Envelope<SignedUploadTicket>>('/media/sign', { owner_type: 'UPLOAD', resource_type: 'image' }));
+    return (await cloudinaryUpload(ticket, file)).secure_url;
+  },
 
   listings: () => unwrap(apiClient.get<Envelope<Listing[]>>('/partner/accommodations')),
   listing: (id: string) => unwrap(apiClient.get<Envelope<Listing>>(`/partner/accommodations/${id}`)),

@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import {
-  fetchMyReviews,
-  reviewErrorMessage,
-  updateReview,
-  type MyReview,
-} from "../../../../../services/reviewService";
+import { reviewErrorMessage, updateReview, type ReviewTargetType } from "../../../../../services/reviewService";
+import { fetchAllMyReviews, rateTrip, updateSiteFeedback } from "../../../../../services/myReviewService";
 
-export type UserReview = MyReview;
+export type { MyEntry as UserReview } from "../../../../../services/myReviewService";
+import type { MyEntry } from "../../../../../services/myReviewService";
 
-/** Loads the signed-in user's reviews (all moderation statuses) and handles edits. */
+export type EntryType = ReviewTargetType | "SITE" | "TRIP";
+
+/** Loads everything the signed-in user has rated (stays, restaurants, places, the website, shared trips) and handles edits. */
 export const useUserReviews = () => {
-  const [reviews, setReviews] = useState<UserReview[]>([]);
+  const [reviews, setReviews] = useState<MyEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [editingReview, setEditingReview] = useState<UserReview | null>(null);
+  const [editingReview, setEditingReview] = useState<MyEntry | null>(null);
   const [editRating, setEditRating] = useState(0);
   const [editTitle, setEditTitle] = useState("");
   const [editComment, setEditComment] = useState("");
@@ -24,7 +23,7 @@ export const useUserReviews = () => {
     setLoading(true);
     setError("");
     try {
-      setReviews(await fetchMyReviews());
+      setReviews(await fetchAllMyReviews());
     } catch (caught) {
       console.error("Lỗi khi tải đánh giá của bạn:", caught);
       setReviews([]);
@@ -38,7 +37,7 @@ export const useUserReviews = () => {
     void fetchReviews();
   }, [fetchReviews]);
 
-  const handleStartEdit = (review: UserReview) => {
+  const handleStartEdit = (review: MyEntry) => {
     setEditingReview(review);
     setEditRating(review.rating);
     setEditTitle(review.title ?? "");
@@ -50,11 +49,17 @@ export const useUserReviews = () => {
     if (!editingReview) return;
     setSaving(true);
     try {
-      await updateReview(editingReview.id, {
-        rating: editRating,
-        title: editTitle.trim() || undefined,
-        body: editComment.trim() || undefined,
-      });
+      if (editingReview.type === "SITE") {
+        await updateSiteFeedback(editRating, editComment.trim());
+      } else if (editingReview.type === "TRIP") {
+        await rateTrip(editingReview.id, editRating);
+      } else {
+        await updateReview(editingReview.id, {
+          rating: editRating,
+          title: editTitle.trim() || undefined,
+          body: editComment.trim() || undefined,
+        });
+      }
       toast.success("Đã cập nhật đánh giá.");
       setEditingReview(null);
       await fetchReviews();

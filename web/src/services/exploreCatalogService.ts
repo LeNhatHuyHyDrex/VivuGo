@@ -87,6 +87,7 @@ export interface ExploreCatalogQuery {
   city?: string;
   q?: string;
   accommodationType?: string;
+  bookableOnly?: boolean;
   sort?: "for_you";
   limit?: number;
   offset?: number;
@@ -96,6 +97,7 @@ const CITY_BY_PROVINCE: Record<string, string> = {
   "1": "Hue",
   "2": "Da Nang",
   "3": "Hoi An",
+  "4": "Da Lat",
 };
 
 export function cityForExploreProvince(province: string): string | undefined {
@@ -183,6 +185,7 @@ export async function fetchExploreCatalogPage(query: ExploreCatalogQuery): Promi
   if (query.city) params.set("city", query.city);
   if (query.q?.trim()) params.set("q", query.q.trim());
   if (query.accommodationType) params.set("accommodation_type", query.accommodationType);
+  if (query.bookableOnly) params.set("bookable_only", "true");
 
   const response = await instance.get<CatalogListResponse>(`/catalog/items?${params.toString()}`);
   const data = Array.isArray(response.data?.data) ? response.data.data : [];
@@ -210,3 +213,16 @@ export async function fetchExploreCatalog(query: ExploreCatalogQuery): Promise<E
 }
 
 export const sourceDisplayLabel = (source?: string | null): string | undefined => ({ GOOGLE_PLACES: 'Google Maps', SERPAPI: 'Google Maps', VIVUGO: 'VivuGo', MANUAL_IMPORT: 'Nguồn tổng hợp' } as Record<string, string>)[source?.toUpperCase() ?? ''];
+
+/** Every place of a city (or of all cities). No text query: that can spend a paid Google lookup. */
+export async function fetchAllPlaces(city?: string): Promise<ExploreCatalogItem[]> {
+  const items: ExploreCatalogItem[] = [];
+  let offset = 0;
+  for (let round = 0; round < 8; round += 1) {
+    const page = await fetchExploreCatalogPage({ type: "PLACE", city, limit: 50, offset });
+    items.push(...page.items);
+    offset = page.meta.offset + page.meta.limit;
+    if (!page.meta.hasMore) break;
+  }
+  return items;
+}

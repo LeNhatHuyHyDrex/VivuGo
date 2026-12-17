@@ -936,6 +936,7 @@ export class CatalogService implements OnApplicationBootstrap {
       name: item.name,
       type: 'RESTAURANT',
       categories: item.cuisineTypes,
+      priceRange: item.priceRange ?? undefined,
       openingHours: item.openingHours as CatalogItem['openingHours'],
       description: item.description ?? '',
       lat: item.lat === null || item.lat === undefined ? null : Number(item.lat),
@@ -1126,6 +1127,7 @@ export class CatalogService implements OnApplicationBootstrap {
       'HOTEL' | 'HOMESTAY' | 'VILLA' | 'RESORT' | 'HOSTEL' | 'APARTMENT' | 'GUESTHOUSE';
     media?: CatalogItem['media'];
     pricing?: CatalogPricing;
+    priceRange?: string;
   }): CatalogItem {
     const freshness: CatalogFreshness =
       input.freshness === 'FRESH'
@@ -1183,6 +1185,7 @@ export class CatalogService implements OnApplicationBootstrap {
       bookability: input.bookability,
       cta: CatalogService.ctaFor(input.bookability, freshness, input.verification),
       pricing: input.pricing,
+      priceRange: input.priceRange,
       ranking: { score, reasons: ['persistent_catalog'] },
       reviewSummary: {
         avg: input.ratingAvg,

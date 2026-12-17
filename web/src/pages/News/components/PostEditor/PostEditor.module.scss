@@ -192,3 +192,24 @@ $primary: #00a8a2;
     cursor: wait;
   }
 }
+
+.uploadBtn {
+  display: block;
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 1px dashed #0d9488;
+  border-radius: 12px;
+  color: #0d9488;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.coverPreview {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  object-fit: cover;
+}

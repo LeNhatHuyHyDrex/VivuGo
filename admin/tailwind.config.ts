@@ -74,7 +74,7 @@ const config: Config = {
       },
       animation: {
         'fade-up': 'fade-up 380ms cubic-bezier(0.2,0.8,0.2,1) both',
-        'fade-in': 'fade-in 300ms ease-out both',
+        'fade-in': 'fade-in 300ms ease-out backwards',
       },
     },
   },

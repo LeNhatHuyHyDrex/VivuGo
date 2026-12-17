@@ -8,6 +8,7 @@ import ProfileForm from "./components/ProfileForm/ProfileForm";
 import ProfileSidebar from "./components/ProfileSidebar/ProfileSidebar";
 import UserReviews from "./components/UserReviews/UserReviews";
 import MyReservations from "./components/MyReservations/MyReservations";
+import MyBookings from "../MyBookings/MyBookings";
 import StatusState from "../../components/Ui/StatusState/StatusState";
 import { useProfile } from "./hooks/useProfile";
 
@@ -87,6 +88,7 @@ const Profile: React.FC = () => {
             {activeTab === "reviews" && (
               <UserReviews />
             )}
+            {activeTab === "bookings" && <MyBookings embedded />}
             {activeTab === "reservations" && <MyReservations />}
           </div>
 

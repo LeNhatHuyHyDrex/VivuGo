@@ -225,6 +225,13 @@ export const getSampleItineraries = async (filters?: SampleItineraryFilter): Pro
   const trips = ((res.data as any)?.data?.data ?? []) as unknown[];
   const all = trips.map(mapTripToGeneratedItinerary).filter((trip) => {
     if (filters?.days && trip.days !== filters.days) return false;
+    const city = { 1: "Huế", 2: "Đà Nẵng", 3: "Hội An" }[filters?.provinceId ?? 0];
+    if (city && trip.provinceName !== city) return false;
+    const budget = Number(trip.budget) || 0;
+    if (filters?.minBudget && budget < filters.minBudget) return false;
+    if (filters?.maxBudget && budget >= filters.maxBudget) return false;
+    const theme = { beach: /biển/i, culture: /văn hóa|lịch sử/i, nature: /thiên nhiên/i, adventure: /khám phá|thể thao/i }[filters?.interests?.[0] ?? ""];
+    if (theme && !theme.test(trip.title)) return false;
     return true;
   });
   const size = filters?.size ?? 9;

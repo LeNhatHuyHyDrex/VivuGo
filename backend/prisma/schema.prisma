@@ -851,6 +851,8 @@ model PartnerProfile {
   accommodations Accommodation[]
   claims         AccommodationClaim[]
   restaurants    Restaurant[]
+  payoutAccount  PartnerPayoutAccount?
+  payouts        Payout[]
 
   @@map("partner_profiles")
 }
@@ -990,6 +992,7 @@ model Booking {
   payments      Payment[]
   holds         InventoryHold[]
   reviews       Review[]
+  payoutItem    PayoutItem?
 
   @@index([userId, status, createdAt(sort: Desc)])
   @@index([accommodationId, checkInDate])
@@ -1704,4 +1707,70 @@ model UserInteraction {
   @@index([entityType, entityId])
   @@index([event])
   @@map("user_interactions")
+}
+
+enum PayoutStatus {
+  REQUESTED
+  PAID
+  REJECTED
+}
+
+/// Where VivuGo sends a partner's money.
+model PartnerPayoutAccount {
+  partnerId     String   @id @map("partner_id") @db.Uuid
+  bankBin       String   @map("bank_bin")
+  bankName      String   @map("bank_name")
+  accountNumber String   @map("account_number")
+  accountHolder String   @map("account_holder")
+  qrImageUrl    String?  @map("qr_image_url")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  partner PartnerProfile @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@map("partner_payout_accounts")
+}
+
+/// A partner's request to be paid, with the bank details as they were when it was made.
+model Payout {
+  id              String       @id @default(uuid()) @db.Uuid
+  code            String       @unique
+  partnerId       String       @map("partner_id") @db.Uuid
+  status          PayoutStatus @default(REQUESTED)
+  isDemo          Boolean      @default(false) @map("is_demo")
+  commissionBps   Int          @map("commission_bps")
+  grossMinor      BigInt       @map("gross_minor")
+  commissionMinor BigInt       @map("commission_minor")
+  netMinor        BigInt       @map("net_minor")
+  bankBin         String       @map("bank_bin")
+  bankName        String       @map("bank_name")
+  accountNumber   String       @map("account_number")
+  accountHolder   String       @map("account_holder")
+  qrImageUrl      String?      @map("qr_image_url")
+  transferRef     String?      @map("transfer_ref")
+  note            String?
+  requestedAt     DateTime     @default(now()) @map("requested_at") @db.Timestamptz(6)
+  processedAt     DateTime?    @map("processed_at") @db.Timestamptz(6)
+  processedBy     String?      @map("processed_by") @db.Uuid
+
+  partner PartnerProfile @relation(fields: [partnerId], references: [id])
+  items   PayoutItem[]
+
+  @@index([partnerId, requestedAt])
+  @@index([status, requestedAt])
+  @@map("payouts")
+}
+
+model PayoutItem {
+  id              String @id @default(uuid()) @db.Uuid
+  payoutId        String @map("payout_id") @db.Uuid
+  bookingId       String @unique @map("booking_id") @db.Uuid
+  grossMinor      BigInt @map("gross_minor")
+  commissionMinor BigInt @map("commission_minor")
+  netMinor        BigInt @map("net_minor")
+
+  payout  Payout  @relation(fields: [payoutId], references: [id], onDelete: Cascade)
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@index([payoutId])
+  @@map("payout_items")
 }

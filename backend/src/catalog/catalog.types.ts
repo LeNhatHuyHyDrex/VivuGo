@@ -95,6 +95,8 @@ export interface CatalogItem {
   cta: CatalogCta;
   pricing?: CatalogPricing;
   openingHours?: CatalogOpeningHours;
+  /** Price range typed by the restaurant, e.g. "60.000–200.000đ". */
+  priceRange?: string;
   /** Provider categories (lower-case), used for indoor/outdoor reasoning. */
   categories?: string[];
   ranking: { score: number; reasons: string[] };

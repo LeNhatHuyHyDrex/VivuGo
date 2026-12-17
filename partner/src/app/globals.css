@@ -120,3 +120,6 @@
     overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border-width: 0;
   }
 }
+
+/* A dialog rendered inside a `space-y-*` page must not inherit its top margin (it left a strip uncovered). */
+.fixed.inset-0 { margin: 0 !important; }

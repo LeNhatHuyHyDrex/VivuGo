@@ -10,17 +10,21 @@ import {
   Buildings,
   ForkKnife,
   MapPin,
+  Globe,
+  Path,
 } from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "framer-motion";
 
 import StatusState from "../../../../components/Ui/StatusState/StatusState";
-import { REVIEW_STATUS_LABEL, type ReviewTargetType } from "../../../../services/reviewService";
-import { useUserReviews } from "./hooks/useUserReviews";
+import { REVIEW_STATUS_LABEL } from "../../../../services/reviewService";
+import { useUserReviews, type EntryType } from "./hooks/useUserReviews";
 
-const TARGET_LABEL: Record<ReviewTargetType, { label: string; icon: React.ReactNode }> = {
+const TARGET_LABEL: Record<EntryType, { label: string; icon: React.ReactNode }> = {
   ACCOMMODATION: { label: "Chỗ ở", icon: <Buildings /> },
   RESTAURANT: { label: "Nhà hàng", icon: <ForkKnife /> },
   PLACE: { label: "Địa điểm", icon: <MapPin /> },
+  SITE: { label: "Trang web", icon: <Globe /> },
+  TRIP: { label: "Chuyến đi cộng đồng", icon: <Path /> },
 };
 
 const UserReviews: React.FC = () => {
@@ -103,7 +107,9 @@ const UserReviews: React.FC = () => {
                 </div>
               </div>
 
+              {editingReview.type !== "TRIP" && (
               <div className={styles.textField}>
+                {editingReview.type !== "SITE" && (
                 <input
                   type="text"
                   maxLength={120}
@@ -113,12 +119,14 @@ const UserReviews: React.FC = () => {
                   aria-label="Tiêu đề đánh giá"
                   className={styles.titleField}
                 />
+                )}
                 <textarea
                   value={editComment}
                   onChange={(e) => setEditComment(e.target.value)}
-                  placeholder="Chia sẻ thêm về trải nghiệm của bạn..."
+                  placeholder={editingReview.type === "SITE" ? "Cảm nhận của bạn về VivuGo (ít nhất 10 ký tự)" : "Chia sẻ thêm về trải nghiệm của bạn..."}
                 />
               </div>
+              )}
 
             </div>
 
@@ -150,10 +158,10 @@ const UserReviews: React.FC = () => {
           </motion.div>
         ) : (
           reviews.map((rev, index) => {
-            const targetInfo = rev.target ? TARGET_LABEL[rev.target.type] : null;
+            const targetInfo = TARGET_LABEL[rev.type];
             return (
               <motion.div
-                key={rev.id}
+                key={`${rev.type}-${rev.id}`}
                 layout
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -162,11 +170,7 @@ const UserReviews: React.FC = () => {
               >
                 <div className={styles.serviceTag}>
                   <span className={styles.serviceName}>
-                    {rev.target ? (
-                      <Link to={`/catalog/${encodeURIComponent(rev.target.slug)}`}>{rev.target.name}</Link>
-                    ) : (
-                      "Địa điểm không còn khả dụng"
-                    )}
+                    {rev.link ? <Link to={rev.link}>{rev.name}</Link> : rev.name}
                   </span>
                   <span className={`${styles.statusBadge} ${styles[`status${rev.status}`] ?? ""}`}>
                     {REVIEW_STATUS_LABEL[rev.status] ?? rev.status}
@@ -174,8 +178,8 @@ const UserReviews: React.FC = () => {
                 </div>
                 <div className={styles.cardHeader}>
                   <div className={styles.categoryBadge}>
-                    {targetInfo?.icon ?? <ChatCircleText />}
-                    <span>{targetInfo?.label ?? "Đánh giá"}</span>
+                    {targetInfo.icon}
+                    <span>{targetInfo.label}</span>
                   </div>
                   <div className={styles.dateInfo}>
                     <CalendarBlank size={14} />

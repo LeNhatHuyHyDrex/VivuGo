@@ -8,6 +8,7 @@ export type NavIcon =
   | 'partners'
   | 'stays'
   | 'bookings'
+  | 'payouts'
   | 'community'
   | 'media'
   | 'ai'
@@ -50,6 +51,7 @@ export const NAV: NavSection[] = [
       { href: '/restaurants', label: 'Nhà hàng & đặt bàn', icon: 'restaurants', title: 'Nhà hàng & đặt bàn', subtitle: 'Duyệt nhà hàng đối tác và theo dõi yêu cầu đặt bàn' },
       { href: '/claims', label: 'Hồ sơ nhận quản lý', icon: 'claims', title: 'Hồ sơ nhận quản lý', subtitle: 'Đối tác chứng minh quyền sở hữu địa điểm đã có trên VivuGo' },
       { href: '/bookings', label: 'Đặt phòng & thanh toán', icon: 'bookings', title: 'Đặt phòng & thanh toán', subtitle: 'Theo dõi đơn đặt phòng và đối soát giao dịch' },
+      { href: '/payouts', label: 'Chi trả đối tác', icon: 'payouts', title: 'Chi trả đối tác', subtitle: 'Hoa hồng, yêu cầu nhận tiền và lịch sử chuyển khoản' },
     ],
   },
   {

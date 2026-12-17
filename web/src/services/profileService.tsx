@@ -116,9 +116,7 @@ export const updateProfile = async (
  * Sign → upload trực tiếp Cloudinary → confirm metadata với backend → update profile.
  * Backend vẫn là authority; không cập nhật profile nếu bước confirm thất bại.
  */
-export const uploadImage = async (
-  file: File,
-): Promise<AxiosResponse<BackendResponse<string>>> => {
+export const uploadImage = async (file: File): Promise<string> => {
   const sign = await instance.post<BackendResponse<SignedUploadTicket>>("/media/sign", {
     owner_type: "AVATAR",
     resource_type: "image",
@@ -161,10 +159,7 @@ export const uploadImage = async (
   if (!url) throw new Error("Backend chưa xác nhận ảnh đại diện.");
 
   await updateProfile({ avatar_url: url });
-  return {
-    ...confirmed,
-    data: { ...confirmed.data, data: url },
-  } as AxiosResponse<BackendResponse<string>>;
+  return url;
 };
 
 /** Firebase là authority cho mật khẩu; backend không nhận mật khẩu plaintext. */
@@ -255,4 +250,27 @@ export const loadFavoriteItems = async (): Promise<FavoriteItem[]> => {
     });
   }
   return items;
+};
+
+/** Upload a picture (e.g. a post cover) straight to Cloudinary with a server-signed ticket. */
+export const uploadPostImage = async (file: File): Promise<string> => {
+  const sign = await instance.post<BackendResponse<SignedUploadTicket>>("/media/sign", {
+    owner_type: "UPLOAD",
+    resource_type: "image",
+  });
+  const ticket = sign.data.data;
+  if (file.size > ticket.maxBytes) {
+    throw new Error(`Ảnh quá lớn, tối đa ${Math.floor(ticket.maxBytes / 1048576)} MB.`);
+  }
+  const body = new FormData();
+  body.append("file", file);
+  body.append("api_key", ticket.apiKey);
+  body.append("timestamp", String(ticket.timestamp));
+  body.append("signature", ticket.signature);
+  body.append("folder", ticket.folder);
+  if (ticket.uploadPreset) body.append("upload_preset", ticket.uploadPreset);
+  const uploaded = await fetch(ticket.uploadUrl, { method: "POST", body });
+  const meta = (await uploaded.json()) as CloudinaryUploadResponse;
+  if (!uploaded.ok || !meta.secure_url) throw new Error("Không tải được ảnh lên. Vui lòng thử ảnh khác.");
+  return meta.secure_url;
 };

@@ -310,7 +310,7 @@ class _NewsComposeScreenState extends ConsumerState<NewsComposeScreen> {
                 labelText: 'Nội dung',
                 alignLabelWithHint: true,
                 hintText: 'Chia sẻ trải nghiệm, mẹo và gợi ý của bạn...',
-                helperText: 'Văn bản thuần, không hỗ trợ HTML.',
+                helperText: 'Văn bản thuần.',
               ),
             ),
             const SizedBox(height: VSpace.sm),

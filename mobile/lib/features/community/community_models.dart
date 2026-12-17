@@ -122,7 +122,7 @@ class SharedTrip {
   /// First stop that has a photo (lodging preferred), like the web.
   String? get cover =>
       items
-          .where((e) => e.kind == 'ACCOMMODATION' && e.imageUrl != null)
+          .where((e) => e.kind == 'PLACE' && e.imageUrl != null)
           .map((e) => e.imageUrl)
           .firstOrNull ??
       items.where((e) => e.imageUrl != null).map((e) => e.imageUrl).firstOrNull;
