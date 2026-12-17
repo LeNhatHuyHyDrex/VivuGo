@@ -78,7 +78,7 @@ export default function AuthGate({
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-slate-500">Mọi thao tác được bảo vệ bởi Firebase và phân quyền theo vai trò.</p>
+        <p className="relative text-xs text-slate-400">Mọi thao tác được bảo vệ bởi Firebase và phân quyền theo vai trò.</p>
       </section>
       <section className="relative flex items-center justify-center p-6">
         <ThemeToggle className="absolute right-5 top-5" />
@@ -145,7 +145,13 @@ export default function AuthGate({
     );
   }
 
-  if (!profile || !profile.roles.includes(requiredRole)) {
+  const hasRole =
+    Boolean(profile) &&
+    (requiredRole === 'ADMIN'
+      ? profile!.roles.includes('ADMIN') || profile!.roles.includes('OWNER')
+      : profile!.roles.includes(requiredRole));
+
+  if (!hasRole) {
     return shell(
       <div>
         <p className="label text-vivugo-purple-600">VivuGo {portalName}</p>

@@ -47,7 +47,12 @@ class _BookingPayButtonState extends ConsumerState<BookingPayButton>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _opened) _refresh();
+    if (state == AppLifecycleState.resumed && _opened) _settle();
+  }
+
+  Future<void> _settle() async {
+    await ref.read(bookingRepositoryProvider).syncPayment(widget.booking.id);
+    if (mounted) _refresh();
   }
 
   Future<void> _pay() async {
@@ -55,13 +60,14 @@ class _BookingPayButtonState extends ConsumerState<BookingPayButton>
     try {
       final repo = ref.read(bookingRepositoryProvider);
       final payment = await repo.startPayment(widget.booking.id, _key);
-      final url = payment.checkoutUrl;
-      if (payment.isMock) {
+      ref.invalidate(paymentModeProvider);
+      final url = payment.checkoutUri;
+      if (url != null) {
+        _opened = true;
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      } else if (payment.isMock) {
         await repo.simulatePayment(payment.id);
         _refresh();
-      } else if (url != null) {
-        _opened = true;
-        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       }
     } catch (e) {
       if (mounted) {
@@ -80,11 +86,53 @@ class _BookingPayButtonState extends ConsumerState<BookingPayButton>
   }
 
   @override
-  Widget build(BuildContext context) => VButton(
-        label: 'Thanh toán',
-        icon: Icons.payments_rounded,
-        expand: true,
-        loading: _busy,
-        onPressed: _pay,
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const PaymentModeNote(),
+          VButton(
+            label: 'Thanh toán',
+            icon: Icons.payments_rounded,
+            expand: true,
+            loading: _busy,
+            onPressed: _pay,
+          ),
+        ],
       );
+}
+
+/// Says, before anything is pressed, whether paying costs real money.
+class PaymentModeNote extends ConsumerWidget {
+  const PaymentModeNote({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(paymentModeProvider).valueOrNull;
+    if (mode != 'DEMO' && mode != 'REAL') return const SizedBox.shrink();
+    final demo = mode == 'DEMO';
+    final color = demo ? VBrand.warning : VBrand.danger;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .12),
+        border: Border.all(color: color.withValues(alpha: .5)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(children: [
+        Icon(demo ? Icons.science_outlined : Icons.warning_amber_rounded,
+            color: color, size: 20),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            demo
+                ? 'CHẾ ĐỘ DEMO — không trừ tiền thật.'
+                : 'Thanh toán THẬT — tiền sẽ bị trừ khỏi tài khoản.',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+        ),
+      ]),
+    );
+  }
 }

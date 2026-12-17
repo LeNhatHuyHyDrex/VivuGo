@@ -5,13 +5,13 @@ import {
   StarHalf,
   ShareNetwork,
   Heart,
-  BookmarkSimple,
-} from "phosphor-react";
+  } from "phosphor-react";
 
 import styles from "./DestHero.module.scss";
 import AddressDisplay from "../../../../components/Ui/AddressDisplay/AddressDisplay";
 import { useFavorite } from "../../../../hooks/useFavorite";
 import type { Destination } from "../../../../services/destinationService";
+import { shareLink } from "../../../../utils/share";
 
 const DestHero: React.FC<{ data: Destination }> = ({ data }) => {
   const { isFavorite, toggle, busy } = useFavorite(
@@ -77,6 +77,7 @@ const DestHero: React.FC<{ data: Destination }> = ({ data }) => {
         <button 
           className={styles.btnIconCircle} 
           title="Chia sẻ địa điểm"
+          onClick={() => void shareLink(document.title)}
           aria-label="Chia sẻ địa điểm này"
         >
           <div className={styles.btnIcon}>
@@ -96,15 +97,6 @@ const DestHero: React.FC<{ data: Destination }> = ({ data }) => {
               weight={isFavorite ? "fill" : "bold"}
               color={isFavorite ? "#ef4444" : "currentColor"}
             />
-          </div>
-        </button>
-        <button 
-          className={styles.btnIconCircle}
-          title="Lưu địa điểm"
-          aria-label="Lưu địa điểm này vào danh sách"
-        >
-          <div className={styles.btnIcon}>
-            <BookmarkSimple weight="bold" />
           </div>
         </button>
       </div>

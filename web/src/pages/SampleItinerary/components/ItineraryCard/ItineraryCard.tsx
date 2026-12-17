@@ -64,9 +64,11 @@ const ItineraryCard: React.FC<Props> = ({ data }) => {
             Lộ trình mẫu
           </span>
         </div>
-        <div className={styles.ratingBadge}>
-          <Star size={14} weight="fill" /> {(data.averageRating || 4.5).toFixed(1)}
-        </div>
+        {data.averageRating != null && data.averageRating > 0 && (
+          <div className={styles.ratingBadge}>
+            <Star size={14} weight="fill" /> {data.averageRating.toFixed(1)}
+          </div>
+        )}
       </div>
 
       <div className={styles.content}>

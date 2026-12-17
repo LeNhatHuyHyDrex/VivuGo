@@ -13,7 +13,10 @@ async function bootstrap() {
   const logger = new RedactingLogger();
   app.useLogger(logger);
   const trustProxy = process.env.TRUST_PROXY === 'true';
-  app.getHttpAdapter().getInstance().set('trust proxy', trustProxy);
+  // The reverse proxy (Caddy) runs on this machine. Without trusting it, every visitor looks like
+  // 127.0.0.1 and the whole site shares one rate-limit bucket. Only loopback is trusted by default,
+  // so a client cannot spoof its own address.
+  app.getHttpAdapter().getInstance().set('trust proxy', trustProxy || 'loopback');
   app.use(helmet());
   app.setGlobalPrefix('v1', { exclude: ['health/(.*)'] });
   const configuredOrigins = (process.env.CORS_ORIGINS ?? '')
@@ -31,7 +34,7 @@ async function bootstrap() {
       if (configuredOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error(`Origin ${origin} not allowed by CORS`), false);
+      return callback(null, false);
     },
     credentials: true,
   });

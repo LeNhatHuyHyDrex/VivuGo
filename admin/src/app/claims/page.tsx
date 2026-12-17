@@ -174,7 +174,7 @@ export default function ClaimsReviewPage() {
                   <ul className="grid gap-3 sm:grid-cols-2">
                     {selected.evidence.map((f) => (
                       <li key={f.id} className="flex items-center gap-3 rounded-2xl border border-vivugo-neutral-200 p-3">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-vivugo-sky-50 text-vivugo-sky-600"><FileText size={18} /></span>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vivugo-sky-50 text-vivugo-sky-600"><FileText size={18} /></span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-vivugo-neutral-800">{f.originalFilename || f.id}</p>
                           <p className="text-xs text-vivugo-neutral-500">{KIND[f.kind] ?? f.kind} · {Math.max(1, Math.round(f.sizeBytes / 1024))} KB</p>
@@ -190,7 +190,7 @@ export default function ClaimsReviewPage() {
                 <ol className="relative space-y-4 border-l-2 border-vivugo-neutral-100 pl-5">
                   {timeline.map((e) => (
                     <li key={`${e.label}-${e.at}`} className="relative">
-                      <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-white bg-vivugo-purple-500 ring-2 ring-vivugo-purple-100" />
+                      <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-vivugo-neutral-0 bg-vivugo-purple-500 ring-2 ring-vivugo-purple-100" />
                       <p className="text-sm font-bold text-vivugo-neutral-800">{e.label}</p>
                       <p className="text-xs text-vivugo-neutral-400">{new Date(e.at).toLocaleString('vi-VN')}</p>
                     </li>

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import styles from "./CustomDropdown.module.scss";
-import { CaretDown } from "@phosphor-icons/react";
+import { CaretDown, Check } from "@phosphor-icons/react";
 
 interface Option {
   value: string;
@@ -76,7 +76,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({
               {option.label}
               {value === option.value && (
                 <div className={styles.checkIcon}>
-                  <i className="ph-bold ph-check"></i>
+                  <Check size={14} weight="bold" />
                 </div>
               )}
             </li>

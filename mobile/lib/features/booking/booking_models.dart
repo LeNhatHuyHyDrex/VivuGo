@@ -164,6 +164,7 @@ class Booking {
     this.createdAt,
     this.cancelReason,
     this.nightPrices = const [],
+    this.demoPayment = false,
   });
 
   final String id;
@@ -189,6 +190,9 @@ class Booking {
   final DateTime? createdAt;
   final String? cancelReason;
   final List<QuoteNight> nightPrices;
+
+  /// Settled on the demo checkout: no money moved.
+  final bool demoPayment;
 
   /// PENDING_PAYMENT whose hold time has passed (the backend sweeps it to EXPIRED later).
   bool get holdExpired =>
@@ -231,6 +235,7 @@ class Booking {
       expiresAt: dateOrNull(json['expiresAt']),
       createdAt: dateOrNull(json['createdAt']),
       cancelReason: strOrNull(json['cancelReason']),
+      demoPayment: json['demoPayment'] == true,
       nightPrices:
           snapshot.isEmpty ? const [] : StayQuote.fromJson(snapshot).days,
     );
@@ -266,7 +271,7 @@ class BookingEvent {
       };
 }
 
-/// `POST /payments` → Payment. `MOCK` only exists outside production.
+/// `POST /payments` → Payment. `MOCK` is the demo checkout: no money moves.
 @immutable
 class Payment {
   const Payment(
@@ -284,6 +289,15 @@ class Payment {
   final String orderCode;
 
   bool get isMock => provider == 'MOCK';
+
+  /// The page to open in the browser; the demo page is told it came from the app.
+  Uri? get checkoutUri {
+    final raw = checkoutUrl;
+    if (raw == null) return null;
+    final uri = Uri.tryParse(raw);
+    if (uri == null || !isMock) return uri;
+    return uri.replace(queryParameters: {...uri.queryParameters, 'app': '1'});
+  }
   bool get succeeded => status == 'SUCCESS';
 
   factory Payment.fromJson(Map<String, dynamic> json) => Payment(

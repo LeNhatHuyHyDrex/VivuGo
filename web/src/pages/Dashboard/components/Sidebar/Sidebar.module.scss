@@ -19,6 +19,39 @@ $dark: #1a1a1a;
     width: 88px;
     padding: 24px 12px;
   }
+
+  @media (max-width: 992px) {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 280px;
+    z-index: 1000;
+    transform: translateX(-100%);
+    box-shadow: 12px 0 32px rgba(0, 0, 0, 0.2);
+
+    &.collapsed {
+      width: 280px;
+      padding: 24px;
+    }
+
+    &.mobileOpen {
+      transform: translateX(0);
+    }
+  }
+}
+
+.mobileBackdrop {
+  display: none;
+
+  @media (max-width: 992px) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 999;
+  }
 }
 
 .brandContainer {
@@ -142,6 +175,12 @@ $dark: #1a1a1a;
   .btnLogout {
     color: var(--text-muted);
     margin-top: 4px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
     svg {
       color: var(--text-muted);
     }
@@ -270,14 +309,21 @@ $dark: #1a1a1a;
   border: 1px solid var(--border-color);
   z-index: 10;
 
-  a {
+  a,
+  button {
     display: block;
+    width: 100%;
     padding: 10px 14px;
     color: var(--text-muted);
     text-decoration: none;
     font-size: 0.85rem;
     font-weight: 700;
     border-radius: 12px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
     transition: 0.2s;
     &:hover {
       background: var(--bg-main);

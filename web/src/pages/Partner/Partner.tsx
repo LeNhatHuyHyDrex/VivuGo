@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { ArrowRight, Buildings, CalendarCheck, ChartLineUp, CheckCircle, Clock, Handshake, Robot, SealCheck, XCircle } from "@phosphor-icons/react";
@@ -7,6 +7,7 @@ import { useViewer } from "../Review/hooks/useViewer";
 import { useSiteSettings } from "../../context/SiteSettingsContext";
 import { fetchMyApplication, submitApplication, type PartnerApplication } from "../../services/partnerService";
 import { apiErrorMessage } from "../../utils/apiError";
+import StatusState from "../../components/Ui/StatusState/StatusState";
 
 const TYPES = [
   ["HOTEL", "Khách sạn"],
@@ -19,7 +20,7 @@ const TYPES = [
   ["RESTAURANT", "Nhà hàng"],
 ] as const;
 
-const PARTNER_PORTAL = (import.meta.env.VITE_PARTNER_URL as string | undefined) || "http://localhost:3003";
+const PARTNER_PORTAL = (import.meta.env.VITE_PARTNER_URL || import.meta.env.VITE_PARTNER_PORTAL_URL) as string | undefined || "https://vivugo-partner.vercel.app";
 
 const EMPTY = { businessName: "", businessType: "HOTEL", legalName: "", taxCode: "", contactEmail: "", contactPhone: "", city: "", address: "", website: "", note: "" };
 
@@ -33,14 +34,18 @@ const Partner: React.FC = () => {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const formRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  const loadApplication = useCallback(() => {
     if (!ready) return;
     if (!viewer) {
       setApplication(null);
+      setLoadError("");
       return;
     }
+    setLoadError("");
+    setApplication(undefined);
     fetchMyApplication()
       .then((app) => {
         setApplication(app);
@@ -61,8 +66,15 @@ const Partner: React.FC = () => {
           setForm((f) => ({ ...f, contactEmail: viewer.email ?? "" }));
         }
       })
-      .catch(() => setApplication(null));
+      .catch((caught) => {
+        setApplication(null);
+        setLoadError(apiErrorMessage(caught, "Không thể tải trạng thái đơn đăng ký đối tác."));
+      });
   }, [ready, viewer]);
+
+  useEffect(() => {
+    loadApplication();
+  }, [loadApplication]);
 
   const set = (key: keyof typeof EMPTY, value: string) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -182,6 +194,13 @@ const Partner: React.FC = () => {
           <div className={styles.card}>
             {application === undefined ? (
               <p className={styles.hint}>Đang tải…</p>
+            ) : loadError ? (
+              <StatusState
+                type="error"
+                title="Không tải được đơn đăng ký đối tác"
+                description={loadError}
+                onRetry={loadApplication}
+              />
             ) : !viewer ? (
               <div className={styles.status}>
                 <Buildings size={42} weight="duotone" color="#00a8a2" />

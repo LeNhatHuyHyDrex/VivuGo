@@ -67,6 +67,7 @@ export default function FeaturesTab({ hub, reload, notify, fail, onOpen }: Props
       await reload();
       notify('Đã đổi nhà cung cấp mặc định.');
     } catch (caught) {
+      setBulkProvider(hub.settings.defaultProviderId ?? '');
       fail(describeError(caught, 'Không đổi được mặc định.'));
     }
   };
@@ -82,7 +83,7 @@ export default function FeaturesTab({ hub, reload, notify, fail, onOpen }: Props
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-[240px]">
+          <label className="min-w-0 flex-1 sm:min-w-[240px]">
             <span className="field-label">Nhà cung cấp mặc định</span>
             <select className="input-field" value={bulkProvider} onChange={(e) => void saveDefault(e.target.value)}>
               <option value="">Tự chọn nhà cung cấp khả dụng đầu tiên</option>
@@ -153,6 +154,7 @@ export default function FeaturesTab({ hub, reload, notify, fail, onOpen }: Props
                   <label>
                     <span className="field-label">Model riêng (không bắt buộc)</span>
                     <input
+                      key={`${feature.key}:${feature.config.model ?? ''}`}
                       className="input-field font-mono text-xs"
                       defaultValue={feature.config.model ?? ''}
                       placeholder={feature.effectiveProvider?.model ?? 'model-id của nhà cung cấp'}
@@ -180,7 +182,7 @@ export default function FeaturesTab({ hub, reload, notify, fail, onOpen }: Props
                 </p>
               )}
 
-              <div className="mt-5 grid grid-cols-4 gap-2 rounded-2xl border border-vivugo-neutral-100 bg-vivugo-neutral-50/70 p-3 text-center">
+              <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl border border-vivugo-neutral-100 bg-vivugo-neutral-50/70 p-3 text-center sm:grid-cols-4">
                 {[
                   { label: 'Lượt gọi 7 ngày', value: fmt(feature.stats7d.calls) },
                   { label: 'Thành công', value: feature.stats7d.successRate === null ? '—' : `${feature.stats7d.successRate}%` },

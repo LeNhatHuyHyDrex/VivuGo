@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowSquareOut, CheckCircle, Circle, PaperPlaneTilt, Pause, Play, ShieldCheck, WarningCircle } from '@phosphor-icons/react';
 import { describeError, partnerApi, WEB_URL, type Listing, type Readiness, type ReadinessKey, type ReviewEvent } from '@/lib/partner-api';
-import { Panel, Spinner, timeAgo } from '@/components/ui';
+import { Panel, Skeleton, Spinner, timeAgo } from '@/components/ui';
 
 const RULES: Array<{ key: ReadinessKey; label: string; tab?: string; hint: string }> = [
   { key: 'PROFILE', label: 'Hồ sơ cơ sở', tab: 'info', hint: 'Tên, mô tả, thành phố, địa chỉ' },
@@ -23,19 +23,26 @@ const EVENT_LABEL: Record<string, { label: string; tone: string }> = {
 };
 
 export default function OverviewTab({ listing, readiness, onGo, onChanged }: { listing: Listing; readiness: Readiness; onGo: (tab: string) => void; onChanged: () => Promise<void> }) {
-  const [events, setEvents] = useState<ReviewEvent[]>([]);
+  const [events, setEvents] = useState<ReviewEvent[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
 
   useEffect(() => {
-    partnerApi.reviewEvents(listing.id).then(setEvents).catch(() => setEvents([]));
+    let alive = true;
+    partnerApi
+      .reviewEvents(listing.id)
+      .then((rows) => alive && setEvents(rows))
+      .catch(() => alive && setEvents([]));
+    return () => {
+      alive = false;
+    };
   }, [listing.id, listing.status]);
 
   const failed = new Set(readiness.failedRules.map((r) => r.key));
   const blocking = readiness.failedRules.filter((r) => r.key !== 'VERIFIED_PARTNER');
   const done = RULES.filter((r) => !failed.has(r.key)).length;
-  const lastReject = events.find((e) => e.action === 'REJECTED' || e.action === 'SUSPENDED');
+  const lastReject = (events ?? []).find((e) => e.action === 'REJECTED' || e.action === 'SUSPENDED');
 
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true);
@@ -53,7 +60,7 @@ export default function OverviewTab({ listing, readiness, onGo, onChanged }: { l
   }
 
   const canSubmit = listing.status === 'DRAFT' || listing.status === 'REJECTED' || (listing.status === 'SUSPENDED' && listing.verificationStatus !== 'VERIFIED');
-  const canResume = listing.status === 'SUSPENDED' && listing.verificationStatus === 'VERIFIED';
+  const canResume = listing.status === 'APPROVED' || (listing.status === 'SUSPENDED' && listing.verificationStatus === 'VERIFIED');
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -81,16 +88,16 @@ export default function OverviewTab({ listing, readiness, onGo, onChanged }: { l
             {(canSubmit || canResume) && (
               <>
                 <p className="text-lg font-extrabold text-vivugo-neutral-900">
-                  {listing.status === 'REJECTED' ? 'Hồ sơ bị từ chối — sửa lại rồi gửi duyệt lại' : canResume ? 'Đang tạm dừng bán' : 'Hoàn thiện hồ sơ rồi gửi duyệt'}
+                  {listing.status === 'REJECTED' ? 'Hồ sơ bị từ chối — sửa lại rồi gửi duyệt lại' : listing.status === 'APPROVED' ? 'Cơ sở đã được duyệt — sẵn sàng mở bán' : canResume ? 'Đang tạm dừng bán' : 'Hoàn thiện hồ sơ rồi gửi duyệt'}
                 </p>
                 {listing.status === 'REJECTED' && lastReject?.reason && <p className="alert alert-error mt-3"><WarningCircle size={18} className="shrink-0" /> <span><strong>Lý do:</strong> {lastReject.reason}</span></p>}
                 <p className="mt-2 text-sm text-vivugo-neutral-600">
-                  {canResume ? 'Cơ sở đã được duyệt trước đó. Mở bán lại khi bạn sẵn sàng đón khách.' : blocking.length === 0 ? 'Mọi mục đã sẵn sàng. Gửi cho quản trị viên để được mở bán.' : `Còn ${blocking.length} mục cần hoàn thiện trước khi gửi duyệt.`}
+                  {listing.status === 'APPROVED' ? 'Quản trị viên đã duyệt cơ sở của bạn. Bấm mở bán để bắt đầu đón khách.' : canResume ? 'Cơ sở đã được duyệt trước đó. Mở bán lại khi bạn sẵn sàng đón khách.' : blocking.length === 0 ? 'Mọi mục đã sẵn sàng. Gửi cho quản trị viên để được mở bán.' : `Còn ${blocking.length} mục cần hoàn thiện trước khi gửi duyệt.`}
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   {canResume ? (
-                    <button type="button" className="btn-primary" disabled={busy} onClick={() => void run(() => partnerApi.activate(listing.id), 'Đã mở bán lại.')}>
-                      {busy ? <Spinner /> : <Play size={16} weight="fill" />} Mở bán lại
+                    <button type="button" className="btn-primary" disabled={busy} onClick={() => void run(() => partnerApi.activate(listing.id), listing.status === 'APPROVED' ? 'Đã mở bán cơ sở.' : 'Đã mở bán lại.')}>
+                      {busy ? <Spinner /> : <Play size={16} weight="fill" />} {listing.status === 'APPROVED' ? 'Mở bán ngay' : 'Mở bán lại'}
                     </button>
                   ) : (
                     <button type="button" className="btn-primary" disabled={busy || blocking.length > 0} onClick={() => void run(() => partnerApi.submit(listing.id), 'Đã gửi duyệt. Quản trị viên sẽ xem xét sớm.')}>
@@ -119,7 +126,7 @@ export default function OverviewTab({ listing, readiness, onGo, onChanged }: { l
                     <p className="text-xs text-vivugo-neutral-500">{rule.hint}</p>
                   </div>
                   {!ok && rule.tab && (
-                    <button type="button" className="btn-secondary btn-sm" onClick={() => onGo(rule.tab!)}>Hoàn thiện</button>
+                    <button type="button" className="btn-secondary btn-sm shrink-0" onClick={() => onGo(rule.tab!)}>Hoàn thiện</button>
                   )}
                 </li>
               );
@@ -130,7 +137,9 @@ export default function OverviewTab({ listing, readiness, onGo, onChanged }: { l
 
       <div className="space-y-6">
         <Panel title="Lịch sử duyệt" subtitle="Quyết định và ghi chú của quản trị viên">
-          {events.length === 0 ? (
+          {events === null ? (
+            <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-10" /></div>
+          ) : events.length === 0 ? (
             <p className="rounded-2xl bg-vivugo-neutral-50 p-6 text-center text-sm text-vivugo-neutral-500">Chưa gửi duyệt lần nào.</p>
           ) : (
             <ol className="relative space-y-5 border-l-2 border-vivugo-neutral-100 pl-5">
@@ -141,7 +150,7 @@ export default function OverviewTab({ listing, readiness, onGo, onChanged }: { l
                     <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-white bg-vivugo-teal-500 ring-2 ring-vivugo-teal-100" />
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`badge ${meta.tone}`}>{meta.label}</span>
-                      <span className="text-xs text-vivugo-neutral-400">{timeAgo(e.createdAt)}</span>
+                      <span className="text-xs text-vivugo-neutral-500">{timeAgo(e.createdAt)}</span>
                     </div>
                     {e.reason && <p className="mt-1.5 text-sm text-vivugo-neutral-600">{e.reason}</p>}
                   </li>

@@ -10,8 +10,8 @@
 
   @media (max-width: 768px) {
     .destMain {
-      margin: 20px auto 40px;
-      padding: 30px 16px;
+      margin: 0 auto 40px;
+      padding: calc(72px + 24px) 16px 30px;
       overflow-x: clip;
     }
   }

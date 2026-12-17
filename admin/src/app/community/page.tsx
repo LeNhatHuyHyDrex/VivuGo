@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
+import { Skeleton } from '@/components/ui/admin-ui';
 
 type Tab = 'trips' | 'stays' | 'site';
 
@@ -49,7 +50,10 @@ const STATUS_LABEL: Record<string, string> = {
   REMOVED: 'Đã gỡ',
 };
 
-const Stars = ({ value }: { value: number }) => <span className="text-amber-500" aria-label={`${value}/5`}>{'★'.repeat(value)}{'☆'.repeat(5 - value)}</span>;
+const Stars = ({ value }: { value: number }) => {
+  const n = Math.max(0, Math.min(5, Math.round(value || 0)));
+  return <span className="text-amber-500" aria-label={`${n}/5`}>{'★'.repeat(n)}{'☆'.repeat(5 - n)}</span>;
+};
 
 export default function CommunityModerationPage() {
   const [tab, setTab] = useState<Tab>('trips');
@@ -63,25 +67,36 @@ export default function CommunityModerationPage() {
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const loadSeq = useRef(0);
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('tab');
+    if (requested === 'trips' || requested === 'stays' || requested === 'site') {
+      setTab(requested);
+    } else if (requested === 'reports') {
+      setTab('site');
+    }
+  }, []);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError('');
     try {
       if (tab === 'trips') {
         const res = await apiClient.get<{ data: TripRow[] }>('/admin/trips', { params: { state: tripState } });
-        setTrips(res.data);
+        if (seq === loadSeq.current) setTrips(res.data);
       } else if (tab === 'stays') {
         const res = await apiClient.get<{ data: ReviewRow[] }>('/admin/reviews', { params: { status: reviewStatus || undefined } });
-        setReviews(res.data);
+        if (seq === loadSeq.current) setReviews(res.data);
       } else {
         const res = await apiClient.get<{ data: ReviewRow[] }>('/admin/feedback', { params: { status: feedbackStatus || undefined } });
-        setFeedback(res.data);
+        if (seq === loadSeq.current) setFeedback(res.data);
       }
     } catch (caught) {
-      setError(describe(caught));
+      if (seq === loadSeq.current) setError(describe(caught));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [tab, tripState, reviewStatus, feedbackStatus]);
 
@@ -103,7 +118,8 @@ export default function CommunityModerationPage() {
 
   const askNote = (message: string): string | null => {
     const note = window.prompt(message);
-    if (!note || note.trim().length < 5) {
+    if (note === null) return null;
+    if (note.trim().length < 5) {
       setError('Cần ghi lý do (ít nhất 5 ký tự).');
       return null;
     }
@@ -130,13 +146,14 @@ export default function CommunityModerationPage() {
       {tabButton('site', 'Phản hồi website')}
     </div>
 
-    {notice && <div role="status" className="rounded-lg border border-vivugo-mint-200 bg-vivugo-mint-50 px-4 py-3 text-sm text-vivugo-mint-700">{notice}</div>}
-    {error && <div role="alert" className="rounded-lg border border-vivugo-red-100 bg-vivugo-red-50 px-4 py-3 text-sm text-vivugo-red-700">{error}</div>}
+    {notice && <div role="status" className="alert alert-ok">{notice}</div>}
+    {error && <div role="alert" className="alert alert-error">{error}</div>}
 
     {tab === 'trips' && <section className="space-y-4">
       <select className="input-field sm:max-w-xs" value={tripState} onChange={(e) => setTripState(e.target.value)}>
         <option value="PENDING">Chờ duyệt</option><option value="APPROVED">Đang hiển thị</option><option value="REJECTED">Đã từ chối</option><option value="HIDDEN">Đã ẩn</option>
       </select>
+      {loading && trips.length === 0 && <Skeleton className="h-48" />}
       {trips.length === 0 && !loading && <section className="card p-8 text-center text-sm text-vivugo-neutral-500">Không có chuyến đi nào ở trạng thái này.</section>}
       {trips.map(({ trip, ownerName, publishedAt }) => <article key={trip.id} className="card space-y-3 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -199,6 +216,7 @@ function ReviewList(props: {
       {props.statuses.map((value) => <option key={value} value={value}>{STATUS_LABEL[value] ?? value}</option>)}
       <option value="">Tất cả</option>
     </select>
+    {props.loading && props.rows.length === 0 && <Skeleton className="h-48" />}
     {props.rows.length === 0 && !props.loading && <section className="card p-8 text-center text-sm text-vivugo-neutral-500">Không có nội dung nào ở trạng thái này.</section>}
     {props.rows.map((row) => <article key={row.id} className="card space-y-2 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">

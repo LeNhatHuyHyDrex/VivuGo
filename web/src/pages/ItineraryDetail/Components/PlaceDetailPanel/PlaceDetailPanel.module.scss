@@ -35,6 +35,16 @@ $glass: rgba(255, 255, 255, 0.85);
   &.collapsedSidebar {
     left: 20px;
   }
+
+  @media (max-width: 1024px) {
+    left: 16px;
+    right: 16px;
+    width: auto;
+
+    &.collapsedSidebar {
+      left: 16px;
+    }
+  }
 }
 
 .contentScroll {

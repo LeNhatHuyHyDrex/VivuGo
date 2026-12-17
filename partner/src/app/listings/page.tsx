@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Buildings, Image as ImageIcon, MapPin, Plus } from '@phosphor-icons/react';
 import { LISTING_STATUS, describeError, partnerApi, typeLabel, type Listing, type ListingStatus, ACCOMMODATION_TYPES } from '@/lib/partner-api';
 import { EmptyState, PageHeader, Skeleton } from '@/components/ui';
@@ -20,15 +20,19 @@ export default function ListingsPage() {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<'ALL' | ListingStatus>('ALL');
 
-  useEffect(() => {
-    partnerApi
-      .listings()
-      .then(setListings)
-      .catch((caught) => {
-        setListings([]);
-        setError(describeError(caught, 'Không tải được danh sách cơ sở.'));
-      });
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      setListings(await partnerApi.listings());
+    } catch (caught) {
+      setListings([]);
+      setError(describeError(caught, 'Không tải được danh sách cơ sở.'));
+    }
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const visible = useMemo(() => (listings ?? []).filter((l) => filter === 'ALL' || l.status === filter), [listings, filter]);
 
@@ -40,7 +44,12 @@ export default function ListingsPage() {
         actions={<Link href="/listings/new" className="btn-primary"><Plus size={16} weight="bold" /> Đăng cơ sở mới</Link>}
       />
 
-      {error && <p role="alert" className="alert alert-error mb-6">{error}</p>}
+      {error && (
+        <div role="alert" className="alert alert-error mb-6 items-center justify-between">
+          <span>{error}</span>
+          <button type="button" className="btn-secondary btn-sm shrink-0" onClick={() => void load()}>Thử lại</button>
+        </div>
+      )}
 
       <div className="seg mb-6" role="group" aria-label="Lọc theo trạng thái">
         {FILTERS.map((f) => (
@@ -53,7 +62,7 @@ export default function ListingsPage() {
 
       {listings === null ? (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-56" />)}</div>
-      ) : listings.length === 0 ? (
+      ) : error && listings.length === 0 ? null : listings.length === 0 ? (
         <EmptyState
           icon={<Buildings size={26} />}
           title="Bạn chưa đăng cơ sở nào"
@@ -65,7 +74,7 @@ export default function ListingsPage() {
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((l) => {
-            const status = LISTING_STATUS[l.status];
+            const status = LISTING_STATUS[l.status] ?? { label: l.status, tone: 'badge-slate' };
             const emoji = ACCOMMODATION_TYPES.find((t) => t.value === l.type)?.emoji ?? '🏨';
             return (
               <Link key={l.id} href={`/listings/${l.id}`} className="card card-hover group flex flex-col hover:-translate-y-1">
@@ -80,7 +89,7 @@ export default function ListingsPage() {
                 <div className="flex flex-1 flex-col p-5">
                   <p className="label text-vivugo-teal-700">{typeLabel(l.type)}</p>
                   <h3 className="mt-1 line-clamp-2 text-lg font-extrabold text-vivugo-neutral-900 group-hover:text-vivugo-teal-700">{l.name}</h3>
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-vivugo-neutral-500"><MapPin size={14} /> <span className="truncate">{l.address}, {l.city}</span></p>
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-vivugo-neutral-500"><MapPin size={14} className="shrink-0" /> <span className="truncate">{l.address}, {l.city}</span></p>
                   <div className="mt-auto flex items-center justify-between pt-4 text-xs font-semibold text-vivugo-neutral-500">
                     <span className="inline-flex items-center gap-1.5"><ImageIcon size={14} /> {l.mediaCount} ảnh</span>
                     <span>Cập nhật {new Date(l.updatedAt).toLocaleDateString('vi-VN')}</span>

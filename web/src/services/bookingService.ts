@@ -144,6 +144,32 @@ export async function simulatePaymentSuccess(paymentId: string): Promise<Payment
   return response.data?.data;
 }
 
+export type PaymentMode = "DEMO" | "REAL";
+
+/** Whether paying right now costs real money. */
+export async function getPaymentMode(): Promise<PaymentMode> {
+  const response = await instance.get<{ data: { mode: PaymentMode } }>("/payments/mode");
+  return response.data?.data?.mode === "REAL" ? "REAL" : "DEMO";
+}
+
+export interface DemoPayment {
+  bookingCode: string;
+  amountMinor: number;
+  paid: boolean;
+  payable: boolean;
+  expiresAt?: string;
+}
+
+export async function getDemoPayment(id: string, token: string): Promise<DemoPayment> {
+  const response = await instance.get<{ data: DemoPayment }>(`/payments/demo/${id}`, { params: { t: token } });
+  return response.data.data;
+}
+
+export async function confirmDemoPayment(id: string, token: string): Promise<DemoPayment> {
+  const response = await instance.post<{ data: DemoPayment }>(`/payments/demo/${id}/confirm`, { t: token });
+  return response.data.data;
+}
+
 /** Ask the backend to pull the real payment status from the provider (returns null if none). */
 export async function syncPayment(bookingId: string): Promise<PaymentRecord | null> {
   const response = await instance.post<{ data: PaymentRecord | null }>("/payments/sync", { booking_id: bookingId });
@@ -180,6 +206,8 @@ export interface MyBooking {
   guestName?: string;
   expiresAt?: string;
   cancelReason?: string;
+  /** Settled on the demo checkout: no money moved. */
+  demoPayment?: boolean;
 }
 
 export async function listMyBookings(): Promise<MyBooking[]> {

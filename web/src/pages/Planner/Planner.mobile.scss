@@ -2,9 +2,18 @@
   /* ====================
      Planner Page Responsive
   ==================== */
+  @media (max-width: 1024px) {
+    .mainContent {
+      flex-direction: column;
+      gap: 28px;
+      align-items: stretch;
+    }
+  }
+
   @media (max-width: 992px) {
     .plannerWrapper {
-      padding: 30px 4%;
+      margin-top: 0;
+      padding: calc(72px + 24px) 4% 30px;
     }
 
     .formCard {

@@ -146,7 +146,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
       helpText: 'Chọn ngày đi – về',
       saveText: 'Xong',
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _form.start = picked.start;
         _form.end = picked.end;

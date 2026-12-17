@@ -66,7 +66,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   justify-content: center;
   align-items: center;
   min-height: 450px;
-  background: $white;
+  background: var(--surface);
   border-radius: 24px;
   box-shadow: $card-shadow;
   padding: 40px;
@@ -130,8 +130,8 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: $white;
-  color: $lightText;
+  background: var(--surface);
+  color: var(--text-muted);
   border: 1px solid var(--border);
   padding: 8px 16px;
   border-radius: 30px;
@@ -173,7 +173,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 .mainTitle {
   font-size: clamp(2rem, 3.5vw, 2.5rem); // Premium fluid responsive typography
   font-weight: 800;
-  color: $navy;
+  color: var(--text);
   line-height: 1.35; // Perfect breathing room for multi-line titles
   letter-spacing: -0.02em; // Elegant, modern tight kerning
   margin-bottom: 20px;
@@ -258,7 +258,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
 // ─── Main Article Column ────────────────────────────────────────────────────
 .mainArticle {
-  background: $white;
+  background: var(--surface);
   border-radius: 24px;
   padding: 48px;
   text-align: left;
@@ -269,7 +269,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 .excerptBox {
   font-size: 18px;
   line-height: 1.7;
-  color: $dark;
+  color: var(--text);
   font-weight: 500;
   margin-bottom: 36px;
   padding: 24px 30px;
@@ -287,14 +287,14 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 .articleBody {
   font-size: 17px;
   line-height: 1.85;
-  color: #334155; // Slate-700 for maximum reading comfort
+  color: var(--text);
 
   p {
     margin-bottom: 24px;
   }
 
   h2, h3, h4 {
-    color: $navy;
+    color: var(--text);
     font-weight: 700;
     margin-top: 40px;
     margin-bottom: 16px;
@@ -368,7 +368,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  color: $navy;
+  color: var(--text);
   font-size: 15px;
 
   svg {
@@ -389,8 +389,8 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border);
-  background: $white;
-  color: $lightText;
+  background: var(--surface);
+  color: var(--text-muted);
   cursor: pointer;
   transition: $transition-smooth;
 
@@ -432,7 +432,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .sidebarCard {
-  background: $white;
+  background: var(--surface);
   border-radius: 24px;
   padding: 30px;
   box-shadow: $card-shadow;
@@ -442,7 +442,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 .sidebarTitle {
   font-size: 18px;
   font-weight: 700;
-  color: $navy;
+  color: var(--text);
   margin-bottom: 20px;
   position: relative;
   padding-bottom: 8px;
@@ -486,7 +486,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   h5 {
     font-size: 17px;
     font-weight: 700;
-    color: $navy;
+    color: var(--text);
     margin-bottom: 4px;
   }
 
@@ -615,7 +615,7 @@ $transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     h6 {
       font-size: 14px;
       font-weight: 600;
-      color: $navy;
+      color: var(--text);
       line-height: 1.4;
       margin-bottom: 4px;
       display: -webkit-box;

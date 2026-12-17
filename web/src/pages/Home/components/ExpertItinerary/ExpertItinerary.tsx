@@ -16,7 +16,7 @@ const ExpertItinerary: React.FC = () => {
         <div className={styles.expertContent} data-aos="fade-right">
           <span className={styles.subHeading}>DÀNH RIÊNG CHO BẠN</span>
           <h2 className={styles.sectionTitle}>
-            Lịch trình mẫu được thiết kế <br /> bởi chuyên gia
+            Lịch trình mẫu được thiết kế <br /> sẵn cho bạn
           </h2>
           <p className={styles.sectionDescription}>
             Không biết bắt đầu từ đâu? Hãy tham khảo các lịch trình du lịch mẫu

@@ -335,7 +335,7 @@ const NewsDetail: React.FC = () => {
                 </div>
                 <div className={styles.authorInfo}>
                   <h5>{newsItem.authorName || "VivuGo"}</h5>
-                  <span className={styles.authorRole}>Chuyên gia du lịch</span>
+                  <span className={styles.authorRole}>Tác giả</span>
                   <p className={styles.authorBio}>
                     Đam mê khám phá các miền đất mới, chia sẻ những lịch trình độc bản và những mẹo du lịch thông minh hữu ích nhất dành cho bạn.
                   </p>
@@ -356,7 +356,7 @@ const NewsDetail: React.FC = () => {
                 </div>
                 <h4>Tạo lịch trình với AI</h4>
               </div>
-              <p>Bạn muốn đi du lịch nhưng chưa biết lập kế hoạch? Hãy để AI của chúng tôi thiết kế lịch trình miễn phí chỉ trong 30 giây.</p>
+              <p>Bạn muốn đi du lịch nhưng chưa biết lập kế hoạch? Hãy để AI của chúng tôi gợi ý lịch trình phù hợp cho chuyến đi của bạn.</p>
               <button 
                 className={styles.promoBtn}
                 onClick={() => navigate("/planner")}

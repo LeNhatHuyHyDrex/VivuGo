@@ -107,7 +107,7 @@ $star: #f59e0b;
 }
 
 .heroText {
-  color: #475569;
+  color: var(--text-muted);
   font-size: 1rem;
   line-height: 1.7;
   margin: 0 0 28px;
@@ -442,7 +442,7 @@ $star: #f59e0b;
   font-size: 12px;
   font-weight: 800;
   background: var(--surface-2);
-  color: #475569;
+  color: var(--text-muted);
 
   &::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   &.ok { background: #dcfce7; color: #15803d; }
@@ -691,7 +691,7 @@ $star: #f59e0b;
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1300;
+  z-index: 100000;
   background: rgba(15, 23, 42, 0.55);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -777,7 +777,7 @@ $star: #f59e0b;
   border-radius: 22px;
   padding: 18px 20px 8px;
   margin-bottom: 16px;
-  background: linear-gradient(180deg, #fff 0%, #fcfdfe 100%);
+  background: var(--surface-2);
 
   .dayTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
   .dayTitle { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--text); }

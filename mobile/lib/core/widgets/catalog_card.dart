@@ -219,30 +219,37 @@ class CatalogTile extends StatelessWidget {
             showPlaceholderLabel: false),
         const SizedBox(width: 12),
         Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.tt.titleSmall),
-            PersonalizationLabels(item),
-            const SizedBox(height: 4),
-            Text(item.location.isEmpty ? item.type.label : item.location,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.tt.bodySmall),
-            const SizedBox(height: 6),
-            Row(children: [
-              BookabilityBadge(item),
-              const SizedBox(width: 8),
-              RatingPill(rating: item.rating),
-              const Spacer(),
-              if (item.priceFrom != null)
-                Text(formatVndCompact(item.priceFrom),
-                    style: context.tt.labelMedium?.copyWith(
-                        color: c.primaryText, fontWeight: FontWeight.w800)),
-            ]),
-          ]),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.titleSmall),
+                PersonalizationLabels(item),
+                const SizedBox(height: 4),
+                Text(item.location.isEmpty ? item.type.label : item.location,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.bodySmall),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    BookabilityBadge(item),
+                    if (item.rating != null && item.rating! > 0)
+                      RatingPill(rating: item.rating),
+                    if (item.priceFrom != null)
+                      Text(formatVndCompact(item.priceFrom),
+                          style: context.tt.labelMedium?.copyWith(
+                              color: c.primaryText,
+                              fontWeight: FontWeight.w800)),
+                  ],
+                ),
+              ]),
         ),
         if (trailing != null) trailing!,
       ]),

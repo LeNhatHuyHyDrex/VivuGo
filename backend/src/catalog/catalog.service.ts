@@ -132,11 +132,17 @@ const DEMO_ITEMS: CatalogItem[] = [
   },
 ];
 
+/** Below this many matches in our own data, external search is worth a paid call. */
+const MIN_LOCAL_MATCHES = 3;
+const SERPAPI_CACHE_MS = 24 * 60 * 60 * 1000;
+const SERPAPI_PAUSE_MS = 10 * 60 * 1000;
+
 @Injectable()
 export class CatalogService implements OnApplicationBootstrap {
   private readonly serpApiCache = new Map<string, { expiresAt: number; response: CatalogListResponse }>();
   private readonly googlePlacesCache = new Map<string, { expiresAt: number; response: CatalogListResponse }>();
   private readonly providerTimeoutMs = 8_000;
+  private serpApiPausedUntil = 0;
 
   constructor(@Optional() private readonly prisma?: PrismaService) {}
 
@@ -248,7 +254,12 @@ export class CatalogService implements OnApplicationBootstrap {
     if (persisted.length === 0 && this.demoDataAllowed) persisted = DEMO_ITEMS;
 
     const external: CatalogItem[] = [];
-    if (this.discoveryText(query) && !query.bookableOnly) {
+    // Paid search has a small monthly quota: only spend it when our own data cannot answer.
+    if (
+      this.discoveryText(query) &&
+      !query.bookableOnly &&
+      this.filterAndRank(persisted, query, true).data.length < MIN_LOCAL_MATCHES
+    ) {
       for (const search of [
         this.serpApiKey ? () => this.searchSerpApi(query) : undefined,
         this.googlePlacesApiKey ? () => this.searchGooglePlaces(query) : undefined,
@@ -380,17 +391,33 @@ export class CatalogService implements OnApplicationBootstrap {
     });
     const cached = this.serpApiCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) return cached.response;
+    const empty = { data: [], meta: { count: 0, limit, generatedAt: new Date().toISOString() } };
+    // After a failure (quota used up, provider down) stop asking for a while.
+    if (this.serpApiPausedUntil > Date.now()) return empty;
     const params = new URLSearchParams({
       engine: process.env.SERPAPI_ENGINE?.trim() || 'google_maps',
       q: this.providerQueryText(query),
       type: 'search',
-      api_key: this.serpApiKey!,
       hl: 'vi',
       google_domain: 'google.com',
     });
-    const providerResponse = await this.fetchWithTimeout(`https://serpapi.com/search.json?${params.toString()}`);
-    if (!providerResponse.ok)
-      return { data: [], meta: { count: 0, limit, generatedAt: new Date().toISOString() } };
+    // A second key takes over when the first one is refused (monthly quota used up).
+    const keys = [this.serpApiKey!, process.env.SERPAPI_API_KEY_2?.trim()].filter((key): key is string => Boolean(key));
+    let providerResponse: Response | undefined;
+    for (const key of keys) {
+      params.set('api_key', key);
+      try {
+        providerResponse = await this.fetchWithTimeout(`https://serpapi.com/search.json?${params.toString()}`);
+      } catch (error) {
+        this.serpApiPausedUntil = Date.now() + SERPAPI_PAUSE_MS;
+        throw error;
+      }
+      if (providerResponse.ok) break;
+    }
+    if (!providerResponse?.ok) {
+      this.serpApiPausedUntil = Date.now() + SERPAPI_PAUSE_MS;
+      return empty;
+    }
     const payload = (await providerResponse.json()) as {
       local_results?: Array<Record<string, unknown>>;
     };
@@ -401,7 +428,7 @@ export class CatalogService implements OnApplicationBootstrap {
       data,
       meta: { count: data.length, limit, generatedAt: new Date().toISOString() },
     };
-    this.serpApiCache.set(cacheKey, { expiresAt: Date.now() + 5 * 60 * 1000, response });
+    this.serpApiCache.set(cacheKey, { expiresAt: Date.now() + SERPAPI_CACHE_MS, response });
     if (this.serpApiCache.size > 100) {
       const oldestKey = this.serpApiCache.keys().next().value;
       if (oldestKey) this.serpApiCache.delete(oldestKey);

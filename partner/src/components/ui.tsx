@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 
 /** Partner portal building blocks (same recipes as the admin kit, teal identity). */
 
@@ -37,9 +37,9 @@ export function StatCard({ label, value, icon, tone = 'teal', hint }: { label: s
     <div className="card flex flex-col p-6">
       <div className="flex items-start justify-between gap-3">
         <p className="label">{label}</p>
-        {icon && <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${TONE[tone]}`}>{icon}</span>}
+        {icon && <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${TONE[tone]}`}>{icon}</span>}
       </div>
-      <p className="-mt-2 text-[2rem] font-extrabold leading-none tracking-tight text-vivugo-neutral-900">{value}</p>
+      <p className="mt-3 break-words text-2xl font-extrabold leading-tight tracking-tight tabular-nums text-vivugo-neutral-900">{value}</p>
       {hint && <p className="mt-3 text-xs font-semibold text-vivugo-neutral-500">{hint}</p>}
     </div>
   );
@@ -50,9 +50,9 @@ export function Panel({ title, subtitle, actions, children, className = '', icon
     <section className={`card p-6 sm:p-7 ${className}`}>
       {(title || actions) && (
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            {icon && <span className="mt-0.5 text-vivugo-teal-600">{icon}</span>}
-            <div>
+          <div className="flex min-w-0 items-start gap-3">
+            {icon && <span className="mt-0.5 shrink-0 text-vivugo-teal-600">{icon}</span>}
+            <div className="min-w-0">
               {title && <h2 className="text-lg font-extrabold tracking-tight text-vivugo-neutral-900">{title}</h2>}
               {subtitle && <div className="mt-0.5 text-xs text-vivugo-neutral-500">{subtitle}</div>}
             </div>
@@ -85,6 +85,14 @@ export function Spinner({ className = 'h-4 w-4' }: { className?: string }) {
 }
 
 export function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} aria-label="Đóng" />

@@ -30,22 +30,22 @@ describe('RateLimitMiddleware', () => {
     middleware.use(request('10.0.0.1'), res, next);
 
     expect(next).toHaveBeenCalledTimes(1);
-    expect(res.headers.get('X-RateLimit-Limit')).toBe(120);
-    expect(res.headers.get('X-RateLimit-Remaining')).toBe(119);
+    expect(res.headers.get('X-RateLimit-Limit')).toBe(600);
+    expect(res.headers.get('X-RateLimit-Remaining')).toBe(599);
     expect(res.status).not.toHaveBeenCalled();
   });
 
-  it('limits the 121st request from one IP', () => {
+  it('limits the 601st request from one IP', () => {
     const middleware = new RateLimitMiddleware();
     const next = jest.fn();
     let limitedResponse: Response | undefined;
 
-    for (let index = 0; index < 121; index += 1) {
+    for (let index = 0; index < 601; index += 1) {
       limitedResponse = response();
       middleware.use(request('10.0.0.2'), limitedResponse, next);
     }
 
-    expect(next).toHaveBeenCalledTimes(120);
+    expect(next).toHaveBeenCalledTimes(600);
     expect(limitedResponse?.status).toHaveBeenCalledWith(429);
     expect(limitedResponse?.json).toHaveBeenCalledWith({
       error: {
@@ -70,13 +70,30 @@ describe('RateLimitMiddleware', () => {
     const middleware = new RateLimitMiddleware();
     const next = jest.fn();
 
-    for (let index = 0; index < 120; index += 1) {
+    for (let index = 0; index < 600; index += 1) {
       middleware.use(request('10.0.0.3'), response(), next);
     }
     const separateIpResponse = response();
     middleware.use(request('10.0.0.4'), separateIpResponse, next);
 
-    expect(next).toHaveBeenCalledTimes(121);
-    expect(separateIpResponse.headers.get('X-RateLimit-Remaining')).toBe(119);
+    expect(next).toHaveBeenCalledTimes(601);
+    expect(separateIpResponse.headers.get('X-RateLimit-Remaining')).toBe(599);
+  });
+
+  it('gives the model routes their own tighter limit', () => {
+    const middleware = new RateLimitMiddleware();
+    const next = jest.fn();
+    const ai = () => ({ ...request('10.0.0.6'), originalUrl: '/v1/ai/chat' }) as Request;
+    let last = response();
+
+    for (let index = 0; index < 31; index += 1) {
+      last = response();
+      middleware.use(ai(), last, next);
+    }
+    const page = response();
+    middleware.use(request('10.0.0.6'), page, next);
+
+    expect(last.status).toHaveBeenCalledWith(429);
+    expect(page.status).not.toHaveBeenCalled();
   });
 });

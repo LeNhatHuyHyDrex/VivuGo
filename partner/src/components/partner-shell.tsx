@@ -17,8 +17,12 @@ const NAV = [
   { href: '/claim', label: 'Nhận quản lý địa điểm', icon: MapPinArea, title: 'Nhận quản lý địa điểm', subtitle: 'Chứng minh bạn là chủ một địa điểm đã có trên VivuGo' },
 ] as const;
 
+function isActivePath(pathname: string, href: string) {
+  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+}
+
 function findNav(pathname: string) {
-  return [...NAV].reverse().find((item) => (item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)));
+  return [...NAV].reverse().find((item) => isActivePath(pathname, item.href));
 }
 
 function Sidebar({ collapsed, onToggle, onNavigate }: { collapsed: boolean; onToggle?: () => void; onNavigate?: () => void }) {
@@ -37,7 +41,7 @@ function Sidebar({ collapsed, onToggle, onNavigate }: { collapsed: boolean; onTo
             <p className="text-[1.05rem] font-black tracking-tight text-white">
               VivuGo <span className="text-vivugo-teal-300">Partner</span>
             </p>
-            <p className="text-[0.6875rem] font-semibold text-slate-500">Kênh dành cho chủ cơ sở</p>
+            <p className="text-[0.6875rem] font-semibold text-slate-400">Kênh dành cho chủ cơ sở</p>
           </div>
         )}
       </div>
@@ -55,11 +59,11 @@ function Sidebar({ collapsed, onToggle, onNavigate }: { collapsed: boolean; onTo
       </Link>
 
       <nav className={`flex-1 overflow-y-auto pb-6 ${collapsed ? 'px-3' : 'px-4'}`} aria-label="Điều hướng đối tác">
-        {!collapsed && <p className="mb-2 text-center text-[0.625rem] font-extrabold uppercase tracking-[0.18em] text-slate-600">Quản lý</p>}
+        {!collapsed && <p className="mb-2 text-center text-[0.625rem] font-extrabold uppercase tracking-[0.18em] text-slate-400">Quản lý</p>}
         <ul className="space-y-1">
           {NAV.map((item) => {
             const Icon = item.icon;
-            const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+            const active = isActivePath(pathname, item.href);
             return (
               <li key={item.href}>
                 <Link
@@ -82,7 +86,7 @@ function Sidebar({ collapsed, onToggle, onNavigate }: { collapsed: boolean; onTo
         </ul>
         <a
           href={WEB_URL}
-          className={`mt-6 flex items-center gap-3 rounded-xl text-[0.8125rem] font-semibold text-slate-500 transition hover:bg-white/5 hover:text-white ${collapsed ? 'justify-center p-3.5' : 'px-4 py-3'}`}
+          className={`mt-6 flex items-center gap-3 rounded-xl text-[0.8125rem] font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white ${collapsed ? 'justify-center p-3.5' : 'px-4 py-3'}`}
           title="Về trang VivuGo"
         >
           <House size={18} />
@@ -177,7 +181,7 @@ export default function PartnerShell({ children }: { children: ReactNode }) {
               {current?.subtitle && <p className="hidden truncate text-xs text-vivugo-neutral-500 sm:block">{current.subtitle}</p>}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-vivugo-neutral-200 bg-white py-1.5 pl-4 pr-1.5 shadow-sm">
+          <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-vivugo-neutral-200 bg-white p-1.5 shadow-sm sm:pl-4 sm:pr-1.5">
             <div className="hidden text-right leading-tight sm:block">
               <p className="text-xs font-bold text-vivugo-neutral-900">{profile?.displayName || profile?.email || 'Đối tác'}</p>
               <p className="text-[0.625rem] font-extrabold uppercase tracking-wider text-vivugo-teal-600">Đối tác</p>

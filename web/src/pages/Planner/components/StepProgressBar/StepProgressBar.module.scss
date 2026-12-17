@@ -61,7 +61,7 @@
       color: vars.$brand-cyan;
     }
     .label {
-      color: vars.$text-dark;
+      color: var(--text);
     }
   }
 }

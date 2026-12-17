@@ -6,7 +6,7 @@
  * Saved to `PATCH /v1/settings/website`; images go through `POST /v1/settings/website/assets/:kind`.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowSquareOut,
   ChatCircleDots,
@@ -125,7 +125,8 @@ export default function WebsiteSettingsPage() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError('');
     apiClient
       .get<{ data: Settings }>('/settings/website')
       .then((res) => {
@@ -136,12 +137,25 @@ export default function WebsiteSettingsPage() {
   }, []);
 
   useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(''), 3000);
     return () => clearTimeout(t);
   }, [notice]);
 
-  if (!draft || !saved) return error ? <div className="alert alert-error">{error}</div> : <Skeleton className="h-96" />;
+  if (!draft || !saved) {
+    return error ? (
+      <div className="space-y-4">
+        <div className="alert alert-error" role="alert">{error}</div>
+        <button type="button" className="btn-secondary" onClick={load}>Thử lại</button>
+      </div>
+    ) : (
+      <Skeleton className="h-96" />
+    );
+  }
 
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => setDraft((d) => (d ? { ...d, [key]: value } : d));
   const setAnn = (patch: Partial<Announcement>) => setDraft((d) => (d ? { ...d, announcement: { ...d.announcement, ...patch } } : d));
@@ -186,7 +200,7 @@ export default function WebsiteSettingsPage() {
           <h1 className="page-title">Thương hiệu & nội dung</h1>
           <p className="page-subtitle">Logo, thông tin liên hệ và nội dung hiển thị trên website — lưu là áp dụng ngay.</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <a href={WEB_URL} target="_blank" rel="noreferrer" className="btn-secondary"><ArrowSquareOut size={16} /> Xem website</a>
           <button type="button" className="btn-primary" disabled={!dirty || saving} onClick={() => void save()}>
             <FloppyDisk size={16} /> {saving ? 'Đang lưu…' : dirty ? 'Lưu thay đổi' : 'Đã lưu'}
@@ -197,7 +211,7 @@ export default function WebsiteSettingsPage() {
       {notice && <div className="alert alert-ok">{notice}</div>}
       {error && <div className="alert alert-error">{error}</div>}
 
-      <div className="grid gap-6 xl:grid-cols-[240px_minmax(0,1fr)_340px]">
+      <div className="grid gap-6 xl:grid-cols-[200px_minmax(0,1fr)] 2xl:grid-cols-[220px_minmax(0,1fr)_320px]">
         <nav className="card h-fit p-2" aria-label="Nhóm cài đặt">
           {SECTIONS.map(({ id, label, icon: Icon }) => (
             <button
@@ -304,7 +318,7 @@ export default function WebsiteSettingsPage() {
               <div className="mt-5 rounded-2xl border border-vivugo-neutral-200 p-4">
                 <p className="label mb-2">Xem trước trên Google</p>
                 <p className="text-xs text-vivugo-mint-700">{WEB_URL.replace(/^https?:\/\//, '')}</p>
-                <p className="text-lg font-semibold text-[#1a0dab]">{draft.seoTitle || `${draft.siteName} — ${draft.slogan}`}</p>
+                <p className="text-lg font-semibold text-[#1a0dab] dark:text-[#8ab4f8]">{draft.seoTitle || `${draft.siteName} — ${draft.slogan}`}</p>
                 <p className="text-sm text-vivugo-neutral-600">{draft.seoDescription || draft.footerDescription}</p>
               </div>
             </Panel>
@@ -318,7 +332,13 @@ export default function WebsiteSettingsPage() {
               actions={<Toggle checked={draft.chatbotEnabled} onChange={(v) => set('chatbotEnabled', v)} label="Hiện nút chat AI" />}
             >
               <div className="grid gap-4">
-                <Toggle checked={draft.pressFeedEnabled !== false} onChange={(v) => set('pressFeedEnabled', v)} label="Hiện tab “Tin báo chí” (tin tổng hợp từ báo ngoài) ở trang Tin tức" />
+                <div className="flex items-center justify-between gap-4 rounded-2xl border border-vivugo-neutral-200 bg-vivugo-neutral-50 px-4 py-3">
+                  <div>
+                    <p className="text-sm font-bold text-vivugo-neutral-800">Hiện tab “Tin báo chí”</p>
+                    <p className="text-xs text-vivugo-neutral-500">Hiển thị tin tổng hợp từ báo ngoài ở trang Tin tức.</p>
+                  </div>
+                  <Toggle checked={draft.pressFeedEnabled !== false} onChange={(v) => set('pressFeedEnabled', v)} label="Hiện tab “Tin báo chí” (tin tổng hợp từ báo ngoài) ở trang Tin tức" />
+                </div>
                 <Field label="Lời chào khi mở chat"><textarea className="input-field min-h-[80px]" value={draft.chatbotGreeting} onChange={(e) => set('chatbotGreeting', e.target.value)} /></Field>
                 <Field label="Câu trả lời khi thiếu dữ liệu"><textarea className="input-field min-h-[80px]" value={draft.noDataFallbackMessage} onChange={(e) => set('noDataFallbackMessage', e.target.value)} /></Field>
               </div>
@@ -326,14 +346,14 @@ export default function WebsiteSettingsPage() {
           )}
         </div>
 
-        <aside className="space-y-4 xl:sticky xl:top-24 xl:h-fit">
+        <aside className="space-y-4 2xl:sticky 2xl:top-24 2xl:h-fit">
           <p className="label">Xem trước</p>
           <div className="overflow-hidden rounded-3xl border border-vivugo-neutral-200 bg-white shadow-soft">
             <div className="flex items-center justify-between border-b border-vivugo-neutral-100 px-4 py-3">
               {draft.logoUrl ? <img src={draft.logoUrl} alt="" className="h-7 max-w-[110px] object-contain" /> : <span className="text-sm font-black text-vivugo-neutral-900">{draft.headerDisplayName || draft.siteName}</span>}
               <span className="text-[0.625rem] font-bold text-vivugo-neutral-400">Trang chủ · Khám phá · Lưu trú</span>
             </div>
-            <div className="bg-gradient-to-br from-sky-50 to-teal-50 px-5 py-6 text-center">
+            <div className="bg-gradient-to-br from-sky-50 to-teal-50 px-5 py-6 text-center dark:from-[#0f2e33] dark:to-[#0b2626]">
               <p className="whitespace-pre-line text-lg font-black leading-tight text-vivugo-neutral-900">{draft.heroTitle}</p>
               <p className="mt-2 whitespace-pre-line text-xs text-vivugo-neutral-600">{draft.heroSubtitle}</p>
             </div>

@@ -39,7 +39,14 @@ export default function UsageTab() {
     void load();
   }, [load]);
 
-  if (error) return <div className="alert alert-error">{error}</div>;
+  if (error) {
+    return (
+      <div className="space-y-4">
+        <div className="alert alert-error" role="alert">{error}</div>
+        <button type="button" className="btn-secondary" onClick={() => void load()}>Thử lại</button>
+      </div>
+    );
+  }
   if (!usage) return <div className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-40" />)}</div>;
 
   const t = usage.totals;
@@ -57,11 +64,11 @@ export default function UsageTab() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <StatCard label="Tổng token tiêu thụ" value={fmt(total)} icon={<Lightning size={18} weight="fill" />} tone="green" hint={`${fmt(t.calls)} lượt gọi`} />
         <StatCard label="Token đầu vào" value={fmt(t.promptTokens)} icon={<ArrowUpRight size={18} weight="bold" />} tone="sky" hint="prompt + kiến thức + dữ liệu" />
         <StatCard label="Token đầu ra" value={fmt(t.completionTokens)} icon={<ArrowDownLeft size={18} weight="bold" />} tone="violet" hint="câu trả lời của AI" />
-        <StatCard label="24 giờ gần nhất" value={fmt(t.last24hTokens)} icon={<Clock size={18} weight="bold" />} tone="amber" hint={`độ trễ TB ${(t.avgLatencyMs / 1000).toFixed(1)}s`} />
+        <StatCard label="24 giờ gần nhất" value={fmt(t.last24hTokens)} icon={<Clock size={18} weight="bold" />} tone="amber" hint={Number.isFinite(t.avgLatencyMs) ? `độ trễ TB ${(t.avgLatencyMs / 1000).toFixed(1)}s` : undefined} />
         <StatCard
           label="Chi phí ước tính"
           value={t.costUsd === null ? '—' : `$${t.costUsd.toFixed(4)}`}

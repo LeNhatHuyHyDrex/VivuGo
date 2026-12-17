@@ -93,6 +93,18 @@ class BookingRepository {
     return Payment.fromJson(dataMap(payload));
   }
 
+  /// Asks the backend to read the order's real status from PayOS. Best effort: the
+  /// backend also polls on its own, so a failure here only delays the screen.
+  Future<void> syncPayment(String bookingId) async {
+    try {
+      await _api.post('/payments/sync', {'booking_id': bookingId});
+    } catch (_) {}
+  }
+
+  /// `DEMO` (no money moves) or `REAL` (PayOS charges the customer).
+  Future<String> paymentMode() async =>
+      str(dataMap(await _api.get('/payments/mode'))['mode']);
+
   /// Dev/mock only (`PAYMENT_ENVIRONMENT=mock`); the backend refuses it otherwise.
   Future<Payment> simulatePayment(String paymentId) async => Payment.fromJson(
       dataMap(await _api.post('/payments/$paymentId/simulate-success')));
@@ -180,6 +192,10 @@ class QuoteArgs {
 
 final bookingRepositoryProvider =
     Provider((ref) => BookingRepository(ref.watch(apiClientProvider)));
+
+final paymentModeProvider = FutureProvider.autoDispose<String>(
+  (ref) => ref.watch(bookingRepositoryProvider).paymentMode(),
+);
 
 final roomTypesProvider =
     FutureProvider.autoDispose.family<List<RoomType>, String>(

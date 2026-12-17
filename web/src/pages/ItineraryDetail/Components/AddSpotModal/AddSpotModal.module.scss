@@ -11,13 +11,13 @@
 }
 
 .modalContent {
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--surface);
   width: 100%;
   max-width: 640px;
   border-radius: 32px;
   box-shadow: 
     0 25px 50px -12px rgba(0, 0, 0, 0.15),
-    0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+    0 0 0 1px var(--border) inset;
   overflow: hidden;
   position: relative;
   animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -519,4 +519,46 @@
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+@media (max-width: 768px) {
+  .modalOverlay {
+    padding: 12px;
+  }
+
+  .modalContent {
+    border-radius: 20px;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  .modalHeader {
+    padding: 20px 20px 12px;
+  }
+
+  .modalBodyWrapper {
+    flex-direction: column;
+  }
+
+  .addSpotForm {
+    .formBody {
+      padding: 16px 20px;
+      max-height: none;
+    }
+
+    .formRow {
+      grid-template-columns: 1fr;
+    }
+
+    .formFooter {
+      padding: 0 20px 20px;
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .modalMapContainer {
+    min-height: 240px;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
 }

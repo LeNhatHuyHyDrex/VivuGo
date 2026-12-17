@@ -31,6 +31,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof Robot }> = [
 
 export default function AiHubPage() {
   const [hub, setHub] = useState<Hub | null>(null);
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<TabId>('features');
   const [feature, setFeature] = useState<FeatureKey>('chatbot.web');
   const [error, setError] = useState('');
@@ -38,12 +39,15 @@ export default function AiHubPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await apiClient.get<{ data: Hub }>('/ai/control/hub');
       setHub(res.data);
       setError('');
     } catch (caught) {
       setError(describeError(caught, 'Không tải được Trung tâm AI.'));
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -124,7 +128,14 @@ export default function AiHubPage() {
       {error && <div className="alert alert-error" role="alert">{error}</div>}
 
       {!hub ? (
-        <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48" />)}</div>
+        loading ? (
+          <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48" />)}</div>
+        ) : (
+          <div className="card flex flex-wrap items-center justify-between gap-3 p-6">
+            <p className="text-sm text-vivugo-neutral-500">Không tải được cấu hình Trung tâm AI.</p>
+            <button type="button" className="btn-secondary" onClick={() => void load()}>Thử lại</button>
+          </div>
+        )
       ) : (
         <>
           {tab === 'features' && <FeaturesTab hub={hub} reload={load} notify={setNotice} fail={setError} onOpen={openFeature} />}

@@ -43,29 +43,31 @@ class _ForYouSectionState extends ConsumerState<ForYouSection> {
                   final data = result.valueOrNull;
                   showModalBottomSheet<void>(
                       context: context,
+                      isScrollControlled: true,
                       showDragHandle: true,
                       useSafeArea: true,
-                      builder: (context) => Padding(
-                          padding: const EdgeInsets.all(VSpace.gutter),
-                          child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Vì sao có gợi ý này?',
-                                    style: context.tt.titleLarge),
-                                const Text(
-                                    'VivuGo sử dụng mô hình tự huấn luyện để xếp hạng gợi ý.'),
-                                if (data?.modelVersion != null)
-                                  Text('Phiên bản: ${data!.modelVersion}'),
-                                for (final reason
-                                    in (data?.items ?? <CatalogItem>[])
-                                        .expand((i) =>
-                                            i.personalization?.reasons ??
-                                            <String>[])
-                                        .toSet())
-                                  Text('• $reason'),
-                                const SizedBox(height: VSpace.lg),
-                              ])));
+                      builder: (context) => SingleChildScrollView(
+                            padding: const EdgeInsets.all(VSpace.gutter),
+                            child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Vì sao có gợi ý này?',
+                                      style: context.tt.titleLarge),
+                                  const Text(
+                                      'VivuGo sử dụng mô hình tự huấn luyện để xếp hạng gợi ý.'),
+                                  if (data?.modelVersion != null)
+                                    Text('Phiên bản: ${data!.modelVersion}'),
+                                  for (final reason
+                                      in (data?.items ?? <CatalogItem>[])
+                                          .expand((i) =>
+                                              i.personalization?.reasons ??
+                                              <String>[])
+                                          .toSet())
+                                    Text('• $reason'),
+                                  const SizedBox(height: VSpace.lg),
+                                ]),
+                          ));
                 }),
           ])),
       Padding(

@@ -286,3 +286,55 @@
 
 @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 900px) {
+  .dashboardBody {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .mainContainer {
+    padding: 16px;
+  }
+
+  .heroCard {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px;
+
+    .heroMain {
+      gap: 16px;
+      flex-wrap: wrap;
+
+      .tempLarge {
+        font-size: 64px;
+      }
+
+      .conditionInfo .conditionTitle {
+        font-size: 24px;
+      }
+    }
+
+    .heroDesc {
+      text-align: left;
+      max-width: 100%;
+    }
+  }
+
+  .hourlySection,
+  .weeklySection {
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+
+  .weeklySection .weeklyItem {
+    flex: 0 0 76px;
+  }
+
+  .liveConditions .gaugesRow {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}

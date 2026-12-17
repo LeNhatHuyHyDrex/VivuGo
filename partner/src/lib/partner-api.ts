@@ -118,6 +118,8 @@ export interface PartnerBooking {
   confirmedAt?: string;
   cancelledAt?: string;
   cancelReason?: string;
+  /** Settled on the demo checkout: no money moved. */
+  demoPayment?: boolean;
 }
 
 export interface PartnerApplication {

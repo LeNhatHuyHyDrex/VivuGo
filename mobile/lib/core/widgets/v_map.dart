@@ -49,6 +49,7 @@ class VMap extends StatelessWidget {
     this.interactive = true,
     this.userLocation,
     this.onTap,
+    this.attributionBottomPadding = 0,
   });
 
   final List<VMapMarker> markers;
@@ -64,6 +65,7 @@ class VMap extends StatelessWidget {
   final bool interactive;
   final LatLng? userLocation;
   final VoidCallback? onTap;
+  final double attributionBottomPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +96,8 @@ class VMap extends StatelessWidget {
       children: [
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          // Some Vietnamese ISP resolvers return "no such domain" for openstreetmap.org.
+          fallbackUrl: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.vivugo.app',
           maxZoom: 19,
           // OSM has no dark style: invert the tiles in dark mode.
@@ -143,10 +147,13 @@ class VMap extends StatelessWidget {
               child: GestureDetector(onTap: m.onTap, child: _Pin(marker: m)),
             ),
         ]),
-        const RichAttributionWidget(
-          alignment: AttributionAlignment.bottomLeft,
-          showFlutterMapAttribution: false,
-          attributions: [TextSourceAttribution('© OpenStreetMap')],
+        Padding(
+          padding: EdgeInsets.only(bottom: attributionBottomPadding),
+          child: const RichAttributionWidget(
+            alignment: AttributionAlignment.bottomLeft,
+            showFlutterMapAttribution: false,
+            attributions: [TextSourceAttribution('© OpenStreetMap')],
+          ),
         ),
       ],
     );

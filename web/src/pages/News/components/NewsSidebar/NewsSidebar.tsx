@@ -78,7 +78,7 @@ const NewsSidebar: React.FC<Props> = ({
       {/* Ad/Promo Placeholder */}
       <div className={styles.promoBanner}>
         <h4>Bắt đầu hành trình của bạn</h4>
-        <p>Để AI thiết kế lịch trình du lịch hoàn hảo cho bạn chỉ trong 30 giây.</p>
+        <p>Để AI gợi ý lịch trình du lịch phù hợp với sở thích của bạn.</p>
         <button onClick={() => navigate("/planner")}>Thử ngay</button>
       </div>
     </aside>

@@ -26,6 +26,7 @@ interface Props {
 }
 
 import { useProfileHeader } from "./hooks/useProfileHeader";
+import { shareLink } from '../../../../utils/share';
 
 const ProfileHeader: React.FC<Props> = ({
   name,
@@ -99,7 +100,7 @@ const ProfileHeader: React.FC<Props> = ({
             </div>
 
             <div className={styles.actions}>
-              <button className={styles.shareBtn}>
+              <button type="button" className={styles.shareBtn} onClick={() => void shareLink("VivuGo")}>
                 <ShareNetwork size={18} weight="bold" />
                 Chia sẻ
               </button>

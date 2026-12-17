@@ -78,3 +78,8 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+/* The logo lettering is navy: lift it so it stays readable on the dark theme. */
+[data-theme="dark"] img[alt*="VivuGo" i] {
+  filter: brightness(1.8) saturate(1.1);
+}

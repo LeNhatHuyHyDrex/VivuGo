@@ -206,7 +206,7 @@ export default function IdentityPage() {
             </button>
           ))}
         </div>
-        <form className="relative min-w-[240px] flex-1" onSubmit={(e) => { e.preventDefault(); void load(draft.trim()); }}>
+        <form className="relative min-w-0 flex-1 sm:min-w-[240px]" onSubmit={(e) => { e.preventDefault(); void load(draft.trim()); }}>
           <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
           <input className="input-field pl-10" placeholder="Tìm theo email hoặc tên… (Enter)" value={draft} onChange={(e) => setDraft(e.target.value)} />
         </form>
@@ -307,7 +307,7 @@ export default function IdentityPage() {
                 </ul>
               </section>
 
-              <section className="grid grid-cols-2 gap-3 text-sm">
+              <section className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                 <div className="rounded-2xl bg-vivugo-neutral-50 p-4 dark:bg-white/5"><p className="label">Tham gia</p><p className="mt-1 font-bold">{new Date(selected.createdAt).toLocaleString('vi-VN')}</p></div>
                 <div className="rounded-2xl bg-vivugo-neutral-50 p-4 dark:bg-white/5"><p className="label">Đăng nhập gần nhất</p><p className="mt-1 font-bold">{selected.lastLoginAt ? new Date(selected.lastLoginAt).toLocaleString('vi-VN') : '—'}</p></div>
                 <div className="rounded-2xl bg-vivugo-neutral-50 p-4 dark:bg-white/5"><p className="label">Hoạt động</p><p className="mt-1 font-bold">{detail?._count ? `${detail._count.trips} chuyến · ${detail._count.bookings} đặt chỗ · ${detail._count.reviews} đánh giá` : '—'}</p></div>
@@ -348,14 +348,14 @@ export default function IdentityPage() {
                     </div>
                     {resetLink && (
                       <div className="flex gap-2">
-                        <input className="input-field text-xs" readOnly value={resetLink} onFocus={(e) => e.currentTarget.select()} />
-                        <button type="button" className="btn-secondary text-xs" onClick={() => { void navigator.clipboard?.writeText(resetLink); setPanelMsg({ ok: true, text: 'Đã sao chép liên kết.' }); }}>Sao chép</button>
+                        <input className="input-field min-w-0 flex-1 text-xs" readOnly value={resetLink} onFocus={(e) => e.currentTarget.select()} />
+                        <button type="button" className="btn-secondary shrink-0 text-xs" onClick={() => { void navigator.clipboard?.writeText(resetLink); setPanelMsg({ ok: true, text: 'Đã sao chép liên kết.' }); }}>Sao chép</button>
                       </div>
                     )}
                     {isOwner ? (
-                      <div className="flex gap-2">
-                        <input type="password" autoComplete="new-password" className="input-field" placeholder="Mật khẩu mới (tối thiểu 8 ký tự)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-                        <button type="button" className="btn-primary whitespace-nowrap text-xs" disabled={newPassword.length < 8 || busy === 'pw'} onClick={() => void runAccountAction('pw', async () => {
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input type="password" autoComplete="new-password" className="input-field min-w-0 flex-1" placeholder="Mật khẩu mới (tối thiểu 8 ký tự)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                        <button type="button" className="btn-primary shrink-0 whitespace-nowrap text-xs" disabled={newPassword.length < 8 || busy === 'pw'} onClick={() => void runAccountAction('pw', async () => {
                           await apiClient.post(`/admin/identity/users/${selected.id}/password`, { password: newPassword });
                           setNewPassword('');
                           return 'Đã đặt mật khẩu mới và đăng xuất mọi thiết bị của tài khoản.';

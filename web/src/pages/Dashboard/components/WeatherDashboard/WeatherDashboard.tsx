@@ -7,23 +7,17 @@ import {
   MapPin, 
   Wind, 
   Drop, 
-  Thermometer, 
-  MagnifyingGlass,
   Cloud,
   CloudLightning,
   CloudFog,
   CircleNotch,
   Gauge,
-  Compass,
-  ChartBar,
-  CaretDown,
-  House,
-  DownloadSimple
+  CaretDown
 } from "@phosphor-icons/react";
 import { getWeatherForecast, type WeatherForecastResponse } from "../../../../services/weatherService";
+import StatusState from "../../../../components/Ui/StatusState/StatusState";
 
 type CityKey = "danang" | "hue" | "quangnam";
-type ViewType = "overview" | "map" | "forecast" | "stats";
 
 interface CityConfig {
   name: string;
@@ -39,7 +33,6 @@ const CITIES: Record<CityKey, CityConfig> = {
 
 const WeatherDashboard: React.FC = () => {
   const [activeCity, setActiveCity] = React.useState<CityKey>("danang");
-  const [activeView, setActiveView] = React.useState<ViewType>("overview");
   const [isDropdownOpen, setIsDropdownOpen] = React.useState(false);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
   
@@ -49,6 +42,7 @@ const WeatherDashboard: React.FC = () => {
     quangnam: null
   });
   const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
   const [activeHour, setActiveHour] = React.useState(0);
   const [activeDay, setActiveDay] = React.useState(0);
 
@@ -67,6 +61,7 @@ const WeatherDashboard: React.FC = () => {
   const fetchAllWeatherData = async () => {
     try {
       setIsLoading(true);
+      setError(null);
       const [dnRes, hueRes, qnRes] = await Promise.all([
         getWeatherForecast(CITIES.danang.lat, CITIES.danang.lng),
         getWeatherForecast(CITIES.hue.lat, CITIES.hue.lng),
@@ -78,8 +73,9 @@ const WeatherDashboard: React.FC = () => {
         hue: hueRes,
         quangnam: qnRes
       });
-    } catch (error) {
-      console.error("Lỗi khi tải thời tiết:", error);
+    } catch (err) {
+      console.error("Lỗi khi tải thời tiết:", err);
+      setError("Không thể tải dữ liệu thời tiết. Vui lòng kiểm tra kết nối và thử lại.");
     } finally {
       setIsLoading(false);
     }
@@ -133,7 +129,7 @@ const WeatherDashboard: React.FC = () => {
     return { background: "radial-gradient(circle at top right, rgba(64, 123, 255, 0.3), transparent 70%)" };
   };
 
-  if (isLoading || !cityData[activeCity]) {
+  if (isLoading) {
     return (
       <div className={styles.loadingContainer}>
         <CircleNotch className={styles.spinner} size={40} />
@@ -142,15 +138,33 @@ const WeatherDashboard: React.FC = () => {
     );
   }
 
+  if (error || !cityData[activeCity]) {
+    return (
+      <div className={styles.loadingContainer}>
+        <StatusState
+          type="error"
+          title="Không tải được dữ liệu thời tiết"
+          description={error || "Chưa có dữ liệu thời tiết cho khu vực này."}
+          onRetry={fetchAllWeatherData}
+        />
+      </div>
+    );
+  }
+
   const activeWeatherData = cityData[activeCity]!;
-  const { current, daily, hourly } = activeWeatherData;
+  const current = activeWeatherData.current;
+  const daily = activeWeatherData.daily ?? {};
+  const hourly = activeWeatherData.hourly ?? [];
+  const dailyKeys = Object.keys(daily);
+  const todayDaily = dailyKeys.length > 0 ? daily[dailyKeys[0]] : undefined;
+  const filteredHourly = hourly.filter((_, i) => i % 3 === 0).slice(0, 8);
   
   // Logic to determine what weather to display in the main card
   const getDisplayedWeather = () => {
-    const dailyKeys = Object.keys(daily);
     // If a day is selected (other than today), show daily overview
-    if (activeDay > 0) {
-      const dayData = daily[dailyKeys[activeDay]];
+    if (activeDay > 0 && dailyKeys[activeDay] && daily[dailyKeys[activeDay]]) {
+      const dayKey = dailyKeys[activeDay];
+      const dayData = daily[dayKey];
       return {
         temp: dayData.tempMax,
         condition: dayData.condition,
@@ -160,19 +174,18 @@ const WeatherDashboard: React.FC = () => {
         humidity: dayData.humidity || 60,
         windSpeed: dayData.windSpeed || 15,
         pressure: dayData.pressure || 1012,
-        label: new Date(dailyKeys[activeDay]).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })
+        label: new Date(dayKey).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })
       };
     }
     // If an hour is selected (other than 'now'), show hourly data
-    if (activeHour > 0) {
-      const filteredHourly = hourly.filter((_, i) => i % 3 === 0).slice(0, 8);
+    if (activeHour > 0 && filteredHourly[activeHour]) {
       const hourData = filteredHourly[activeHour];
       return {
         temp: hourData.temp,
         condition: getWeatherLabel(hourData.weatherCode),
         weatherCode: hourData.weatherCode,
-        high: daily[dailyKeys[0]].tempMax,
-        low: daily[dailyKeys[0]].tempMin,
+        high: todayDaily?.tempMax ?? hourData.temp,
+        low: todayDaily?.tempMin ?? hourData.temp,
         humidity: hourData.humidity,
         windSpeed: hourData.windSpeed,
         pressure: hourData.pressure,
@@ -184,8 +197,8 @@ const WeatherDashboard: React.FC = () => {
       temp: current.temp,
       condition: current.condition,
       weatherCode: current.weatherCode,
-      high: daily[dailyKeys[0]].tempMax,
-      low: daily[dailyKeys[0]].tempMin,
+      high: todayDaily?.tempMax ?? current.temp,
+      low: todayDaily?.tempMin ?? current.temp,
       humidity: current.humidity || 78,
       windSpeed: current.windSpeed || 12,
       pressure: current.pressure || 1012,
@@ -227,16 +240,6 @@ const WeatherDashboard: React.FC = () => {
   return (
     <div className={styles.weatherDashboard}>
       <div className={styles.weatherGlow} style={glowStyle} />
-      
-      <div className={styles.miniSidebar}>
-        <div className={styles.avatar}>AD</div>
-        <div className={styles.navIcons}>
-          <button className={`${styles.navBtn} ${activeView === "overview" ? styles.active : ""}`} onClick={() => setActiveView("overview")}><House /></button>
-          <button className={`${styles.navBtn} ${activeView === "map" ? styles.active : ""}`} onClick={() => setActiveView("map")}><MapPin /></button>
-          <button className={`${styles.navBtn} ${activeView === "forecast" ? styles.active : ""}`} onClick={() => setActiveView("forecast")}><Compass /></button>
-          <button className={`${styles.navBtn} ${activeView === "stats" ? styles.active : ""}`} onClick={() => setActiveView("stats")}><ChartBar /></button>
-        </div>
-      </div>
 
       <div className={styles.mainContainer}>
         <div className={styles.topControls}>
@@ -250,7 +253,7 @@ const WeatherDashboard: React.FC = () => {
               {isDropdownOpen && (
                 <div className={styles.dropdownMenu}>
                   {Object.entries(CITIES).map(([key, city]) => (
-                    <div key={key} className={`${styles.dropdownItem} ${activeCity === key ? styles.activeItem : ""}`} onClick={() => { setActiveCity(key as CityKey); setIsDropdownOpen(false); }}>
+                    <div key={key} className={`${styles.dropdownItem} ${activeCity === key ? styles.activeItem : ""}`} onClick={() => { setActiveCity(key as CityKey); setActiveDay(0); setActiveHour(0); setIsDropdownOpen(false); }}>
                       {city.name}
                     </div>
                   ))}
@@ -258,17 +261,12 @@ const WeatherDashboard: React.FC = () => {
               )}
             </div>
             <div className={styles.date}>
-              {new Date(Object.keys(daily)[activeDay]).toLocaleDateString('vi-VN', { 
+              {(dailyKeys[activeDay] ? new Date(dailyKeys[activeDay]) : new Date()).toLocaleDateString('vi-VN', { 
                 weekday: 'long', 
                 day: 'numeric', 
                 month: 'long' 
               })}
             </div>
-          </div>
-          
-          <div className={styles.rightActions}>
-            <div className={styles.iconBtn}><MagnifyingGlass size={20} /></div>
-            <div className={styles.iconBtn}><DownloadSimple size={20} /></div>
           </div>
         </div>
 
@@ -292,7 +290,7 @@ const WeatherDashboard: React.FC = () => {
             </div>
 
             <div className={styles.hourlySection}>
-              {hourly.filter((_, i) => i % 3 === 0).slice(0, 8).map((h, i) => (
+              {filteredHourly.map((h, i) => (
                 <div 
                   key={i} 
                   className={`${styles.hourItem} ${activeHour === i && activeDay === 0 ? styles.active : ""}`}

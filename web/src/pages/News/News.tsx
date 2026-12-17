@@ -8,7 +8,6 @@ import styles from "./News.module.scss";
 
 import FeaturedPost from "./components/FeaturedPost/FeaturedPost";
 import NewsCard from "./components/NewsCard/NewsCard";
-import Newsletter from "./components/Newsletter/Newsletter";
 import CategoryTabs from "./components/CategoryTabs/CategoryTabs";
 import NewsSidebar from "./components/NewsSidebar/NewsSidebar";
 import type { NewsAuthorType, NewsItem, NewsSort } from "./types";
@@ -42,6 +41,7 @@ const News: React.FC = () => {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<NewsItem | null>(null);
   const [myPosts, setMyPosts] = useState<NewsItem[]>([]);
+  const [myPostsError, setMyPostsError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("Tất cả");
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -126,8 +126,21 @@ const News: React.FC = () => {
   }, [activeTab, debouncedSearchQuery, feedTab, isPress]);
 
   const loadMine = () => {
-    if (!loggedIn) return setMyPosts([]);
-    getMyNews().then(setMyPosts).catch(() => setMyPosts([]));
+    if (!loggedIn) {
+      setMyPosts([]);
+      setMyPostsError(null);
+      return;
+    }
+    setMyPostsError(null);
+    getMyNews()
+      .then((posts) => {
+        setMyPosts(posts);
+        setMyPostsError(null);
+      })
+      .catch(() => {
+        setMyPosts([]);
+        setMyPostsError("Không thể tải danh sách bài viết của bạn. Vui lòng thử lại.");
+      });
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(loadMine, [loggedIn]);
@@ -208,7 +221,18 @@ const News: React.FC = () => {
 
       <div className={styles.contentSection}>
         <div className={styles.container}>
-          {loggedIn && <MyPosts posts={myPosts} onEdit={(p) => openEditor(p)} />}
+          {loggedIn && myPostsError ? (
+            <div className={styles.statusWrapper}>
+              <StatusState
+                type="error"
+                title="Không tải được bài viết của bạn"
+                description={myPostsError}
+                onRetry={loadMine}
+              />
+            </div>
+          ) : (
+            loggedIn && <MyPosts posts={myPosts} onEdit={(p) => openEditor(p)} />
+          )}
           <CategoryTabs
             categories={[...FEED_TABS.map((t) => t.label), ...(pressFeedEnabled ? [PRESS_TAB.label] : [])]}
             activeCategory={isPress ? PRESS_TAB.label : FEED_TABS.find((t) => t.key === feedTab)?.label ?? ""}
@@ -310,7 +334,6 @@ const News: React.FC = () => {
         </div>
       </div>
 
-      <Newsletter />
 
       {editorOpen && (
         <PostEditor

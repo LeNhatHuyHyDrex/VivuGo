@@ -18,6 +18,40 @@ $bg-light: #f8fafc;
   flex-direction: column;
 }
 
+.mobileTopBar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+
+  @media (max-width: 992px) {
+    display: flex;
+  }
+}
+
+.mobileMenuBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.mobileBrand {
+  font-weight: 900;
+  font-size: 0.95rem;
+  color: var(--primary);
+  letter-spacing: 1px;
+}
+
 
 .pageContent { 
   text-align: left;
@@ -116,7 +150,7 @@ $bg-light: #f8fafc;
 
 .tripGrid {
   display: grid; 
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); 
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); 
   gap: 32px;
   margin-bottom: 40px;
 }

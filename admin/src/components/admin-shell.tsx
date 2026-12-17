@@ -221,7 +221,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               {current?.subtitle && <p className="hidden truncate text-xs text-vivugo-neutral-500 sm:block">{current.subtitle}</p>}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-3"><ThemeToggle /><div className="flex items-center gap-3 rounded-2xl border border-vivugo-neutral-200 bg-vivugo-neutral-0 py-1.5 pl-4 pr-1.5 shadow-sm">
+          <div className="flex shrink-0 items-center gap-3"><ThemeToggle /><div className="flex items-center gap-3 rounded-2xl border border-vivugo-neutral-200 bg-vivugo-neutral-0 p-1.5 shadow-sm sm:pl-4">
             <div className="hidden text-right leading-tight sm:block">
               <p className="text-xs font-bold text-vivugo-neutral-900">{profile?.displayName || 'Quản trị viên'}</p>
               <p className="text-[0.625rem] font-extrabold uppercase tracking-wider text-vivugo-sky-600">{ROLE_LABEL[role] ?? role}</p>

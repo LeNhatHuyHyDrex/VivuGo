@@ -84,6 +84,7 @@ export default function AdminFeaturedPage() {
     if (!items || !dragId || dragId === overId) return;
     const from = items.findIndex((row) => row.id === dragId);
     const to = items.findIndex((row) => row.id === overId);
+    if (from < 0 || to < 0) return;
     const next = [...items];
     next.splice(to, 0, next.splice(from, 1)[0]);
     setDragId(null);
@@ -141,15 +142,15 @@ export default function AdminFeaturedPage() {
       <section className="card space-y-4 p-4">
         <p className="label">Thêm địa điểm</p>
         <form className="flex flex-wrap gap-3" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-          <div className="relative min-w-[220px] flex-1">
+          <div className="relative min-w-0 flex-1 sm:min-w-[220px]">
             <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
             <input className="input-field pl-10" placeholder="Tên địa điểm…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <select className="input-field w-44" value={type} onChange={(e) => setType(e.target.value)} aria-label="Loại">
+          <select className="input-field w-full sm:w-44" value={type} onChange={(e) => setType(e.target.value)} aria-label="Loại">
             <option value="">Mọi loại</option>
             {Object.entries(TYPE_LABEL).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
-          <input className="input-field w-44" placeholder="Thành phố" value={city} onChange={(e) => setCity(e.target.value)} />
+          <input className="input-field w-full sm:w-44" placeholder="Thành phố" value={city} onChange={(e) => setCity(e.target.value)} />
           <button type="submit" className="btn-secondary">Tìm</button>
         </form>
         {hits && (hits.length === 0 ? <p className="text-sm text-vivugo-neutral-500">Không có kết quả.</p> : (

@@ -41,7 +41,7 @@ export default function NewListingPage() {
         {STEPS.map((step, i) => (
           <li key={step} className="min-w-0">
             <div className={`h-1.5 rounded-full ${i === 0 ? 'bg-vivugo-teal-500' : 'bg-vivugo-neutral-200'}`} />
-            <p className={`mt-2 truncate text-xs font-bold ${i === 0 ? 'text-vivugo-teal-700' : 'text-vivugo-neutral-400'}`}>{i + 1}. {step}</p>
+            <p className={`mt-2 truncate text-xs font-bold ${i === 0 ? 'text-vivugo-teal-700' : 'text-vivugo-neutral-500'}`}>{i + 1}. {step}</p>
           </li>
         ))}
       </ol>

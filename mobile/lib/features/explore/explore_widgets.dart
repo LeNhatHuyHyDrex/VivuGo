@@ -243,49 +243,51 @@ class ExploreNewsStrip extends ConsumerWidget {
         subtitle: 'Xu hướng và mẹo du lịch mới nhất',
         onAction: () => context.push('/news'),
       ),
-      SizedBox(
-        height: 210,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: VSpace.gutter),
-          itemCount: news.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 12),
-          itemBuilder: (_, i) {
-            final n = news[i];
-            return SizedBox(
-              width: 250,
-              child: VCard(
-                padding: EdgeInsets.zero,
-                shadow: false,
-                onTap: () => context.push('/news/${n.id}'),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      NetImage(n.image,
-                          height: 110,
-                          width: double.infinity,
-                          placeholderIcon: Icons.newspaper_rounded,
-                          showPlaceholderLabel: false),
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (n.category != null)
-                                Text(n.category!,
-                                    style: context.tt.labelSmall?.copyWith(
-                                        color: context.vc.primaryText)),
-                              const SizedBox(height: 2),
-                              Text(n.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.tt.titleSmall),
-                            ]),
-                      ),
-                    ]),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: VSpace.gutter),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < news.length; i++)
+              Padding(
+                padding: EdgeInsets.only(right: i == news.length - 1 ? 0 : 12),
+                child: SizedBox(
+                  width: 250,
+                  child: VCard(
+                    padding: EdgeInsets.zero,
+                    shadow: false,
+                    onTap: () => context.push('/news/${news[i].id}'),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          NetImage(news[i].image,
+                              height: 110,
+                              width: double.infinity,
+                              placeholderIcon: Icons.newspaper_rounded,
+                              showPlaceholderLabel: false),
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (news[i].category != null)
+                                    Text(news[i].category!,
+                                        style: context.tt.labelSmall?.copyWith(
+                                            color: context.vc.primaryText)),
+                                  const SizedBox(height: 2),
+                                  Text(news[i].title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.tt.titleSmall),
+                                ]),
+                          ),
+                        ]),
+                  ),
+                ),
               ),
-            );
-          },
+          ],
         ),
       ),
     ]);
@@ -357,12 +359,18 @@ class _ExploreMapViewState extends State<ExploreMapView> {
     }
     final c = context.vc;
     final selected = _selected;
+    final bottomClearance =
+        VSpace.navClearance + MediaQuery.paddingOf(context).bottom;
+    final cardHeight =
+        (100 + MediaQuery.textScalerOf(context).scale(14) * 5.0)
+            .clamp(164.0, 260.0);
     return Stack(children: [
       Positioned.fill(
         child: VMap(
           key: ValueKey(Object.hashAll(points.map((e) => e.id))),
           controller: _map,
           userLocation: widget.user,
+          attributionBottomPadding: bottomClearance,
           onTap: () => setState(() => _selected = null),
           markers: [
             for (var i = 0; i < points.length; i++)
@@ -406,8 +414,8 @@ class _ExploreMapViewState extends State<ExploreMapView> {
         Positioned(
           left: 0,
           right: 0,
-          bottom: VSpace.navClearance - 8,
-          height: 128,
+          bottom: bottomClearance,
+          height: cardHeight,
           child: GestureDetector(
             onVerticalDragEnd: (d) {
               if ((d.primaryVelocity ?? 0) > 200) {
@@ -420,17 +428,22 @@ class _ExploreMapViewState extends State<ExploreMapView> {
               onPageChanged: (i) => _select(i, animatePage: false),
               itemBuilder: (_, i) => Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: CatalogTile(
-                  item: points[i],
-                  trailing: widget.user == null
-                      ? null
-                      : Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: Text(
-                              formatDistance(
-                                  distanceTo(widget.user!, points[i]) ?? 0),
-                              style: context.tt.labelSmall),
-                        ),
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: SingleChildScrollView(
+                    child: CatalogTile(
+                      item: points[i],
+                      trailing: widget.user == null
+                          ? null
+                          : Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Text(
+                                  formatDistance(
+                                      distanceTo(widget.user!, points[i]) ?? 0),
+                                  style: context.tt.labelSmall),
+                            ),
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -3,7 +3,7 @@
 
 .plannerWrapper {
   padding: 80px 5%;
-  background-color: vars.$bg-main;
+  background-color: var(--bg);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -71,7 +71,7 @@
   h1 {
     font-size: 4rem;
     font-weight: 900;
-    color: vars.$text-dark;
+    color: var(--text);
     margin-bottom: 20px;
     line-height: 1.1;
     letter-spacing: -2px;
@@ -136,7 +136,7 @@
 }
 
 .featureItem {
-  background: rgba(255, 255, 255, 0.6);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
   -webkit-backdrop-filter: blur(15px);
   backdrop-filter: blur(15px);
   padding: 20px 24px; // Smaller padding
@@ -172,7 +172,7 @@
     h4 {
       font-size: 1.05rem; // Smaller font
       font-weight: 800;
-      color: vars.$text-dark;
+      color: var(--text);
       margin-bottom: 4px;
     }
     p {
@@ -192,7 +192,7 @@
     gap: 12px;
     font-size: 1.15rem; // Smaller font
     font-weight: 900;
-    color: vars.$text-dark;
+    color: var(--text);
     margin-bottom: 20px;
     letter-spacing: -0.3px;
   }
@@ -244,7 +244,7 @@
     font-size: 13.5px; /* Compact font size to avoid overflow */
     letter-spacing: -0.3px; /* Premium letter-spacing for crisp numeric look */
     font-weight: 600;
-    color: vars.$text-dark;
+    color: var(--text);
     background: var(--surface-2);
     transition: all 0.3s ease;
     position: relative;
@@ -306,6 +306,8 @@
 
 .trustRow {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 20px;
   margin-top: 5px;
 
@@ -320,3 +322,11 @@
 }
 
 @include mobile.mobile-styles();
+
+/* Phones: the tight heading spacing glued Vietnamese words together. */
+@media (max-width: 768px) {
+  .header h1 {
+    letter-spacing: normal;
+    word-spacing: 0.06em;
+  }
+}

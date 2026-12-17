@@ -4,7 +4,7 @@ $bg-cream: #f0fbfb;
 $primary: #33d7d1;
 
 .profilePage {
-  background-color: $bg-cream;
+  background-color: var(--bg);
   min-height: 100vh;
   padding: 0 0 80px;
   font-family: "Plus Jakarta Sans", sans-serif;

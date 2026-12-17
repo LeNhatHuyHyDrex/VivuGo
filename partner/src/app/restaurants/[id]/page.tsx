@@ -31,7 +31,8 @@ function BookingSettings({ restaurant, onSaved }: { restaurant: Restaurant; onSa
   const set = <K extends keyof ReservationSettings>(k: K, v: ReservationSettings[K]) => setS((c) => ({ ...c, [k]: v }));
 
   async function save() {
-    if (s.slots.length === 0) return setMsg({ ok: false, text: 'Cần ít nhất một khung giờ.' });
+    if (s.enabled && s.slots.length === 0) return setMsg({ ok: false, text: 'Cần ít nhất một khung giờ.' });
+    if (s.enabled && (s.seatsPerSlot < 1 || s.maxPartySize < 1)) return setMsg({ ok: false, text: 'Số chỗ mỗi khung giờ và tối đa mỗi bàn phải từ 1 trở lên.' });
     setBusy(true);
     try {
       await partnerApi.updateRestaurant(restaurant.id, { reservationSettings: s });
@@ -59,11 +60,11 @@ function BookingSettings({ restaurant, onSaved }: { restaurant: Restaurant; onSa
                 <button type="button" className="rounded-lg p-1 text-vivugo-teal-600 hover:bg-white hover:text-vivugo-red-500" onClick={() => set('slots', s.slots.filter((x) => x !== t))} aria-label={`Bỏ ${t}`}><Trash size={12} /></button>
               </span>
             ))}
-            {s.slots.length === 0 && <span className="text-sm text-vivugo-neutral-400">Chưa có khung giờ nào.</span>}
+            {s.slots.length === 0 && <span className="text-sm text-vivugo-neutral-500">Chưa có khung giờ nào.</span>}
           </div>
           <div className="mt-3 flex max-w-xs gap-2">
             <input type="time" className="input-field" value={newSlot} onChange={(e) => setNewSlot(e.target.value)} />
-            <button type="button" className="btn-secondary" onClick={() => { if (/^\d{2}:\d{2}$/.test(newSlot) && !s.slots.includes(newSlot)) set('slots', [...s.slots, newSlot].sort()); setNewSlot(''); }}><Plus size={14} /> Thêm</button>
+            <button type="button" className="btn-secondary shrink-0" onClick={() => { if (/^\d{2}:\d{2}$/.test(newSlot) && !s.slots.includes(newSlot)) set('slots', [...s.slots, newSlot].sort()); setNewSlot(''); }}><Plus size={14} /> Thêm</button>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4">
@@ -103,6 +104,7 @@ function RestaurantDetail() {
   }, [refresh]);
 
   const go = (k: TabKey) => {
+    setSaveError('');
     setTab(k);
     router.replace(`/restaurants/${id}?tab=${k}`, { scroll: false });
   };
@@ -141,14 +143,15 @@ function RestaurantDetail() {
   const checks = (r.checks ?? []).filter((c) => c.key !== 'APPROVED_PHOTO' || r.status === 'PENDING_REVIEW' || r.status === 'ACTIVE');
   const blocking = (r.checks ?? []).filter((c) => !c.passed && c.key !== 'APPROVED_PHOTO');
   const canSubmit = r.status === 'DRAFT' || r.status === 'REJECTED';
+  const status = RESTAURANT_STATUS[r.status] ?? { label: r.status, tone: 'badge-slate' };
 
   return (
     <div>
       <Link href="/restaurants" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-vivugo-neutral-500 hover:text-vivugo-teal-700"><ArrowLeft size={14} /> Nhà hàng</Link>
       <header className="mb-6">
-        <span className={`badge badge-dot ${RESTAURANT_STATUS[r.status].tone}`}>{RESTAURANT_STATUS[r.status].label}</span>
+        <span className={`badge badge-dot ${status.tone}`}>{status.label}</span>
         <h1 className="page-title mt-2">{r.name}</h1>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-vivugo-neutral-500"><MapPin size={14} /> {r.address}, {r.city}</p>
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-vivugo-neutral-500"><MapPin size={14} className="shrink-0" /> <span className="min-w-0 break-words">{r.address}, {r.city}</span></p>
       </header>
       {notice && <p role="status" className="alert alert-ok mb-6"><span className="flex-1">{notice}</span><button type="button" className="text-xs font-bold" onClick={() => setNotice('')}>Đóng</button></p>}
 

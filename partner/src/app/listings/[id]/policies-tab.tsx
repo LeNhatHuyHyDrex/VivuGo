@@ -19,17 +19,19 @@ type Draft = { title: string; description: string; isRefundable: boolean; hours:
 
 export default function PoliciesTab({ listingId, onChanged, onNext }: { listingId: string; onChanged: () => Promise<void>; onNext: () => void }) {
   const [policies, setPolicies] = useState<Policy[] | null>(null);
+  const [loadError, setLoadError] = useState('');
   const [active, setActive] = useState<PolicyType>('CANCELLATION');
   const [draft, setDraft] = useState<Draft>({ title: '', description: '', isRefundable: true, hours: '24' });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
+    setLoadError('');
     try {
       setPolicies(await partnerApi.policies(listingId));
     } catch (caught) {
       setPolicies([]);
-      setMsg({ ok: false, text: describeError(caught, 'Không tải được chính sách.') });
+      setLoadError(describeError(caught, 'Không tải được chính sách.'));
     }
   }, [listingId]);
 
@@ -77,10 +79,16 @@ export default function PoliciesTab({ listingId, onChanged, onNext }: { listingI
   }
 
   const has = (t: PolicyType) => policies?.some((p) => p.type === t);
+  const cancelHourOptions = Array.from(new Set([24, 48, 72, 168, ...(Number.isFinite(Number(draft.hours)) && Number(draft.hours) >= 0 ? [Number(draft.hours)] : [])])).sort((a, b) => a - b);
 
   return (
     <Panel title="Chính sách" subtitle="Khách thấy các chính sách này trước khi đặt phòng." actions={<button type="button" className="btn-primary" onClick={onNext}>Xong — về Tổng quan <ArrowRight size={16} /></button>}>
-      {policies === null ? (
+      {loadError ? (
+        <div role="alert" className="alert alert-error items-center justify-between">
+          <span>{loadError}</span>
+          <button type="button" className="btn-secondary btn-sm shrink-0" onClick={() => void load()}>Thử lại</button>
+        </div>
+      ) : policies === null ? (
         <Skeleton className="h-72" />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
@@ -117,7 +125,7 @@ export default function PoliciesTab({ listingId, onChanged, onNext }: { listingI
                   <label className="block">
                     <span className="label">Miễn phí nếu huỷ trước (giờ)</span>
                     <select className="input-field mt-1 bg-white" value={draft.hours} onChange={(e) => setDraft({ ...draft, hours: e.target.value })}>
-                      {[24, 48, 72, 168].map((h) => <option key={h} value={h}>{h} giờ ({h / 24} ngày) trước nhận phòng</option>)}
+                      {cancelHourOptions.map((h) => <option key={h} value={h}>{h === 0 ? 'Trước giờ nhận phòng' : h % 24 === 0 ? `${h} giờ (${h / 24} ngày) trước nhận phòng` : `${h} giờ trước nhận phòng`}</option>)}
                     </select>
                   </label>
                 )}

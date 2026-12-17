@@ -14,6 +14,7 @@ import PrivateRoute from "./routes/PrivateRoute";
 import PreferenceModal from "./components/Modals/PreferenceModal/PreferenceModal";
 import { useSession } from "./context/SessionContext";
 import { useSiteSettings } from "./context/SiteSettingsContext";
+import { useTheme } from "./context/ThemeContext";
 import { setInteractionSignedIn } from "./services/interactionLogger";
 
 // A page chunk can go stale after a deploy or a dev re-optimize; reload once instead of rendering blank.
@@ -44,6 +45,7 @@ function page<T extends React.ComponentType<any>>(loader: () => Promise<{ defaul
 // Lazy loading pages
 const Home = lazy(() => import("./pages/Home/Home"));
 const Auth = page(() => import("./pages/Auth/Auth"));
+const DemoPay = page(() => import("./pages/DemoPay/DemoPay"));
 const Explore = page(() => import("./pages/Explore/Explore"));
 const Review = page(() => import("./pages/Review/Review"));
 const SampleItinerary = page(() => import("./pages/SampleItinerary/SampleItinerary"));
@@ -87,6 +89,7 @@ function App() {
   const navigate = useNavigate();
   const { status, user, preferences, refresh } = useSession();
   const { chatbotEnabled } = useSiteSettings();
+  const { theme } = useTheme();
 
   useEffect(() => {
     setInteractionSignedIn(status === "authenticated");
@@ -179,6 +182,8 @@ function App() {
 
           {/* Group 2: Trang Auth thường không dùng chung Layout với Navbar */}
           <Route path="/auth" element={<Auth />} />
+          {/* Public: opened by scanning the demo QR with a phone that is not signed in. */}
+          <Route path="/demo-pay/:id" element={<DemoPay />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route
             path="/dashboard"
@@ -210,7 +215,7 @@ function App() {
         pauseOnFocusLoss
         draggable
         pauseOnHover
-        theme="light"
+        theme={theme}
         transition={Bounce}
       />
       {chatbotEnabled && <AIChatBox />}

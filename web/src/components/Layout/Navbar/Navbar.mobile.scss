@@ -4,7 +4,7 @@
   /* ====================
      Navbar Layout Responsive
   ==================== */
-  @media (max-width: 992px) {
+  @media (max-width: 1180px) {
     .navLinks {
       display: none;
     }
@@ -27,7 +27,7 @@
     z-index: 99002;
     transition: all 0.3s ease;
 
-    @media (max-width: 992px) {
+    @media (max-width: 1180px) {
       display: flex;
       align-items: center;
       justify-content: center;

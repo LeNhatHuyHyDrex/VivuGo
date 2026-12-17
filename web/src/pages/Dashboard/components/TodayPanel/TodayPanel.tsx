@@ -135,7 +135,7 @@ const TodayPanel: React.FC<Props> = ({ trip }) => {
                   gap: 12,
                   padding: "10px 12px",
                   borderRadius: 14,
-                  background: isNext ? "#fff" : "rgba(255,255,255,.55)",
+                  background: isNext ? "var(--surface)" : "var(--surface-2)",
                   boxShadow: isNext ? "0 6px 18px rgba(14,165,233,.25)" : "none",
                   opacity: done ? 0.55 : 1,
                 }}

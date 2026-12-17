@@ -33,6 +33,7 @@ import {
 import { getUserTrips, publishItinerary, type SavedTrip } from "../../../services/itineraryService";
 import { formatVnd, totalTripCost, tripToState } from "../../ItineraryDetail/itineraryModel";
 import { Avatar, SafeImg, failToast, formatDate, timeAgo, type TabProps } from "./shared";
+import StatusState from "../../../components/Ui/StatusState/StatusState";
 
 type Item = SavedTrip["items"][number];
 
@@ -86,6 +87,7 @@ const TripsTab: React.FC<TabProps> = ({ viewerId, needLogin, onChanged }) => {
   const navigate = useNavigate();
   const [feed, setFeed] = useState<CommunityEntry[] | null>(null);
   const [mine, setMine] = useState<SavedTrip[]>([]);
+  const [mineError, setMineError] = useState("");
   const [error, setError] = useState("");
   const [openId, setOpenId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("trip"));
   const [sharing, setSharing] = useState<string | null>(null);
@@ -102,11 +104,14 @@ const TripsTab: React.FC<TabProps> = ({ viewerId, needLogin, onChanged }) => {
     if (viewerId) {
       try {
         setMine((await getUserTrips()).filter((trip) => trip.status !== "ARCHIVED" && trip.items.length > 0));
+        setMineError("");
       } catch {
         setMine([]);
+        setMineError("Không tải được danh sách chuyến đi đã lưu của bạn. Hãy thử lại.");
       }
     } else {
       setMine([]);
+      setMineError("");
     }
   }, [viewerId]);
 
@@ -187,6 +192,13 @@ const TripsTab: React.FC<TabProps> = ({ viewerId, needLogin, onChanged }) => {
                 <button className={styles.linkBtn} onClick={needLogin}>Đăng nhập</button> để chia sẻ chuyến đi của bạn với cộng đồng.
               </span>
             </div>
+          ) : mineError ? (
+            <StatusState
+              type="error"
+              title="Không tải được chuyến đi của bạn"
+              description={mineError}
+              onRetry={() => void load(true)}
+            />
           ) : mine.length === 0 ? (
             <div className={styles.notice}>
               <CalendarBlank size={22} weight="duotone" />
@@ -237,8 +249,13 @@ const TripsTab: React.FC<TabProps> = ({ viewerId, needLogin, onChanged }) => {
       </div>
 
       {error && (
-        <div className={`${styles.notice} ${styles.warn}`} style={{ marginBottom: 20 }}>
-          <Flag size={20} /> {error}
+        <div style={{ marginBottom: 20 }}>
+          <StatusState
+            type="error"
+            title="Không tải được chuyến đi cộng đồng"
+            description={error}
+            onRetry={() => void load(true)}
+          />
         </div>
       )}
 

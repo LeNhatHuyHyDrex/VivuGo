@@ -53,14 +53,14 @@ export default function AuthGate({ children, requiredRole, portalName }: { child
         </div>
         <div className="relative max-w-md">
           <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-vivugo-teal-300">Kênh đối tác</p>
-          <h1 className="mt-3 text-4xl font-black leading-tight">Đưa cơ sở của bạn đến hàng nghìn du khách.</h1>
+          <h1 className="mt-3 text-4xl font-black leading-tight">Đưa cơ sở của bạn đến du khách đang lên kế hoạch.</h1>
           <ul className="mt-8 space-y-4 text-sm text-slate-300">
             {['Đăng khách sạn, homestay, villa, nhà nghỉ… chỉ trong vài bước', 'Tự đặt giá và số phòng trống theo từng ngày', 'Theo dõi đơn đặt phòng và trạng thái duyệt ở một nơi'].map((line) => (
               <li key={line} className="flex gap-3"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-vivugo-teal-400" />{line}</li>
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-slate-500">Chưa là đối tác? Đăng ký tại trang VivuGo → “Trở thành đối tác”.</p>
+        <p className="relative text-xs text-slate-300">Chưa là đối tác? Đăng ký tại trang VivuGo → “Trở thành đối tác”.</p>
       </section>
       <section className="flex items-center justify-center p-6">
         <div className="w-full max-w-md animate-fade-up">{content}</div>
@@ -103,7 +103,7 @@ export default function AuthGate({ children, requiredRole, portalName }: { child
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.6 2.3 2.3 6.6 2.3 12s4.3 9.7 9.7 9.7c5.6 0 9.3-3.9 9.3-9.5 0-.6-.1-1.1-.2-1.6H12Z"/></svg>
           Đăng nhập bằng Google
         </button>
-        <div className="my-5 flex items-center gap-3 text-xs font-semibold text-vivugo-neutral-400" aria-hidden="true">
+        <div className="my-5 flex items-center gap-3 text-xs font-semibold text-vivugo-neutral-500" aria-hidden="true">
           <span className="h-px flex-1 bg-vivugo-neutral-200" />
           <span>hoặc dùng email</span>
           <span className="h-px flex-1 bg-vivugo-neutral-200" />

@@ -409,11 +409,31 @@ class StayCard extends StatelessWidget {
                       icon: Icons.open_in_new_rounded,
                       variant: VButtonVariant.outline,
                       compact: true,
-                      onPressed: () {
-                        final uri = Uri.tryParse(item.website!);
-                        if (uri != null &&
-                            (uri.scheme == 'https' || uri.scheme == 'http')) {
-                          launchUrl(uri, mode: LaunchMode.externalApplication);
+                      onPressed: () async {
+                        final raw = item.website!.trim();
+                        final parsed = Uri.tryParse(raw);
+                        final uri = (parsed != null && parsed.hasScheme)
+                            ? parsed
+                            : Uri.tryParse('https://$raw');
+                        if (uri == null ||
+                            (uri.scheme != 'https' && uri.scheme != 'http') ||
+                            uri.host.isEmpty) {
+                          showSnack(context, 'Không mở được liên kết.',
+                              error: true);
+                          return;
+                        }
+                        try {
+                          final ok = await launchUrl(uri,
+                              mode: LaunchMode.externalApplication);
+                          if (!ok && context.mounted) {
+                            showSnack(context, 'Không mở được liên kết.',
+                                error: true);
+                          }
+                        } catch (_) {
+                          if (context.mounted) {
+                            showSnack(context, 'Không mở được liên kết.',
+                                error: true);
+                          }
                         }
                       },
                     ),

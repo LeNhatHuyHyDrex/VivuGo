@@ -21,6 +21,7 @@ class _CommunityTripsTabState extends ConsumerState<CommunityTripsTab>
   /// Optimistic / server-confirmed overrides keyed by trip id.
   final Map<String, CommunityEntry> _local = {};
   final Set<String> _liking = {};
+  String? _usingTripId;
 
   @override
   bool get wantKeepAlive => true;
@@ -50,7 +51,10 @@ class _CommunityTripsTabState extends ConsumerState<CommunityTripsTab>
   }
 
   Future<void> _use(CommunityEntry e) async {
-    if (!requireSignIn(context, ref, '/community')) return;
+    if (_usingTripId != null || !requireSignIn(context, ref, '/community')) {
+      return;
+    }
+    setState(() => _usingTripId = e.trip.id);
     try {
       final newId =
           await ref.read(communityRepositoryProvider).derive(e.trip.id);
@@ -60,6 +64,8 @@ class _CommunityTripsTabState extends ConsumerState<CommunityTripsTab>
       context.push('/trips/$newId');
     } catch (err) {
       if (mounted) showSnack(context, errorMessage(err), error: true);
+    } finally {
+      if (mounted) setState(() => _usingTripId = null);
     }
   }
 
@@ -132,7 +138,9 @@ class _CommunityTripsTabState extends ConsumerState<CommunityTripsTab>
                     onOpen: () =>
                         context.push('/community/${entries[i].trip.id}'),
                     onLike: () => _like(_view(entries[i])),
-                    onUse: () => _use(entries[i]),
+                    using: _usingTripId == entries[i].trip.id,
+                    onUse:
+                        _usingTripId != null ? null : () => _use(entries[i]),
                     onComments: () => showCommentsSheet(
                       context,
                       tripId: entries[i].trip.id,
@@ -200,16 +208,18 @@ class TripFeedCard extends StatelessWidget {
     required this.onComments,
     required this.onRate,
     required this.onReport,
+    this.using = false,
   });
 
   final CommunityEntry entry;
   final bool isOwner;
   final VoidCallback onOpen;
   final VoidCallback onLike;
-  final VoidCallback onUse;
+  final VoidCallback? onUse;
   final VoidCallback onComments;
   final VoidCallback onRate;
   final VoidCallback onReport;
+  final bool using;
 
   @override
   Widget build(BuildContext context) {
@@ -374,6 +384,7 @@ class TripFeedCard extends StatelessWidget {
                         label: 'Dùng lịch trình',
                         icon: Icons.copy_rounded,
                         compact: true,
+                        loading: using,
                         onPressed: onUse),
               ),
             ]),

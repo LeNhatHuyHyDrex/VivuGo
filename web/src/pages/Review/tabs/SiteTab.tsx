@@ -30,7 +30,7 @@ export const StarInput: React.FC<{ value: number; onChange: (n: number) => void 
           </button>
         ))}
       </div>
-      {shown > 0 && <strong style={{ color: "#1a365d" }}>{LABELS[shown]}</strong>}
+      {shown > 0 && <strong style={{ color: "var(--text)" }}>{LABELS[shown]}</strong>}
     </div>
   );
 };
@@ -95,11 +95,11 @@ const SiteTab: React.FC<TabProps> = ({ viewerId, needLogin, onChanged }) => {
       <aside className={styles.summaryCard}>
         <div>
           <span className={styles.eyebrow}><ChatsCircle size={15} weight="fill" /> Đánh giá VivuGo</span>
-          <h3 style={{ margin: 0, fontSize: "1.3rem", fontWeight: 900, color: "#1a365d" }}>Bạn thấy VivuGo thế nào?</h3>
+          <h3 style={{ margin: 0, fontSize: "1.3rem", fontWeight: 900, color: "var(--text)" }}>Bạn thấy VivuGo thế nào?</h3>
         </div>
         <ScoreSummary summary={list?.summary ?? null} noun="đánh giá" />
 
-        <div className={styles.form} style={{ borderTop: "1px solid #edf2f7", paddingTop: 20 }}>
+        <div className={styles.form} style={{ borderTop: "1px solid var(--border)", paddingTop: 20 }}>
           {mine?.status === "HIDDEN" && (
             <div className={`${styles.notice} ${styles.warn}`}><Info size={18} /> Đánh giá của bạn đang bị quản trị viên ẩn.</div>
           )}

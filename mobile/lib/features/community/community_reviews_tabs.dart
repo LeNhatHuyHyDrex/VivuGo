@@ -125,8 +125,7 @@ class _CommunityStaysTabState extends ConsumerState<CommunityStaysTab>
     super.build(context);
     final reviews = ref.watch(stayReviewsProvider);
     final viewer = ref.watch(viewerIdProvider);
-    final eligible = ref.watch(eligibilityProvider).valueOrNull ??
-        const <ReviewEligibility>[];
+    final eligibility = ref.watch(eligibilityProvider);
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(stayReviewsProvider);
@@ -171,49 +170,63 @@ class _CommunityStaysTabState extends ConsumerState<CommunityStaysTab>
                           style: context.tt.bodyMedium)),
                 ]),
               )
-            else if (eligible.isEmpty)
-              VCard(
-                child: Row(children: [
-                  Icon(Icons.bed_outlined, color: context.vc.textMuted),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: Text(
-                          'Sau khi trả phòng và đơn chuyển sang “Hoàn thành”, bạn sẽ đánh giá được ở đây.',
-                          style: context.tt.bodyMedium)),
-                ]),
-              )
             else
-              for (final e in eligible)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: VCard(
-                    child: Row(children: [
-                      Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(e.accommodationName ?? 'Chỗ ở',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.tt.titleSmall),
-                              Text(
-                                  'Mã ${e.bookingCode} · trả phòng ${formatDate(e.checkOutDate)}',
-                                  style: context.tt.bodySmall),
-                            ]),
-                      ),
-                      const SizedBox(width: 8),
-                      if (e.canReview || e.existing != null)
-                        VButton(
-                            compact: true,
-                            label: e.existing != null ? 'Sửa' : 'Viết đánh giá',
-                            onPressed: () => _write(e))
-                      else
-                        VBadge(e.reason == 'OWN_PROPERTY'
-                            ? 'Chỗ ở của bạn'
-                            : 'Đã đánh giá'),
-                    ]),
-                  ),
+              eligibility.when(
+                skipLoadingOnRefresh: true,
+                loading: () => const Skeleton(height: 72, radius: VRadius.lg),
+                error: (e, _) => ErrorView(
+                  error: e,
+                  compact: true,
+                  onRetry: () => ref.invalidate(eligibilityProvider),
                 ),
+                data: (eligible) => eligible.isEmpty
+                    ? VCard(
+                        child: Row(children: [
+                          Icon(Icons.bed_outlined, color: context.vc.textMuted),
+                          const SizedBox(width: 10),
+                          Expanded(
+                              child: Text(
+                                  'Sau khi trả phòng và đơn chuyển sang “Hoàn thành”, bạn sẽ đánh giá được ở đây.',
+                                  style: context.tt.bodyMedium)),
+                        ]),
+                      )
+                    : Column(children: [
+                        for (final e in eligible)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: VCard(
+                              child: Row(children: [
+                                Expanded(
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(e.accommodationName ?? 'Chỗ ở',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: context.tt.titleSmall),
+                                        Text(
+                                            'Mã ${e.bookingCode} · trả phòng ${formatDate(e.checkOutDate)}',
+                                            style: context.tt.bodySmall),
+                                      ]),
+                                ),
+                                const SizedBox(width: 8),
+                                if (e.canReview || e.existing != null)
+                                  VButton(
+                                      compact: true,
+                                      label: e.existing != null
+                                          ? 'Sửa'
+                                          : 'Viết đánh giá',
+                                      onPressed: () => _write(e))
+                                else
+                                  VBadge(e.reason == 'OWN_PROPERTY'
+                                      ? 'Chỗ ở của bạn'
+                                      : 'Đã đánh giá'),
+                              ]),
+                            ),
+                          ),
+                      ]),
+              ),
             const SizedBox(height: VSpace.md),
             Text('Đánh giá gần đây', style: context.tt.titleLarge),
             const SizedBox(height: VSpace.xs),
@@ -360,7 +373,8 @@ class _CommunitySiteTabState extends ConsumerState<CommunitySiteTab>
   Widget build(BuildContext context) {
     super.build(context);
     final list = ref.watch(siteFeedbackProvider);
-    final mine = ref.watch(myFeedbackProvider).valueOrNull;
+    final viewer = ref.watch(viewerIdProvider);
+    final myFeedback = ref.watch(myFeedbackProvider);
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(siteFeedbackProvider);
@@ -387,41 +401,73 @@ class _CommunitySiteTabState extends ConsumerState<CommunitySiteTab>
                 distribution: data.summary.distribution,
                 noun: 'đánh giá'),
             const SizedBox(height: VSpace.md),
-            VCard(
-              color: context.vc.primarySoft,
-              border: false,
-              shadow: false,
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Bạn thấy VivuGo thế nào?',
-                        style: context.tt.titleMedium),
-                    const SizedBox(height: 4),
-                    Text(
-                      mine == null
-                          ? 'Mỗi tài khoản có một đánh giá và có thể sửa bất cứ lúc nào.'
-                          : 'Đánh giá của bạn: ${mine.rating}/5 — chạm để chỉnh sửa.',
-                      style: context.tt.bodySmall,
-                    ),
-                    if (mine?.status == 'HIDDEN') ...[
-                      const SizedBox(height: 6),
-                      Text('Đánh giá của bạn đang bị quản trị viên ẩn.',
-                          style: context.tt.bodySmall
-                              ?.copyWith(color: VBrand.danger)),
-                    ],
-                    const SizedBox(height: VSpace.sm),
-                    VButton(
-                      label: ref.watch(viewerIdProvider) == null
-                          ? 'Đăng nhập để đánh giá'
-                          : (mine == null
+            if (viewer == null)
+              VCard(
+                color: context.vc.primarySoft,
+                border: false,
+                shadow: false,
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Bạn thấy VivuGo thế nào?',
+                          style: context.tt.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Mỗi tài khoản có một đánh giá và có thể sửa bất cứ lúc nào.',
+                        style: context.tt.bodySmall,
+                      ),
+                      const SizedBox(height: VSpace.sm),
+                      VButton(
+                        label: 'Đăng nhập để đánh giá',
+                        icon: Icons.edit_outlined,
+                        compact: true,
+                        onPressed: () => _edit(null),
+                      ),
+                    ]),
+              )
+            else
+              myFeedback.when(
+                skipLoadingOnRefresh: true,
+                loading: () => const Skeleton(height: 112, radius: VRadius.lg),
+                error: (e, _) => ErrorView(
+                  error: e,
+                  compact: true,
+                  onRetry: () => ref.invalidate(myFeedbackProvider),
+                ),
+                data: (mine) => VCard(
+                  color: context.vc.primarySoft,
+                  border: false,
+                  shadow: false,
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Bạn thấy VivuGo thế nào?',
+                            style: context.tt.titleMedium),
+                        const SizedBox(height: 4),
+                        Text(
+                          mine == null
+                              ? 'Mỗi tài khoản có một đánh giá và có thể sửa bất cứ lúc nào.'
+                              : 'Đánh giá của bạn: ${mine.rating}/5 — chạm để chỉnh sửa.',
+                          style: context.tt.bodySmall,
+                        ),
+                        if (mine?.status == 'HIDDEN') ...[
+                          const SizedBox(height: 6),
+                          Text('Đánh giá của bạn đang bị quản trị viên ẩn.',
+                              style: context.tt.bodySmall
+                                  ?.copyWith(color: VBrand.danger)),
+                        ],
+                        const SizedBox(height: VSpace.sm),
+                        VButton(
+                          label: mine == null
                               ? 'Viết đánh giá'
-                              : 'Cập nhật đánh giá'),
-                      icon: Icons.edit_outlined,
-                      compact: true,
-                      onPressed: () => _edit(mine),
-                    ),
-                  ]),
-            ),
+                              : 'Cập nhật đánh giá',
+                          icon: Icons.edit_outlined,
+                          compact: true,
+                          onPressed: () => _edit(mine),
+                        ),
+                      ]),
+                ),
+              ),
             const SizedBox(height: VSpace.md),
             Text('Mọi người nói gì', style: context.tt.titleLarge),
             const SizedBox(height: 2),

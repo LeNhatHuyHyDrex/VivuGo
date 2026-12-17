@@ -239,6 +239,8 @@ class ReviewCard extends StatelessWidget {
             foregroundImage: review.authorAvatar == null
                 ? null
                 : NetworkImage(review.authorAvatar!),
+            onForegroundImageError:
+                review.authorAvatar == null ? null : (_, __) {},
             child: Text(name.characters.first.toUpperCase(),
                 style: TextStyle(
                     color: c.primaryText, fontWeight: FontWeight.w800)),

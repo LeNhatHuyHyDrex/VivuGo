@@ -87,7 +87,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
             ]),
       ),
     );
-    if (id != null) setState(() => _budgetTripId = id);
+    if (id != null && mounted) setState(() => _budgetTripId = id);
   }
 
   @override
@@ -118,7 +118,9 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(myTripsProvider.future),
+          onRefresh: () => ref
+              .refresh(myTripsProvider.future)
+              .catchError((_) => const <TripSummary>[]),
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [

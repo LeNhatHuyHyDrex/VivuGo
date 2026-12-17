@@ -120,7 +120,7 @@ export default function AdminMediaPage() {
             <button key={f} type="button" className="seg-item" aria-pressed={filter === f} onClick={() => { setFilter(f); setPicked(new Set()); }}>{f === 'ALL' ? 'Tất cả' : STATE[f].text}</button>
           ))}
         </div>
-        <label className="relative min-w-[220px] flex-1">
+        <label className="relative min-w-0 flex-1 sm:min-w-[220px]">
           <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
           <input className="input-field pl-10" placeholder="Tên cơ sở hoặc người tải lên…" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
@@ -181,7 +181,7 @@ export default function AdminMediaPage() {
               </div>
               <button type="button" className="btn-icon" onClick={() => setSelected(null)} aria-label="Đóng"><X size={16} /></button>
             </div>
-            <img src={selected.url} alt="" className="max-h-[52vh] w-full bg-vivugo-neutral-900 object-contain" />
+            <img src={selected.url} alt="" className="max-h-[52vh] w-full bg-slate-950 object-contain" />
             <div className="space-y-4 p-5">
               <div>
                 <p className="field-label">Lý do từ chối</p>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import AOS from "aos";
 import "aos/dist/aos.css";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
@@ -42,6 +42,7 @@ const SampleItinerary: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(cachedCurrentPage);
   const [totalPages, setTotalPages] = useState(cachedTotalPages);
   const [totalElements, setTotalElements] = useState(cachedTotalElements);
+  const resultsRef = useRef<HTMLElement>(null);
   const ITEMS_PER_PAGE = 9;
 
   const fetchItineraries = async () => {
@@ -164,8 +165,12 @@ const SampleItinerary: React.FC = () => {
   return (
     <div className={styles.pageWrapper}>
       <ItineraryHero />
-      <FilterSection filters={filters} onFilterChange={setFilters} />
-      <main className={styles.mainContent}>
+      <FilterSection
+        filters={filters}
+        onFilterChange={setFilters}
+        onSubmit={() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+      />
+      <main ref={resultsRef} className={styles.mainContent}>
         <div className={styles.container}>
           <div data-aos="fade-up" data-aos-delay="200">
             <CategoryTabs 

@@ -7,11 +7,9 @@ import {
   Star, 
   ArrowLeft, 
   ShareNetwork, 
-  Heart, 
   NavigationArrow, 
   Info, 
   Tag, 
-  CalendarCheck, 
   Robot, 
   Car, 
   Compass, 
@@ -26,6 +24,7 @@ import {
 import { getNearbyServiceById, type NearbyService } from "../../services/itineraryService";
 import styles from "./NearbyServiceDetail.module.scss";
 import { pharmacyDefault, cover } from "../../assets/images/img";
+import { shareLink } from '../../utils/share';
 
 const getServiceIcon = (type: string) => {
   switch (type) {
@@ -113,44 +112,11 @@ const NearbyServiceDetail: React.FC = () => {
     }
   };
 
-  const getSmartSummary = (service: NearbyService) => {
-    const typeLabel = getServiceTypeLabel(service.serviceType);
-    const location = service.address.split(',')[0] || "khu vực";
-    
-    if (service.serviceType === "PHARMACY") {
-      return `${service.serviceName} tại ${location} cung cấp đầy đủ thuốc men, thực phẩm chức năng và mỹ phẩm với đội ngũ dược sĩ chuyên môn cao.`;
-    }
-    if (service.serviceType === "RESTAURANT") {
-      return `${service.serviceName} là điểm đến lý tưởng để thưởng thức ẩm thực tại ${location}, nổi bật với không gian ấm cúng và chất lượng phục vụ tận tâm.`;
-    }
-    if (service.serviceType === "HOTEL") {
-      return `Trải nghiệm kỳ nghỉ tuyệt vời tại ${service.serviceName} với dịch vụ phòng cao cấp và vị trí thuận tiện ngay tại ${location}.`;
-    }
-    if (service.serviceType === "SHOP") {
-      return `${service.serviceName} là địa điểm mua sắm đa dạng tại ${location}, nơi bạn có thể tìm thấy nhiều món đồ lưu niệm và nhu yếu phẩm cần thiết.`;
-    }
-    if (service.serviceType === "HOSPITAL") {
-      return `${service.serviceName} là cơ sở y tế uy tín tại ${location}, cung cấp dịch vụ chăm sóc sức khỏe chuyên nghiệp 24/7 cho du khách.`;
-    }
-    return `${service.serviceName} là ${typeLabel.toLowerCase()} uy tín tại ${location}, cam kết mang lại trải nghiệm tốt nhất cho khách hàng.`;
-  };
+  const getSmartSummary = (service: NearbyService) =>
+    `${service.serviceName} — ${getServiceTypeLabel(service.serviceType).toLowerCase()} tại ${service.address.split(',')[0] || "khu vực này"}. Hãy liên hệ trực tiếp để xác nhận giờ mở cửa và dịch vụ.`;
 
-  const getAITip = (service: NearbyService) => {
-    const location = service.address.split(',')[0] || "khu vực";
-    if (service.serviceType === "PHARMACY") {
-      return `Nhà thuốc này thường mở cửa đến khuya (${service.openingHours.split('-')[1] || '23:00'}), rất phù hợp nếu bạn cần mua đồ dùng y tế gấp vào buổi tối khi du lịch quanh ${location}.`;
-    }
-    if (service.serviceType === "RESTAURANT") {
-      return `Bạn nên ghé thăm ${service.serviceName} vào khung giờ trưa hoặc tối muộn để tránh chờ đợi lâu, đừng quên thử các món đặc sản tại ${location}.`;
-    }
-    if (service.serviceType === "SHOP") {
-      return `Đừng quên kiểm tra các chương trình khuyến mãi tại ${service.serviceName}, đây là nơi tuyệt vời để mua quà tặng cho người thân.`;
-    }
-    if (service.serviceType === "HOSPITAL") {
-      return `Trong trường hợp khẩn cấp, bạn có thể liên hệ hotline của ${service.serviceName} hoặc di chuyển nhanh chóng từ trung tâm ${location}.`;
-    }
-    return `Hãy lưu lại địa điểm này vào danh sách yêu thích để TravelAi có thể gợi ý cho bạn những lộ trình tối ưu nhất quanh ${location}.`;
-  };
+  const getAITip = (service: NearbyService) =>
+    `Nên gọi trước hoặc xem lại giờ mở cửa của ${service.serviceName} trước khi ghé, vì thông tin có thể thay đổi.`;
 
   if (loading) {
     return (
@@ -193,8 +159,7 @@ const NearbyServiceDetail: React.FC = () => {
             <h1 className={styles.serviceName}>{service.serviceName}</h1>
           </div>
           <div className={styles.floatingActions}>
-            <button className={styles.actionCircle}><ShareNetwork size={20} weight="bold" /></button>
-            <button className={styles.actionCircle}><Heart size={20} weight="bold" /></button>
+            <button type="button" className={styles.actionCircle} aria-label="Chia sẻ" onClick={() => void shareLink(service.serviceName)}><ShareNetwork size={20} weight="bold" /></button>
           </div>
         </div>
 
@@ -288,7 +253,7 @@ const NearbyServiceDetail: React.FC = () => {
              <div className={styles.aiTipCard}>
                 <div className={styles.aiTipHeader}>
                   <Sparkle size={20} weight="fill" color="#f59e0b" />
-                  <span>LocalGo AI gợi ý</span>
+                  <span>VivuGo gợi ý</span>
                 </div>
                 <p>{getAITip(service)}</p>
              </div>
@@ -329,15 +294,8 @@ const NearbyServiceDetail: React.FC = () => {
                   </div>
                ))}
             </div>
-            <button className={styles.viewMoreBtn}>Xem tất cả đánh giá</button>
           </div>
 
-          <div className={styles.bottomActions}>
-            <button className={styles.bookingBtn}>
-              <CalendarCheck size={20} weight="bold" />
-              Đặt chỗ qua TravelAi
-            </button>
-          </div>
         </div>
       </div>
     </div>

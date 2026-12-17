@@ -155,19 +155,26 @@
 }
 
 /* ── Dark mode surface overrides ── */
-.dark .bg-white { background-color: rgb(var(--n-0)); }
+.dark .bg-white, .dark .hover\:bg-white:hover { background-color: rgb(var(--n-0)); }
 .dark .bg-white\/85, .dark .bg-white\/80, .dark .bg-white\/90 { background-color: rgb(var(--n-0) / 0.85); }
+.dark .bg-white\/95 { background-color: rgb(var(--n-0) / 0.95); }
 .dark .shadow-soft, .dark .shadow-sm, .dark .card { box-shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.25); }
 .dark .badge-green, .dark .alert-ok { background-color: rgba(16,185,129,0.14); color: #6ee7b7; }
 .dark .badge-amber, .dark .alert-warn { background-color: rgba(245,158,11,0.14); color: #fcd34d; }
 .dark .badge-red, .dark .alert-error { background-color: rgba(239,68,68,0.14); color: #fca5a5; }
 .dark .badge-sky, .dark .badge-violet, .dark .alert-info { background-color: rgba(51,215,209,0.14); color: #5eead4; }
 .dark .alert-ok, .dark .alert-warn, .dark .alert-error, .dark .alert-info { border-color: rgba(255,255,255,0.08); }
-.dark .bg-vivugo-mint-50, .dark .bg-vivugo-mint-100 { background-color: rgba(16,185,129,0.14); }
+.dark .bg-vivugo-mint-50, .dark .bg-vivugo-mint-100, .dark .bg-vivugo-mint-50\/60 { background-color: rgba(16,185,129,0.14); }
 .dark .bg-vivugo-amber-50, .dark .bg-vivugo-amber-100 { background-color: rgba(245,158,11,0.14); }
 .dark .bg-vivugo-red-50, .dark .bg-vivugo-red-100 { background-color: rgba(239,68,68,0.14); }
 .dark .bg-vivugo-teal-50, .dark .bg-vivugo-sky-50, .dark .bg-vivugo-purple-50,
-.dark .bg-vivugo-teal-100, .dark .bg-vivugo-sky-100, .dark .bg-vivugo-purple-100 { background-color: rgba(51,215,209,0.12); }
+.dark .bg-vivugo-teal-100, .dark .bg-vivugo-sky-100, .dark .bg-vivugo-purple-100,
+.dark .bg-vivugo-purple-50\/40, .dark .bg-vivugo-purple-50\/60, .dark .hover\:bg-vivugo-purple-50\/40:hover { background-color: rgba(51,215,209,0.12); }
+.dark .border-vivugo-mint-100, .dark .border-vivugo-mint-200 { border-color: rgba(16,185,129,0.28); }
+.dark .border-vivugo-red-100, .dark .border-vivugo-red-200 { border-color: rgba(239,68,68,0.28); }
+.dark .border-vivugo-amber-100, .dark .border-vivugo-amber-200 { border-color: rgba(245,158,11,0.28); }
+.dark .border-vivugo-sky-100, .dark .border-vivugo-sky-200, .dark .border-vivugo-purple-200 { border-color: rgba(51,215,209,0.28); }
+.dark .ring-vivugo-mint-100, .dark .ring-vivugo-sky-200, .dark .ring-vivugo-purple-100 { --tw-ring-color: rgba(51,215,209,0.28); }
 .dark .text-vivugo-mint-700, .dark .text-vivugo-mint-600 { color: #6ee7b7; }
 .dark .text-vivugo-amber-700, .dark .text-vivugo-amber-600 { color: #fcd34d; }
 .dark .text-vivugo-red-700, .dark .text-vivugo-red-600 { color: #fca5a5; }

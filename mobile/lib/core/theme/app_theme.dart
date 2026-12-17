@@ -136,7 +136,11 @@ abstract final class AppTheme {
         selectedColor: scheme.primary,
         side: BorderSide(color: c.border),
         shape: const StadiumBorder(),
-        labelStyle: textTheme.labelMedium?.copyWith(color: c.text),
+        labelStyle: WidgetStateTextStyle.resolveWith((states) =>
+            textTheme.labelMedium!.copyWith(
+                color: states.contains(WidgetState.selected)
+                    ? scheme.onPrimary
+                    : c.text)),
         secondaryLabelStyle:
             textTheme.labelMedium?.copyWith(color: scheme.onPrimary),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

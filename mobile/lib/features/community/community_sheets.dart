@@ -176,8 +176,12 @@ class _CommentsPanelState extends ConsumerState<CommentsPanel> {
       ]);
     }
 
+    final bottomPad = widget.shrinkWrap ||
+            MediaQuery.viewInsetsOf(context).bottom > 0
+        ? 12.0
+        : 12.0 + MediaQuery.paddingOf(context).bottom;
     final composer = Padding(
-      padding: const EdgeInsets.fromLTRB(VSpace.gutter, 8, VSpace.gutter, 12),
+      padding: EdgeInsets.fromLTRB(VSpace.gutter, 8, VSpace.gutter, bottomPad),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(
           child: TextField(

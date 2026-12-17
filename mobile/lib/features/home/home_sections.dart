@@ -95,16 +95,21 @@ class QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.vc;
+    final tileHeight = 78 + MediaQuery.textScalerOf(context).scale(12) * 2.6;
     return Padding(
       padding:
           const EdgeInsets.fromLTRB(VSpace.gutter, VSpace.lg, VSpace.gutter, 0),
-      child: GridView.count(
-        crossAxisCount: 3,
+      child: GridView(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          mainAxisExtent: tileHeight,
+        ),
         shrinkWrap: true,
+        // without this the grid adds the status and nav bar insets as blank space
+        padding: EdgeInsets.zero,
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.95,
         children: [
           for (var i = 0; i < _actions.length; i++)
             VCard(
@@ -229,39 +234,42 @@ class CatalogCarousel extends ConsumerWidget {
         if (items.isEmpty) return const SizedBox.shrink();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           header,
-          SizedBox(
-            height: _height,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(
-                  VSpace.gutter, 0, VSpace.gutter, VSpace.xs),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (_, i) {
-                final card = Align(
-                  alignment: Alignment.topCenter,
-                  child: ImpressionTracker(
-                    entityType: items[i].type.api,
-                    entityId: items[i].id,
-                    surface: 'home',
-                    city: items[i].city,
-                    position: i,
-                    child: CatalogCard(
-                        item: items[i], width: 240, imageHeight: 150),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(
+                VSpace.gutter, 0, VSpace.gutter, VSpace.xs),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Padding(
+                    padding:
+                        EdgeInsets.only(right: i == items.length - 1 ? 0 : 12),
+                    child: _card(items[i], i),
                   ),
-                );
-                return i < 4
-                    ? card
-                        .animate(delay: (70 * i).ms)
-                        .fadeIn(duration: 260.ms)
-                        .slideX(begin: .06)
-                    : card;
-              },
+              ],
             ),
           ),
         ]);
       },
     );
+  }
+
+  Widget _card(CatalogItem item, int i) {
+    final card = ImpressionTracker(
+      entityType: item.type.api,
+      entityId: item.id,
+      surface: 'home',
+      city: item.city,
+      position: i,
+      child: CatalogCard(item: item, width: 240, imageHeight: 150),
+    );
+    return i < 4
+        ? card
+            .animate(delay: (70 * i).ms)
+            .fadeIn(duration: 260.ms)
+            .slideX(begin: .06)
+        : card;
   }
 }
 

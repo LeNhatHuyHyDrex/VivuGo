@@ -218,7 +218,7 @@ class _EditStopSheetState extends State<_EditStopSheet> {
           hour: toMinutes(_time) ~/ 60, minute: toMinutes(_time) % 60),
       helpText: 'Giờ bắt đầu',
     );
-    if (t != null) setState(() => _time = toClock(t.hour * 60 + t.minute));
+    if (t != null && mounted) setState(() => _time = toClock(t.hour * 60 + t.minute));
   }
 
   void _save() {
@@ -410,7 +410,7 @@ class _AddStopSheetState extends ConsumerState<_AddStopSheet> {
       initialTime: TimeOfDay(
           hour: toMinutes(_time) ~/ 60, minute: toMinutes(_time) % 60),
     );
-    if (t != null) setState(() => _time = toClock(t.hour * 60 + t.minute));
+    if (t != null && mounted) setState(() => _time = toClock(t.hour * 60 + t.minute));
   }
 
   void _add() {
@@ -457,8 +457,9 @@ class _AddStopSheetState extends ConsumerState<_AddStopSheet> {
   @override
   Widget build(BuildContext context) {
     final showForm = _picked != null || _manual;
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height * 0.86,
+    return ConstrainedBox(
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.86),
       child: SheetFrame(
         title: showForm ? 'Thêm vào lịch trình' : 'Thêm địa điểm',
         subtitle: showForm

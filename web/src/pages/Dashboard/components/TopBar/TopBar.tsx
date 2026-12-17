@@ -1,8 +1,10 @@
 import React from "react";
-import { MagnifyingGlass, Bell, Plus, List } from "@phosphor-icons/react";
+import { MagnifyingGlass, Plus, List } from "@phosphor-icons/react";
 import styles from "./TopBar.module.scss";
+import { useNavigate } from "react-router-dom";
 
 const TopBar: React.FC = () => {
+  const navigate = useNavigate();
   return (
     <header className={styles.topBar}>
       <div className={styles.leftActions}>
@@ -13,13 +15,7 @@ const TopBar: React.FC = () => {
       </div>
 
       <div className={styles.topbarActions}>
-        <button className={styles.iconBtn} title="Thông báo">
-          <div>
-            <Bell size={22} weight="fill" />
-          </div>{" "}
-          <span className={styles.notiDot}></span>
-        </button>
-        <button className={styles.btnCreate}>
+        <button type="button" className={styles.btnCreate} onClick={() => navigate("/planner")}>
           <Plus size={20} weight="bold" />
           <span>Tạo mới</span>
         </button>

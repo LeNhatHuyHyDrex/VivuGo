@@ -55,48 +55,48 @@ export default function BookingInboxPage() {
       if (listingFilter !== 'ALL' && b.accommodationId !== listingFilter) return false;
       if (filter === 'UPCOMING' && !(b.checkInDate >= today && (b.status === 'CONFIRMED' || b.status === 'PAID'))) return false;
       if (filter !== 'ALL' && filter !== 'UPCOMING' && b.status !== filter) return false;
-      return !q || b.guestName.toLowerCase().includes(q) || b.bookingCode.toLowerCase().includes(q);
+      return !q || (b.guestName ?? '').toLowerCase().includes(q) || (b.bookingCode ?? '').toLowerCase().includes(q);
     });
   }, [bookings, filter, listingFilter, query, today]);
-  const selected = (bookings ?? []).find((b) => b.id === selectedId) ?? null;
+  const selected = visible.find((b) => b.id === selectedId) ?? visible[0] ?? null;
 
   const all = bookings ?? [];
   const upcoming = all.filter((b) => b.checkInDate >= today && (b.status === 'CONFIRMED' || b.status === 'PAID')).length;
   const nights = all.filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED' || b.status === 'PAID').reduce((s, b) => s + b.nights * b.roomsCount, 0);
-  const revenue = all.filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED' || b.status === 'PAID').reduce((s, b) => s + b.totalMinor, 0);
+  const revenue = all.filter((b) => !b.demoPayment && (b.status === 'CONFIRMED' || b.status === 'COMPLETED' || b.status === 'PAID')).reduce((s, b) => s + b.totalMinor, 0);
 
   return (
     <div>
       <PageHeader title="Đơn đặt phòng" subtitle="Đơn tại các cơ sở của bạn. Trạng thái thanh toán do VivuGo xác minh." actions={<button type="button" className="btn-secondary" onClick={() => void load()}><ArrowClockwise size={16} /> Tải lại</button>} />
 
       <div className="mb-6 grid gap-5 sm:grid-cols-3">
-        <StatCard label="Khách sắp đến" value={upcoming} icon={<CalendarCheck size={20} />} tone="sky" />
-        <StatCard label="Đêm phòng đã bán" value={nights} icon={<Moon size={20} />} />
-        <StatCard label="Doanh thu" value={formatVnd(revenue)} icon={<span className="text-sm font-black">₫</span>} tone="green" />
+        <StatCard label="Khách sắp đến" value={bookings === null || error ? '—' : upcoming} icon={<CalendarCheck size={20} />} tone="sky" />
+        <StatCard label="Đêm phòng đã bán" value={bookings === null || error ? '—' : nights} icon={<Moon size={20} />} />
+        <StatCard label="Doanh thu" value={bookings === null || error ? '—' : formatVnd(revenue)} icon={<span className="text-sm font-black">₫</span>} tone="green" />
       </div>
 
       {error && <p role="alert" className="alert alert-error mb-6">{error}</p>}
 
       {bookings === null ? (
         <Skeleton className="h-96" />
-      ) : bookings.length === 0 ? (
+      ) : error && bookings.length === 0 ? null : bookings.length === 0 ? (
         <EmptyState icon={<CalendarCheck size={26} />} title="Chưa có đơn đặt phòng" text="Khi khách đặt phòng tại cơ sở đang mở bán của bạn, đơn sẽ xuất hiện ở đây." />
       ) : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
           <section className="card">
-            <div className="flex flex-col gap-3 border-b border-vivugo-neutral-100 p-4 lg:flex-row lg:items-center">
+            <div className="flex flex-col gap-3 border-b border-vivugo-neutral-100 p-4">
               <div className="seg" role="group">
                 {FILTERS.map((f) => (
                   <button key={f.key} type="button" className="seg-item" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>{f.label}</button>
                 ))}
               </div>
-              <div className="flex flex-1 gap-2">
-                <select className="input-field max-w-[200px]" value={listingFilter} onChange={(e) => setListingFilter(e.target.value)} aria-label="Lọc theo cơ sở">
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <select className="input-field sm:max-w-[220px]" value={listingFilter} onChange={(e) => setListingFilter(e.target.value)} aria-label="Lọc theo cơ sở">
                   <option value="ALL">Mọi cơ sở</option>
                   {listings.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
-                <label className="relative flex-1">
-                  <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
+                <label className="relative min-w-0 flex-1">
+                  <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-vivugo-neutral-500" />
                   <input className="input-field pl-8" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tên khách hoặc mã đơn" />
                 </label>
               </div>
@@ -109,17 +109,17 @@ export default function BookingInboxPage() {
                   const s = BOOKING_STATUS[b.status] ?? { label: b.status, tone: 'badge-slate' };
                   return (
                     <li key={b.id}>
-                      <button type="button" onClick={() => setSelectedId(b.id)} className={`flex w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-vivugo-neutral-50 ${selectedId === b.id ? 'bg-vivugo-teal-50/60' : ''}`}>
+                      <button type="button" onClick={() => setSelectedId(b.id)} className={`flex w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-vivugo-neutral-50 ${selected?.id === b.id ? 'bg-vivugo-teal-50/60' : ''}`}>
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-vivugo-teal-50 text-sm font-black text-vivugo-teal-700">{(b.guestName || 'K').trim()[0]?.toUpperCase()}</span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-bold text-vivugo-neutral-900">{b.guestName || 'Khách'}</p>
                           <p className="truncate text-xs text-vivugo-neutral-500">{names.get(b.accommodationId) ?? 'Cơ sở'} · {fmtDate(b.checkInDate)} → {fmtDate(b.checkOutDate)} · {b.nights} đêm</p>
                         </div>
-                        <div className="hidden text-right sm:block">
+                        <div className="hidden shrink-0 text-right sm:block">
                           <p className="text-sm font-extrabold text-vivugo-neutral-900">{formatVnd(b.totalMinor)}</p>
-                          <p className="font-mono text-[11px] text-vivugo-neutral-400">{b.bookingCode}</p>
+                          <p className="font-mono text-[11px] text-vivugo-neutral-500">{b.bookingCode}{b.demoPayment ? ' · demo' : ''}</p>
                         </div>
-                        <span className={`badge ${s.tone}`}>{s.label}</span>
+                        <span className={`badge shrink-0 ${s.tone}`}>{s.label}</span>
                       </button>
                     </li>
                   );
@@ -159,7 +159,7 @@ export default function BookingInboxPage() {
               </dl>
               {selected.specialRequest && <p className="alert alert-warn mt-5"><span><strong>Yêu cầu đặc biệt:</strong> {selected.specialRequest}</span></p>}
               {selected.cancelReason && <p className="alert alert-error mt-3"><span><strong>Lý do huỷ:</strong> {selected.cancelReason}</span></p>}
-              <p className="mt-5 text-xs leading-5 text-vivugo-neutral-400">Thanh toán, xác nhận và huỷ đơn do VivuGo xử lý tự động. Cần hỗ trợ một đơn cụ thể? Liên hệ VivuGo kèm mã đơn.</p>
+              <p className="mt-5 text-xs leading-5 text-vivugo-neutral-500">Thanh toán, xác nhận và huỷ đơn do VivuGo xử lý tự động. Cần hỗ trợ một đơn cụ thể? Liên hệ VivuGo kèm mã đơn.</p>
             </aside>
           )}
         </div>

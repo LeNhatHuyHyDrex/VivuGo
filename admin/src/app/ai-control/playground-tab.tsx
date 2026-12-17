@@ -75,25 +75,25 @@ export default function PlaygroundTab({ hub, feature, setFeature }: Props) {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <section className="card flex flex-col p-5">
-          <div className="mb-3 flex items-center justify-between">
+        <section className="card flex min-w-0 flex-col p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-sm font-extrabold text-vivugo-neutral-900"><TerminalWindow size={18} className="text-vivugo-mint-600" /> Prompt AI thực sự nhận</h3>
             {preview && <span className="badge badge-green">~{fmt(preview.estimatedTokens)} tokens ước tính</span>}
           </div>
-          <pre className="code-dark h-[520px] overflow-auto whitespace-pre-wrap">{preview ? preview.system : 'Đang tải…'}</pre>
+          <pre className="code-dark h-[520px] overflow-auto whitespace-pre-wrap break-words">{preview ? preview.system : 'Đang tải…'}</pre>
           <p className="mt-2 text-xs text-vivugo-neutral-400">
             {current.key === 'chatbot.web' ? 'Mỗi câu hỏi còn kèm danh sách địa điểm thật tìm được trong catalog.' : current.key === 'ai.planner' ? 'Khi chạy thật, hệ thống thêm danh sách chỗ ở/địa điểm/quán ăn và định dạng JSON bắt buộc.' : 'Khi chạy thật, hệ thống gửi các con số đã tính sẵn.'}
           </p>
         </section>
 
-        <section className="card flex h-[620px] flex-col p-0">
-          <div className="flex items-center justify-between border-b border-vivugo-neutral-100 px-5 py-4">
-            <div className="flex items-center gap-2">
-              <Robot size={18} className="text-vivugo-mint-600" />
+        <section className="card flex h-[620px] min-w-0 flex-col p-0">
+          <div className="flex items-center justify-between gap-2 border-b border-vivugo-neutral-100 px-5 py-4">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Robot size={18} className="shrink-0 text-vivugo-mint-600" />
               <h3 className="text-sm font-extrabold text-vivugo-neutral-900">Thử trực tiếp</h3>
-              {current.effectiveProvider && <span className="badge badge-green normal-case tracking-normal">Model: {current.effectiveProvider.model}</span>}
+              {current.effectiveProvider && <span className="badge badge-green max-w-full truncate normal-case tracking-normal">Model: {current.effectiveProvider.model}</span>}
             </div>
-            <button type="button" className="btn-icon h-8 w-8" onClick={() => setMessages([])} aria-label="Làm mới hội thoại"><ArrowsClockwise size={14} /></button>
+            <button type="button" className="btn-icon h-8 w-8 shrink-0" onClick={() => setMessages([])} aria-label="Làm mới hội thoại"><ArrowsClockwise size={14} /></button>
           </div>
           <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
             {messages.length === 0 && (
@@ -103,8 +103,8 @@ export default function PlaygroundTab({ hub, feature, setFeature }: Props) {
             )}
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[85%] ${m.role === 'user' ? 'rounded-2xl rounded-br-md bg-vivugo-sky-500 px-4 py-2.5 text-sm text-white' : 'rounded-2xl rounded-bl-md border border-vivugo-neutral-200 bg-white px-4 py-3 text-sm text-vivugo-neutral-800'}`}>
-                  <p className="whitespace-pre-wrap">{m.content}</p>
+                <div className={`max-w-[85%] ${m.role === 'user' ? 'rounded-2xl rounded-br-md bg-vivugo-sky-700 px-4 py-2.5 text-sm text-white' : 'rounded-2xl rounded-bl-md border border-vivugo-neutral-200 bg-white px-4 py-3 text-sm text-vivugo-neutral-800'}`}>
+                  <p className="whitespace-pre-wrap break-words">{m.content}</p>
                   {m.sources && m.sources.length > 0 && <p className="mt-2 text-xs text-vivugo-neutral-500">Nguồn: {m.sources.map((s) => s.name).join(', ')}</p>}
                   {m.meta && (
                     <div className="mt-2 flex flex-wrap gap-1.5 border-t border-vivugo-neutral-100 pt-2">

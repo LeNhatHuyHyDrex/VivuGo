@@ -168,7 +168,7 @@ export default function HighlightLocations({
                 </div>
               )}
               {isExpanded ? (
-                <div className={styles.gridContent}>
+                <div className={`${styles.sliderContent} ${styles.gridContent}`}>
                   {items.map((item) => <div className={styles.gridItem} key={item.id}><FeaturedCard item={item} interactive /></div>)}
                 </div>
               ) : (

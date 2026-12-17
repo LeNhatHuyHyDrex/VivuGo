@@ -187,3 +187,6 @@ ml/data/
 ml/.env
 ml/.pytest_cache/
 docs/release/
+
+# Database exports contain user data
+backups/
