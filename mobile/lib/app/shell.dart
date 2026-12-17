@@ -71,27 +71,32 @@ class AppShell extends ConsumerWidget {
             EdgeInsets.fromLTRB(12, 0, 12, bottomInset > 0 ? bottomInset : 12),
         child: GlassPanel(
           radius: VRadius.xl,
-          child: SizedBox(
-            height: 68,
-            child: Row(children: [
-              _NavItem(
-                  tab: _tabs[0],
-                  selected: shell.currentIndex == 0,
-                  onTap: () => _go(0)),
-              _NavItem(
-                  tab: _tabs[1],
-                  selected: shell.currentIndex == 1,
-                  onTap: () => _go(1)),
-              const _PlannerButton(),
-              _NavItem(
-                  tab: _tabs[2],
-                  selected: shell.currentIndex == 2,
-                  onTap: () => _go(2)),
-              _NavItem(
-                  tab: _tabs[3],
-                  selected: shell.currentIndex == 3,
-                  onTap: () => _go(3)),
-            ]),
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 68),
+              child: IntrinsicHeight(
+                child: Row(children: [
+                  _NavItem(
+                      tab: _tabs[0],
+                      selected: shell.currentIndex == 0,
+                      onTap: () => _go(0)),
+                  _NavItem(
+                      tab: _tabs[1],
+                      selected: shell.currentIndex == 1,
+                      onTap: () => _go(1)),
+                  const _PlannerButton(),
+                  _NavItem(
+                      tab: _tabs[2],
+                      selected: shell.currentIndex == 2,
+                      onTap: () => _go(2)),
+                  _NavItem(
+                      tab: _tabs[3],
+                      selected: shell.currentIndex == 3,
+                      onTap: () => _go(3)),
+                ]),
+              ),
+            ),
           ),
         ),
       ),

@@ -3,6 +3,30 @@
     @media (max-width: 1300px) {
       grid-template-columns: 1fr;
     }
+
+    @media (max-width: 768px) {
+      > * {
+        height: auto;
+        min-height: 0;
+        max-height: none;
+      }
+    }
+  }
+
+  .midRow {
+    @media (max-width: 1024px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .pageContent {
+    @media (max-width: 768px) {
+      padding: 20px 16px;
+
+      &.weatherPage {
+        margin: 12px;
+      }
+    }
   }
 
   .sectionHeader {

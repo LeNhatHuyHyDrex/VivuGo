@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bed,
@@ -44,7 +44,12 @@ const formatVnd = (value: number) =>
 
 const Stays: React.FC = () => {
   const navigate = useNavigate();
-  const [term, setTerm] = useState("");
+  // ?q= lets other places (the AI chat box) open this page already searching.
+  const urlQuery = useSearchParams()[0].get("q");
+  const [term, setTerm] = useState(urlQuery ?? "");
+  useEffect(() => {
+    if (urlQuery !== null) setTerm(urlQuery);
+  }, [urlQuery]);
   const [city, setCity] = useState("");
   const [accommodationType, setAccommodationType] = useState("");
   const [bookableOnly, setBookableOnly] = useState(false);
@@ -304,12 +309,6 @@ const Stays: React.FC = () => {
                       ))}
                     </div>
                   </div>
-                  <div className={styles.popoverField}>
-                    <span>
-                      Khoảng cách tới bạn / trung tâm thành phố — sắp ra mắt khi VivuGo
-                      bật định vị trên trình duyệt của bạn.
-                    </span>
-                  </div>
                   <div className={styles.popoverActions}>
                     <button type="button" className={styles.popoverReset} onClick={resetFilter}>
                       Xóa lọc
@@ -367,11 +366,6 @@ const Stays: React.FC = () => {
         </div>
       )}
 
-      <label> Sắp xếp: <select value={priceFilter.sort} onChange={(event) => {
-        const sort = event.target.value as SortMode;
-        setPriceFilter((filter) => ({ ...filter, sort }));
-        setDraftFilter((filter) => ({ ...filter, sort }));
-      }}><option value="relevance">Mặc định</option><option value="for_you">Phù hợp với bạn</option><option value="price_asc">Giá thấp → cao</option><option value="price_desc">Giá cao → thấp</option><option value="rating">Đánh giá cao</option></select></label>
 
       {isLoading ? (
         <div className={styles.skeletonGrid} aria-busy="true">

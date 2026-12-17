@@ -55,11 +55,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1;
+  z-index: 6;
   padding-top: 100px;
   background: url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&q=80&w=2070")
     center/cover no-repeat;
-  overflow: hidden;
+  // the destination list hangs below the hero, so only clip sideways
+  overflow-x: clip;
 }
 
 .heroOverlay {

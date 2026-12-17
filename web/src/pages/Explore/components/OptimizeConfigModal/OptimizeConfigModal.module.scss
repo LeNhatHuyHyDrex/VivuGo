@@ -16,7 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
+  z-index: 100000;
   padding: 20px;
 }
 
@@ -240,7 +240,7 @@
   padding: 10px !important;
   margin-top: 10px !important;
   background: var(--surface) !important;
-  z-index: 10000 !important; /* Đảm bảo nằm trên modal */
+  z-index: 100002 !important; /* Đảm bảo nằm trên modal */
 
   &::before, &::after {
     display: none !important;
@@ -525,5 +525,54 @@
     outline: none;
     border-color: #33d7d1;
     background: var(--surface);
+  }
+}
+
+@media (max-width: 768px) {
+  .modalOverlay {
+    padding: 12px;
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+
+  .configModal {
+    border-radius: 24px !important;
+    margin-top: 16px !important;
+    margin-bottom: 16px;
+  }
+
+  .configModalHeader {
+    padding: 20px 20px 10px;
+  }
+
+  .configFormWizard {
+    padding: 0 20px;
+    min-height: 0;
+  }
+
+  .formRow {
+    grid-template-columns: 1fr;
+  }
+
+  .dateRow {
+    flex-direction: column;
+  }
+
+  .interestsGridCompact {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 0;
+  }
+
+  .modalFooterCentered {
+    padding: 12px 20px 20px;
+  }
+
+  .wizardButtons {
+    flex-wrap: wrap;
+  }
+
+  .modalSubFooter {
+    flex-wrap: wrap;
+    gap: 10px;
   }
 }

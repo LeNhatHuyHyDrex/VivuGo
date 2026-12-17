@@ -10,11 +10,11 @@ const WhyUs: React.FC = () => {
       title: "Tốc độ chớp nhoáng",
       desc: "Nhận được kế hoạch chi tiết cho chuyến đi nhiều ngày chỉ trong vài giây.",
       delay: "100",
-      badge: "GPT-4o Engine"
+      badge: "AI lên lịch"
     },
     {
       icon: <Target weight="fill" />,
-      title: "Cá nhân hóa 100%",
+      title: "Cá nhân hóa theo bạn",
       desc: "Lịch trình được thiết kế may đo dựa trên sở thích và ngân sách của riêng bạn.",
       delay: "300",
       badge: "Real-time Data"

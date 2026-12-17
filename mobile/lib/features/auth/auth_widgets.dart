@@ -22,10 +22,10 @@ class AuthHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     return Container(
-      height: height + top,
+      constraints: BoxConstraints(minHeight: height + top),
       width: double.infinity,
       decoration: const BoxDecoration(gradient: VBrand.gradient),
-      child: Stack(children: [
+      child: Stack(alignment: Alignment.center, children: [
         Positioned(
           right: -50,
           top: -30,
@@ -59,7 +59,10 @@ class AuthHeader extends StatelessWidget {
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(VSpace.xl, top + 24, VSpace.xl, 40),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
             Container(
               width: 68,
               height: 68,

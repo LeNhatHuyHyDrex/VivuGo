@@ -73,7 +73,12 @@ class _BookingList extends ConsumerWidget {
                   ])
             : ListView.separated(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(VSpace.gutter),
+                padding: EdgeInsets.fromLTRB(
+                  VSpace.gutter,
+                  VSpace.gutter,
+                  VSpace.gutter,
+                  VSpace.gutter + MediaQuery.paddingOf(context).bottom,
+                ),
                 itemCount: list.length,
                 separatorBuilder: (_, __) => const SizedBox(height: VSpace.sm),
                 itemBuilder: (_, i) {

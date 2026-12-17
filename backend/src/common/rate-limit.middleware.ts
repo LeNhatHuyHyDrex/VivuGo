@@ -16,7 +16,10 @@ export class RateLimitMiddleware implements NestMiddleware {
   private readonly windowMs =
     this.readPositiveInt(process.env.RATE_LIMIT_WINDOW_MS, 0) ||
     this.readPositiveInt(process.env.RATE_LIMIT_TTL_SECONDS, 60) * 1000;
-  private readonly maxRequests = this.readPositiveInt(process.env.RATE_LIMIT_MAX_REQUESTS, 120);
+  // Generous on purpose: a whole classroom on one Wi-Fi shares an address.
+  private readonly maxRequests = this.readPositiveInt(process.env.RATE_LIMIT_MAX_REQUESTS, 600);
+  /** Tighter for the two routes that spend money on a language model. */
+  private readonly maxAiRequests = this.readPositiveInt(process.env.RATE_LIMIT_AI_MAX_REQUESTS, 30);
   private readonly cleanupEvery = this.readPositiveInt(process.env.RATE_LIMIT_CLEANUP_EVERY, 100);
   private requestCount = 0;
 
@@ -31,7 +34,9 @@ export class RateLimitMiddleware implements NestMiddleware {
     this.requestCount += 1;
     if (this.requestCount % this.cleanupEvery === 0) this.removeExpiredBuckets(now);
 
-    const key = request.ip || request.socket.remoteAddress || 'unknown';
+    const ai = /^\/v1\/ai\/(chat|planner\/generate)/.test(request.originalUrl ?? '');
+    const limit = ai ? this.maxAiRequests : this.maxRequests;
+    const key = `${ai ? 'ai:' : ''}${request.ip || request.socket.remoteAddress || 'unknown'}`;
     const existing = this.buckets.get(key);
     const bucket =
       !existing || existing.resetAt <= now
@@ -41,11 +46,11 @@ export class RateLimitMiddleware implements NestMiddleware {
     bucket.count += 1;
     this.buckets.set(key, bucket);
 
-    response.setHeader('X-RateLimit-Limit', this.maxRequests);
-    response.setHeader('X-RateLimit-Remaining', Math.max(0, this.maxRequests - bucket.count));
+    response.setHeader('X-RateLimit-Limit', limit);
+    response.setHeader('X-RateLimit-Remaining', Math.max(0, limit - bucket.count));
     response.setHeader('X-RateLimit-Reset', Math.ceil(bucket.resetAt / 1000));
 
-    if (bucket.count > this.maxRequests) {
+    if (bucket.count > limit) {
       response.setHeader('Retry-After', Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)));
       response.status(429).json({
         error: {

@@ -12,13 +12,13 @@
 }
 
 .modalContent {
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--surface);
   width: 100%;
   max-width: 640px;
   border-radius: 32px;
   box-shadow: 
     0 25px 50px -12px rgba(0, 0, 0, 0.15),
-    0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+    0 0 0 1px var(--border) inset;
   overflow: hidden;
   position: relative;
   animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -150,8 +150,8 @@
 
         &:hover { background: var(--surface-2); }
 
-        .sugName { font-weight: 700; font-size: 0.85rem; color: #1e293b; }
-        .sugAddr { font-size: 0.7rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sugName { font-weight: 700; font-size: 0.85rem; color: var(--text); }
+        .sugAddr { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       }
     }
 

@@ -118,17 +118,6 @@ const ProfileSidebar: React.FC = () => {
         </div>
       </div>
 
-      <div className={styles.referral}>
-        <div className={styles.referralIcon}>
-          <i className="ph-fill ph-gift"></i>
-        </div>
-        <h4>Mời bạn bè</h4>
-        <p>Nhận ngay <strong>100 điểm</strong> MyPoints khi bạn bè đăng ký qua liên kết của bạn.</p>
-        <button className={styles.copyBtn}>
-          <i className="ph-bold ph-copy"></i>
-          Sao chép liên kết
-        </button>
-      </div>
 
       <ConfirmModal 
         isOpen={deleteModal.isOpen}

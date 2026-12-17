@@ -143,28 +143,32 @@ const TravelCard: React.FC<Props> = React.memo(
           {isHot && !isPlaying && <div className={styles.hotTag}>PHỔ BIẾN</div>}
 
           <div className={styles.topActions}>
-            <button
-              className={`${styles.actionBtn} ${localLiked ? styles.liked : ""}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setLocalLiked(!localLiked);
-                if (onToggleLike) onToggleLike();
-              }}
-              aria-label="Yêu thích"
-            >
-              <Heart size={24} weight={localLiked ? "fill" : "bold"} />
-            </button>
+            {onToggleLike && (
+              <button
+                className={`${styles.actionBtn} ${localLiked ? styles.liked : ""}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLocalLiked(!localLiked);
+                  onToggleLike();
+                }}
+                aria-label="Yêu thích"
+              >
+                <Heart size={24} weight={localLiked ? "fill" : "bold"} />
+              </button>
+            )}
 
-            <button
-              className={`${styles.actionBtn} ${styles.itineraryBtn} ${isInItinerary ? styles.active : ""}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onAddToItinerary) onAddToItinerary();
-              }}
-              aria-label="Thêm vào hành trình"
-            >
-              <Plus size={24} weight={isInItinerary ? "fill" : "bold"} />
-            </button>
+            {onAddToItinerary && (
+              <button
+                className={`${styles.actionBtn} ${styles.itineraryBtn} ${isInItinerary ? styles.active : ""}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAddToItinerary();
+                }}
+                aria-label="Thêm vào hành trình"
+              >
+                <Plus size={24} weight={isInItinerary ? "fill" : "bold"} />
+              </button>
+            )}
           </div>
 
           {price !== undefined && price !== null && Number.isFinite(price) && price >= 0 && (

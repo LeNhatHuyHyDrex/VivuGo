@@ -34,6 +34,7 @@ export default function LocationFields({
     try {
       const q = [address, city, 'Việt Nam'].filter(Boolean).join(', ');
       const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=vn&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'vi' } });
+      if (!res.ok) throw new Error('geocode failed');
       const rows = (await res.json()) as Array<{ lat: string; lon: string }>;
       if (!rows[0]) setError('Không tìm thấy toạ độ cho địa chỉ này. Bạn có thể nhập tay hoặc dùng vị trí hiện tại.');
       else onChange(Number(rows[0].lat).toFixed(6), Number(rows[0].lon).toFixed(6));
@@ -45,8 +46,12 @@ export default function LocationFields({
   }
 
   function useMyLocation() {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      setError('Trình duyệt này không hỗ trợ lấy vị trí hiện tại.');
+      return;
+    }
     setLocating(true);
+    setError('');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         onChange(pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6));
@@ -61,7 +66,7 @@ export default function LocationFields({
 
   const la = Number(lat);
   const ln = Number(lng);
-  const hasMap = lat !== '' && lng !== '' && Number.isFinite(la) && Number.isFinite(ln);
+  const hasMap = lat.trim() !== '' && lng.trim() !== '' && Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180;
 
   return (
     <div className="rounded-3xl border border-vivugo-neutral-200 bg-vivugo-neutral-50 p-5">
@@ -97,7 +102,7 @@ export default function LocationFields({
               src={`https://www.openstreetmap.org/export/embed.html?bbox=${ln - 0.006},${la - 0.004},${ln + 0.006},${la + 0.004}&layer=mapnik&marker=${la},${ln}`}
             />
           ) : (
-            <div className="flex h-full min-h-[140px] items-center justify-center text-xs text-vivugo-neutral-400">Chưa có toạ độ</div>
+            <div className="flex h-full min-h-[140px] items-center justify-center text-xs text-vivugo-neutral-500">Chưa có toạ độ</div>
           )}
         </div>
       </div>

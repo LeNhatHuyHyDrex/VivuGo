@@ -31,7 +31,7 @@ const CTASection: React.FC = () => {
               loadingText="Đang tìm kiếm"
               variant="dark"
               icon={<Compass weight="bold" />}
-              onClick={() => navigate("/explore")}
+              onClick={() => navigate("/review")}
             />
           </div>
         </div>

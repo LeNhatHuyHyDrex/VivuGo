@@ -102,7 +102,11 @@ export class AdminService {
         orderBy: { _count: { destinationSummary: 'desc' } },
         take: 5,
       }),
-      this.prisma.booking.aggregate({ where: { status: { in: ['CONFIRMED', 'COMPLETED'] } }, _sum: { totalMinor: true } }),
+      // Demo checkouts move no money, so they are not revenue.
+      this.prisma.booking.aggregate({
+        where: { status: { in: ['CONFIRMED', 'COMPLETED'] }, payments: { none: { provider: 'MOCK', status: 'SUCCESS' } } },
+        _sum: { totalMinor: true },
+      }),
       this.prisma.user.findMany({ orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, displayName: true, email: true, createdAt: true } }),
       this.prisma.trip.findMany({ where: { deletedAt: null }, orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, title: true, destinationSummary: true, createdAt: true, owner: { select: { displayName: true } } } }),
       this.prisma.booking.findMany({ orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, bookingCode: true, status: true, totalMinor: true, createdAt: true, accommodation: { select: { name: true } } } }),

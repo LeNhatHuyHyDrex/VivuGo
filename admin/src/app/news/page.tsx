@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
+import { Skeleton } from '@/components/ui/admin-ui';
 
 type Status = 'PENDING' | 'PUBLISHED' | 'REJECTED' | 'HIDDEN';
 type AuthorType = 'EDITORIAL' | 'USER' | 'PARTNER';
@@ -115,8 +116,9 @@ export default function NewsModerationPage() {
 
   const approve = (a: Article) => run(a.id, () => apiClient.post(`/admin/news/${a.id}/approve`), 'Đã duyệt: bài viết hiện trên trang Tin tức.');
   const hide = (a: Article) => {
-    const note = window.prompt('Lý do ẩn bài (không bắt buộc):') ?? undefined;
-    return run(a.id, () => apiClient.post(`/admin/news/${a.id}/hide`, { reason: note }), 'Đã ẩn bài viết.');
+    const note = window.prompt('Lý do ẩn bài (không bắt buộc):');
+    if (note === null) return;
+    return run(a.id, () => apiClient.post(`/admin/news/${a.id}/hide`, { reason: note.trim() || undefined }), 'Đã ẩn bài viết.');
   };
   const feature = (a: Article) => run(a.id, () => apiClient.post(`/admin/news/${a.id}/feature`, { featured: !a.isFeatured }), a.isFeatured ? 'Đã bỏ nổi bật.' : 'Đã đặt làm bài nổi bật.');
 
@@ -169,7 +171,7 @@ export default function NewsModerationPage() {
         <h1 className="mt-2 text-2xl font-bold text-vivugo-neutral-900">Tin tức &amp; bài viết</h1>
         <p className="mt-1 max-w-2xl text-sm text-vivugo-neutral-500">Bài của người dùng và đối tác chỉ hiện trên web sau khi được duyệt. Bạn cũng có thể biên soạn bài VivuGo và đặt bài nổi bật.</p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-secondary text-sm" disabled={loading} onClick={() => void load()}>{loading ? 'Đang tải…' : 'Tải lại'}</button>
         <button type="button" className="btn-primary text-sm" onClick={() => setDraft({ ...emptyDraft })}>Viết bài VivuGo</button>
       </div>
@@ -181,9 +183,10 @@ export default function NewsModerationPage() {
       </button>)}
     </div>
 
-    {notice && <div role="status" className="rounded-lg border border-vivugo-mint-200 bg-vivugo-mint-50 px-4 py-3 text-sm text-vivugo-mint-700">{notice}</div>}
-    {error && <div role="alert" className="rounded-lg border border-vivugo-red-100 bg-vivugo-red-50 px-4 py-3 text-sm text-vivugo-red-700">{error}</div>}
+    {notice && <div role="status" className="alert alert-ok">{notice}</div>}
+    {error && !preview && !rejecting && !draft && <div role="alert" className="alert alert-error">{error}</div>}
 
+    {loading && rows.length === 0 && <Skeleton className="h-48" />}
     {rows.length === 0 && !loading && <section className="card p-8 text-center text-sm text-vivugo-neutral-500">Không có bài viết nào ở trạng thái này.</section>}
 
     <div className="space-y-3">
@@ -222,7 +225,7 @@ export default function NewsModerationPage() {
           </div>
           <button type="button" className="btn-secondary text-sm" onClick={() => setPreview(null)}>Đóng</button>
         </div>
-        {preview.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview.image} alt="" className="mt-4 max-h-56 w-full rounded-xl object-cover" />}
+        {preview.image && <img src={preview.image} alt="" className="mt-4 max-h-56 w-full rounded-xl object-cover" />}
         <p className="mt-4 text-sm font-medium text-vivugo-neutral-700">{preview.excerpt}</p>
         <div className="mt-3 whitespace-pre-wrap break-words text-sm text-vivugo-neutral-700">{preview.content}</div>
         {preview.listing && <p className="mt-4 rounded-lg bg-vivugo-amber-50 px-3 py-2 text-sm text-vivugo-amber-700">Gắn với {preview.listing.kind === 'RESTAURANT' ? 'nhà hàng' : 'cơ sở lưu trú'}: <strong>{preview.listing.name}</strong>{preview.listing.city ? ` (${preview.listing.city})` : ''}</p>}
@@ -231,6 +234,7 @@ export default function NewsModerationPage() {
           <ul className="mt-1 list-disc pl-5 text-sm text-vivugo-neutral-700">{preview.attachedTrips.map((t) => <li key={t.id}>{t.title}{t.destinationSummary ? ` · ${t.destinationSummary}` : ''}</li>)}</ul>
         </div>}
         {preview.moderationNote && <p className="mt-4 text-sm text-vivugo-neutral-500">Ghi chú duyệt: {preview.moderationNote}</p>}
+        {error && <p role="alert" className="alert alert-error mt-4">{error}</p>}
         <div className="mt-6 flex flex-wrap gap-2 border-t border-vivugo-neutral-200 pt-4">
           {preview.status !== 'PUBLISHED' && <button type="button" className="btn-primary text-sm" disabled={busyId === preview.id} onClick={() => void approve(preview)}>{preview.status === 'PENDING' ? 'Duyệt' : 'Đăng lại'}</button>}
           {preview.status === 'PENDING' && <button type="button" className="btn-secondary text-sm" onClick={() => { setRejecting(preview); setReason(''); }}>Từ chối</button>}

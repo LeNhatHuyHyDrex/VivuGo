@@ -145,8 +145,11 @@ class AsyncView<T> extends StatelessWidget {
                 child: Padding(
                     padding: EdgeInsets.all(32),
                     child: CircularProgressIndicator())),
-        error: (e, _) =>
-            ErrorView(error: e, onRetry: onRetry, compact: compactError),
+        error: (e, _) => Center(
+          child: SingleChildScrollView(
+            child: ErrorView(error: e, onRetry: onRetry, compact: compactError),
+          ),
+        ),
       );
 }
 

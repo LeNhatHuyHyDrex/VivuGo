@@ -12,6 +12,7 @@
  * the client-side checks here are only a fast pre-flight so the partner gets instant feedback.
  */
 
+import Link from 'next/link';
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
 
@@ -130,7 +131,9 @@ export default function PartnerClaimPage() {
           place_id: id,
         });
         setClaim(response.data);
-        setNotice('Đã tạo hồ sơ claim ở trạng thái DRAFT. Tiếp tục tải lên evidence và xác nhận.');
+        setFiles([]);
+        setConsent(false);
+        setNotice('Đã tạo hồ sơ nhận quản lý ở dạng bản nháp. Tiếp tục tải lên giấy tờ chứng minh và xác nhận.');
         setStep('evidence');
       } catch (caught) {
         setError(
@@ -246,7 +249,7 @@ export default function PartnerClaimPage() {
         setError(
           describeError(
             caught,
-            'Không thể gửi claim. Backend yêu cầu evidence đã được tải lên trước khi submit.'
+            'Không thể gửi hồ sơ. Vui lòng tải lên ít nhất một giấy tờ chứng minh trước khi gửi.'
           )
         );
       } finally {
@@ -317,8 +320,8 @@ export default function PartnerClaimPage() {
           ))}
         </ol>
         {claim && (
-          <p className="mt-3 font-mono text-xs text-vivugo-neutral-400">
-            Claim ID: {claim.id} · {statusLabel[claim.status]}
+          <p className="mt-3 break-all font-mono text-xs text-vivugo-neutral-500">
+            Mã hồ sơ: {claim.id} · {statusLabel[claim.status] ?? claim.status}
           </p>
         )}
       </div>
@@ -346,8 +349,7 @@ export default function PartnerClaimPage() {
             1. Tìm và chọn Place ID
           </h2>
           <p className="mt-2 text-sm text-vivugo-neutral-500">
-            Sử dụng Place ID đã có trong catalog VivuGo. Backend chưa có endpoint tìm Place cho
-            partner, nên hãy nhập Place ID trực tiếp — claim tạo bằng tên tự do sẽ bị từ chối.
+            Nhập mã Place ID của địa điểm đã có trên VivuGo để tạo yêu cầu nhận quản lý (không hỗ trợ nhập tên tự do).
           </p>
           <form onSubmit={createClaim} className="mt-5 space-y-4">
             <label className="block text-sm font-medium text-vivugo-neutral-700">
@@ -388,9 +390,9 @@ export default function PartnerClaimPage() {
           </div>
 
           <div className="mt-5 rounded-xl bg-vivugo-neutral-50 p-4">
-            <p className="font-semibold text-vivugo-neutral-900">Place ID: {claim.placeId}</p>
+            <p className="break-all font-semibold text-vivugo-neutral-900">Place ID: {claim.placeId}</p>
             <p className="mt-2 text-xs text-vivugo-neutral-500">
-              Trạng thái hồ sơ: {statusLabel[claim.status]} · Đã tải lên {uploadedCount} evidence
+              Trạng thái hồ sơ: {statusLabel[claim.status] ?? claim.status} · Đã tải lên {uploadedCount} giấy tờ
             </p>
           </div>
 
@@ -414,13 +416,13 @@ export default function PartnerClaimPage() {
             <ul className="mt-4 space-y-2" aria-label="Danh sách evidence chờ tải lên">
               {files.map((item) => (
                 <li key={item.id} className="rounded-xl border border-vivugo-neutral-200 p-3">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{item.file.name}</p>
                       <p
                         className={`mt-1 text-xs ${
                           item.status === 'error' || item.status === 'invalid'
-                            ? 'text-vivugo-red-500'
+                            ? 'text-vivugo-red-700'
                             : item.status === 'uploaded'
                               ? 'text-vivugo-mint-700'
                               : 'text-vivugo-neutral-500'
@@ -433,8 +435,8 @@ export default function PartnerClaimPage() {
                             : (item.error ?? `${formatBytes(item.file.size)} · Sẵn sàng tải lên`)}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <label className="text-xs text-vivugo-neutral-500">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="max-w-full text-xs text-vivugo-neutral-500">
                         <span className="sr-only">Loại evidence cho {item.file.name}</span>
                         <select
                           value={item.kind}
@@ -442,7 +444,7 @@ export default function PartnerClaimPage() {
                             patchFile(item.id, { kind: event.target.value as EvidenceKind })
                           }
                           disabled={item.status === 'uploading' || item.status === 'uploaded'}
-                          className="rounded-lg border border-vivugo-neutral-200 px-2 py-1 text-xs"
+                          className="max-w-full rounded-lg border border-vivugo-neutral-200 px-2 py-1 text-xs"
                         >
                           {KIND_OPTIONS.map((option) => (
                             <option key={option.value} value={option.value}>
@@ -588,12 +590,12 @@ export default function PartnerClaimPage() {
             ✓
           </div>
           <h2 id="status-title" className="mt-5 text-2xl font-bold">
-            {statusLabel[claim.status]}
+            {statusLabel[claim.status] ?? claim.status}
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-vivugo-neutral-500">
-            Claim của bạn đang ở trạng thái{' '}
-            <strong className="text-vivugo-neutral-700">{claim.status}</strong> với {uploadedCount}{' '}
-            evidence. Bạn sẽ thấy yêu cầu bổ sung hoặc quyết định review tại portal.
+            Hồ sơ của bạn đang ở trạng thái{' '}
+            <strong className="text-vivugo-neutral-700">{statusLabel[claim.status] ?? claim.status}</strong> với {uploadedCount}{' '}
+            giấy tờ chứng minh. Bạn sẽ thấy yêu cầu bổ sung hoặc quyết định xét duyệt tại đây.
           </p>
           {claim.rejectionReason && (
             <p className="mt-4 rounded-xl bg-vivugo-red-50 p-4 text-sm text-vivugo-red-700">
@@ -601,9 +603,9 @@ export default function PartnerClaimPage() {
             </p>
           )}
           <div className="mt-6 rounded-xl border border-vivugo-neutral-200 p-4">
-            <div className="flex items-center gap-3">
-              <span className="h-3 w-3 rounded-full bg-vivugo-teal-700" />
-              <span className="text-sm font-semibold">{claim.status}</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="h-3 w-3 shrink-0 rounded-full bg-vivugo-teal-700" />
+              <span className="text-sm font-semibold">{statusLabel[claim.status] ?? claim.status}</span>
               <span className="ml-auto text-xs text-vivugo-neutral-500">
                 {claim.submittedAt
                   ? `Đã gửi ${new Date(claim.submittedAt).toLocaleString('vi-VN')}`
@@ -620,9 +622,9 @@ export default function PartnerClaimPage() {
             >
               {busy ? 'Đang cập nhật…' : 'Cập nhật trạng thái'}
             </button>
-            <a href="/partner" className="btn-primary">
-              Về Partner Portal
-            </a>
+            <Link href="/" className="btn-primary">
+              Về trang tổng quan
+            </Link>
           </div>
         </section>
       )}
@@ -646,7 +648,7 @@ function StepLabel({
           ? 'font-semibold text-vivugo-teal-700'
           : complete
             ? 'text-vivugo-mint-700'
-            : 'text-vivugo-neutral-400'
+            : 'text-vivugo-neutral-500'
       }
     >
       <span className="block">{complete ? '✓' : active ? '●' : '○'}</span>

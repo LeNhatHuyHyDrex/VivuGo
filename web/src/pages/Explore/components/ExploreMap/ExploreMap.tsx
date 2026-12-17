@@ -146,7 +146,7 @@ const ExploreMap: React.FC<Props> = ({
     () => [...places, ...nearbyServices].filter(hasCoordinates),
     [places, nearbyServices],
   );
-  const mapProvider = import.meta.env.VITE_MAP_PROVIDER?.trim().toUpperCase();
+  const mapProvider = (import.meta.env.VITE_MAP_PROVIDER || "OPENSTREETMAP").trim().toUpperCase();
   const mapProviderConfigured = mapProvider === "OPENSTREETMAP";
 
   return (
@@ -167,6 +167,14 @@ const ExploreMap: React.FC<Props> = ({
           <TileLayer
             attribution='&copy; OpenStreetMap contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            // Some Vietnamese ISP resolvers cannot find openstreetmap.org: retry once on the German mirror.
+            eventHandlers={{
+              tileerror: ({ tile, coords }) => {
+                if (tile.dataset.fallback) return;
+                tile.dataset.fallback = "1";
+                tile.src = `https://tile.openstreetmap.de/${coords.z}/${coords.x}/${coords.y}.png`;
+              },
+            }}
           />
           <MapController places={places} nearbyServices={nearbyServices} activePointId={activePointId} routeGeometry={routeGeometry} />
           <MapControls />

@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowClockwise, CloudSun, Lightning, ShieldCheck } from '@phosphor-icons/react';
 import { ApiError, apiClient, isAuthRequiredError } from '@/lib/api-client';
-import { PageHeader, Panel, Toggle, timeAgo } from '@/components/ui/admin-ui';
+import { PageHeader, Panel, Skeleton, Toggle, timeAgo } from '@/components/ui/admin-ui';
 
 type Provider = 'OPEN_METEO' | 'WEATHER_API';
 type Configuration = { activeProvider: Provider; fallbackEnabled: boolean; fallbackProvider: Provider; updatedAt?: string };
@@ -33,14 +33,16 @@ function describe(caught: unknown, fallback: string) {
 }
 
 export default function WeatherSettingsPage() {
-  const [config, setConfig] = useState<Configuration>({ activeProvider: 'OPEN_METEO', fallbackEnabled: true, fallbackProvider: 'WEATHER_API' });
+  const [config, setConfig] = useState<Configuration | null>(null);
   const [statuses, setStatuses] = useState<ProviderStatus[]>([]);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState<Provider | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
+    setLoading(true);
     setError('');
     try {
       const [c, h] = await Promise.all([
@@ -51,6 +53,8 @@ export default function WeatherSettingsPage() {
       setStatuses(h.data);
     } catch (caught) {
       setError(describe(caught, 'Không tải được cấu hình thời tiết.'));
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -59,6 +63,7 @@ export default function WeatherSettingsPage() {
   }, [load]);
 
   async function save() {
+    if (!config) return;
     setBusy(true);
     setNotice('');
     setError('');
@@ -86,7 +91,7 @@ export default function WeatherSettingsPage() {
     }
   }
 
-  const pick = (p: Provider) => setConfig((c) => ({ ...c, activeProvider: p, fallbackProvider: p === 'OPEN_METEO' ? 'WEATHER_API' : 'OPEN_METEO' }));
+  const pick = (p: Provider) => setConfig((c) => (c ? { ...c, activeProvider: p, fallbackProvider: p === 'OPEN_METEO' ? 'WEATHER_API' : 'OPEN_METEO' } : c));
 
   return (
     <div className="space-y-6">
@@ -95,8 +100,8 @@ export default function WeatherSettingsPage() {
         subtitle="Nguồn dự báo cho lịch trình AI, gợi ý hoạt động và cảnh báo thời tiết. Khoá API không bao giờ gửi tới trình duyệt."
         actions={
           <>
-            <button type="button" className="btn-secondary" onClick={() => void load()}><ArrowClockwise size={16} /> Kiểm tra lại</button>
-            <button type="button" className="btn-violet" disabled={busy} onClick={() => void save()}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
+            <button type="button" className="btn-secondary" disabled={loading} onClick={() => void load()}><ArrowClockwise size={16} className={loading ? 'animate-spin' : ''} /> Kiểm tra lại</button>
+            <button type="button" className="btn-violet" disabled={busy || !config} onClick={() => void save()}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
           </>
         }
       />
@@ -104,41 +109,49 @@ export default function WeatherSettingsPage() {
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       {error && <div className="alert alert-error" role="alert">{error}</div>}
 
-      <div className="grid gap-5 md:grid-cols-2">
-        {(['OPEN_METEO', 'WEATHER_API'] as Provider[]).map((p) => {
-          const status = statuses.find((s) => s.provider === p);
-          const active = config.activeProvider === p;
-          const isFallback = config.fallbackEnabled && config.fallbackProvider === p && !active;
-          return (
-            <div key={p} className={`card flex flex-col p-6 transition ${active ? 'ring-2 ring-vivugo-purple-400' : ''}`}>
-              <div className="flex items-start justify-between gap-3">
-                <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${active ? 'bg-vivugo-purple-600 text-white' : 'bg-vivugo-sky-50 text-vivugo-sky-600'}`}><CloudSun size={24} weight="fill" /></span>
-                <div className="flex flex-wrap justify-end gap-1">
-                  {active && <span className="badge badge-violet">Đang dùng</span>}
-                  {isFallback && <span className="badge badge-sky">Dự phòng</span>}
-                  {status && <span className={`badge badge-dot ${HEALTH[status.status].badge}`}>{HEALTH[status.status].text}</span>}
+      {!config ? (
+        loading ? (
+          <div className="grid gap-5 md:grid-cols-2"><Skeleton className="h-56" /><Skeleton className="h-56" /></div>
+        ) : null
+      ) : (
+        <>
+          <div className="grid gap-5 md:grid-cols-2">
+            {(['OPEN_METEO', 'WEATHER_API'] as Provider[]).map((p) => {
+              const status = statuses.find((s) => s.provider === p);
+              const active = config.activeProvider === p;
+              const isFallback = config.fallbackEnabled && config.fallbackProvider === p && !active;
+              return (
+                <div key={p} className={`card flex flex-col p-6 transition ${active ? 'ring-2 ring-vivugo-purple-400' : ''}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${active ? 'bg-vivugo-purple-600 text-white' : 'bg-vivugo-sky-50 text-vivugo-sky-600'}`}><CloudSun size={24} weight="fill" /></span>
+                    <div className="flex flex-wrap justify-end gap-1">
+                      {active && <span className="badge badge-violet">Đang dùng</span>}
+                      {isFallback && <span className="badge badge-sky">Dự phòng</span>}
+                      {status && <span className={`badge badge-dot ${HEALTH[status.status].badge}`}>{HEALTH[status.status].text}</span>}
+                    </div>
+                  </div>
+                  <h3 className="mt-4 text-lg font-extrabold text-vivugo-neutral-900">{META[p].name}</h3>
+                  <p className="mt-1 flex-1 text-sm text-vivugo-neutral-500">{META[p].desc}</p>
+                  <p className="mt-3 text-xs text-vivugo-neutral-400">
+                    {status ? (status.reason ?? `${status.responseTimeMs ?? '—'} ms · kiểm tra ${timeAgo(status.checkedAt)}`) : 'Chưa kiểm tra'}
+                  </p>
+                  <div className="mt-5 flex gap-2">
+                    <button type="button" className={active ? 'btn-secondary flex-1' : 'btn-violet flex-1'} disabled={active} onClick={() => pick(p)}>{active ? 'Nguồn chính' : 'Dùng làm nguồn chính'}</button>
+                    <button type="button" className="btn-secondary" disabled={testing !== null} onClick={() => void test(p)}><Lightning size={16} /> {testing === p ? 'Đang thử…' : 'Thử'}</button>
+                  </div>
                 </div>
-              </div>
-              <h3 className="mt-4 text-lg font-extrabold text-vivugo-neutral-900">{META[p].name}</h3>
-              <p className="mt-1 flex-1 text-sm text-vivugo-neutral-500">{META[p].desc}</p>
-              <p className="mt-3 text-xs text-vivugo-neutral-400">
-                {status ? (status.reason ?? `${status.responseTimeMs ?? '—'} ms · kiểm tra ${timeAgo(status.checkedAt)}`) : 'Chưa kiểm tra'}
-              </p>
-              <div className="mt-5 flex gap-2">
-                <button type="button" className={active ? 'btn-secondary flex-1' : 'btn-violet flex-1'} disabled={active} onClick={() => pick(p)}>{active ? 'Nguồn chính' : 'Dùng làm nguồn chính'}</button>
-                <button type="button" className="btn-secondary" disabled={testing !== null} onClick={() => void test(p)}><Lightning size={16} /> {testing === p ? 'Đang thử…' : 'Thử'}</button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>
 
-      <Panel title="Tự động chuyển nguồn" subtitle="Khi nguồn chính lỗi hoặc quá chậm, hệ thống tự lấy dữ liệu từ nguồn dự phòng." icon={<ShieldCheck size={20} />} actions={<Toggle checked={config.fallbackEnabled} onChange={(v) => setConfig((c) => ({ ...c, fallbackEnabled: v }))} label="Bật dự phòng" />}>
-        <p className="text-sm text-vivugo-neutral-600">
-          {config.fallbackEnabled ? <>Dự phòng: <strong>{META[config.fallbackProvider].name}</strong>.</> : 'Đang tắt — nếu nguồn chính lỗi, người dùng sẽ không thấy dữ liệu thời tiết.'}
-        </p>
-        {config.updatedAt && <p className="mt-2 text-xs text-vivugo-neutral-400">Cập nhật lần cuối {new Date(config.updatedAt).toLocaleString('vi-VN')}</p>}
-      </Panel>
+          <Panel title="Tự động chuyển nguồn" subtitle="Khi nguồn chính lỗi hoặc quá chậm, hệ thống tự lấy dữ liệu từ nguồn dự phòng." icon={<ShieldCheck size={20} />} actions={<Toggle checked={config.fallbackEnabled} onChange={(v) => setConfig((c) => (c ? { ...c, fallbackEnabled: v } : c))} label="Bật dự phòng" />}>
+            <p className="text-sm text-vivugo-neutral-600">
+              {config.fallbackEnabled ? <>Dự phòng: <strong>{META[config.fallbackProvider].name}</strong>.</> : 'Đang tắt — nếu nguồn chính lỗi, người dùng sẽ không thấy dữ liệu thời tiết.'}
+            </p>
+            {config.updatedAt && <p className="mt-2 text-xs text-vivugo-neutral-400">Cập nhật lần cuối {new Date(config.updatedAt).toLocaleString('vi-VN')}</p>}
+          </Panel>
+        </>
+      )}
     </div>
   );
 }

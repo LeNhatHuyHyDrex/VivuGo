@@ -83,13 +83,13 @@ const StaysTab: React.FC<TabProps> = ({ viewerId, needLogin, onChanged }) => {
       <aside className={styles.summaryCard}>
         <div>
           <span className={styles.eyebrow}><SealCheck size={15} weight="fill" /> Đã xác minh lưu trú</span>
-          <h3 style={{ margin: 0, fontSize: "1.3rem", fontWeight: 900, color: "#1a365d" }}>Đánh giá chỗ ở</h3>
+          <h3 style={{ margin: 0, fontSize: "1.3rem", fontWeight: 900, color: "var(--text)" }}>Đánh giá chỗ ở</h3>
           <p className={styles.muted} style={{ marginTop: 6 }}>Chỉ khách đã hoàn tất kỳ lưu trú qua VivuGo mới đánh giá được.</p>
         </div>
         <ScoreSummary summary={recent?.summary ?? null} noun="đánh giá lưu trú" />
 
-        <div className={styles.form} style={{ borderTop: "1px solid #edf2f7", paddingTop: 20 }}>
-          <span className={styles.fieldLabel} style={{ fontWeight: 800, color: "#1a365d" }}>Kỳ lưu trú của bạn</span>
+        <div className={styles.form} style={{ borderTop: "1px solid var(--border)", paddingTop: 20 }}>
+          <span className={styles.fieldLabel} style={{ fontWeight: 800, color: "var(--text)" }}>Kỳ lưu trú của bạn</span>
           {!viewerId ? (
             <div className={styles.notice}>
               <Info size={18} />

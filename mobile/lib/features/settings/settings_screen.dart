@@ -221,9 +221,17 @@ class _ContactRows extends StatelessWidget {
           label: social.label,
           value: social.url,
           onTap: () {
-            final uri = Uri.tryParse(social.url);
-            if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+            final raw = social.url.trim();
+            final parsed = Uri.tryParse(raw);
+            final uri = (parsed != null && parsed.hasScheme)
+                ? parsed
+                : Uri.tryParse('https://$raw');
+            if (uri != null &&
+                (uri.scheme == 'https' || uri.scheme == 'http') &&
+                uri.host.isNotEmpty) {
               _open(context, uri);
+            } else {
+              showSnack(context, 'Không mở được liên kết.', error: true);
             }
           },
         ),

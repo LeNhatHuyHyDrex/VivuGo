@@ -43,7 +43,9 @@ export default function ProvidersTab({ hub, reload, notify, fail }: Props) {
   const [tests, setTests] = useState<Record<string, { ok: boolean; message: string; latencyMs: number }>>({});
   const [formError, setFormError] = useState('');
 
-  const edit = (p: Provider) =>
+  const edit = (p: Provider) => {
+    setFormError('');
+    setShowKey(false);
     setForm({
       id: p.id,
       displayName: p.displayName,
@@ -55,18 +57,24 @@ export default function ProvidersTab({ hub, reload, notify, fail }: Props) {
       inputPrice: p.inputPricePer1M?.toString() ?? '',
       outputPrice: p.outputPricePer1M?.toString() ?? '',
     });
+  };
 
   const submit = async () => {
     if (!form) return;
     setFormError('');
     if (!form.displayName.trim() || !form.modelId.trim()) return setFormError('Cần tên hiển thị và model.');
+    const inputPrice = form.inputPrice.trim() === '' ? null : Number(form.inputPrice);
+    const outputPrice = form.outputPrice.trim() === '' ? null : Number(form.outputPrice);
+    if ((inputPrice !== null && (!Number.isFinite(inputPrice) || inputPrice < 0)) || (outputPrice !== null && (!Number.isFinite(outputPrice) || outputPrice < 0))) {
+      return setFormError('Giá mỗi 1M token phải là số không âm.');
+    }
     const body: Record<string, unknown> = {
       displayName: form.displayName.trim(),
       modelId: form.modelId.trim(),
       baseUrl: form.baseUrl.trim(),
       customHeaders: parseHeaders(form.headers) ?? {},
-      inputPricePer1M: form.inputPrice === '' ? null : Number(form.inputPrice),
-      outputPricePer1M: form.outputPrice === '' ? null : Number(form.outputPrice),
+      inputPricePer1M: inputPrice,
+      outputPricePer1M: outputPrice,
     };
     // An empty key field on edit keeps the stored key.
     if (form.apiKey) body.apiKey = form.apiKey;
@@ -118,7 +126,7 @@ export default function ProvidersTab({ hub, reload, notify, fail }: Props) {
           <h2 className="text-lg font-extrabold text-vivugo-neutral-900">Nhà cung cấp mô hình LLM</h2>
           <p className="text-sm text-vivugo-neutral-500">API key được giữ ở máy chủ và chỉ hiển thị dạng che. Chọn nút tròn để đặt làm mặc định cho mọi tính năng.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setForm({ ...EMPTY })}>
+        <button type="button" className="btn-primary" onClick={() => { setFormError(''); setShowKey(false); setForm({ ...EMPTY }); }}>
           <Plus size={16} weight="bold" /> Thêm nhà cung cấp
         </button>
       </section>
@@ -151,12 +159,12 @@ export default function ProvidersTab({ hub, reload, notify, fail }: Props) {
                   {isDefault && <span className="badge badge-green">Mặc định</span>}
                   {!p.enabled && <span className="badge badge-red">Đang tắt</span>}
                 </div>
-                <p className="mt-1 text-xs text-vivugo-neutral-500">
+                <p className="mt-1 break-all text-xs text-vivugo-neutral-500">
                   Model ID: <code className="font-mono font-semibold text-vivugo-mint-700">{p.modelId}</code>
                   {p.baseUrl && <> · <span className="font-mono">{p.baseUrl}</span></>}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Toggle checked={p.enabled} label={`Bật/tắt ${p.displayName}`} disabled={busy === p.id} onChange={(enabled) => void run(p.id, () => apiClient.patch(`/ai/control/providers/${p.id}`, { enabled }))} />
                 <button type="button" className="btn-secondary text-xs" onClick={() => void test(p)} disabled={busy === p.id}>
                   <Lightning size={14} weight="fill" className="text-vivugo-amber-500" /> Test kết nối

@@ -200,20 +200,22 @@ export default function PromptTab({ hub, feature, setFeature, reload, notify, fa
             <ul className="space-y-3">
               {visible.map((block) => (
                 <li key={block.id} className="rounded-2xl border border-vivugo-neutral-200 p-4">
-                  <div className="flex items-center gap-3">
-                    <span className={`h-2.5 w-2.5 rounded-full ${block.enabled ? 'bg-vivugo-mint-500' : 'bg-vivugo-neutral-300'}`} />
-                    <p className="flex-1 truncate text-sm font-bold text-vivugo-neutral-900">{block.title}</p>
-                    <span className="badge badge-slate">~{tokens(block.content)} tokens</span>
-                    <Toggle checked={block.enabled} label={`Bật/tắt ${block.title}`} onChange={(enabled) => saveKnowledge(blocks.map((b) => (b.id === block.id ? { ...b, enabled } : b)), enabled ? 'Đã bật khối.' : 'Đã tắt khối.')} />
-                    <button type="button" className="btn-icon h-8 w-8" aria-label="Sửa" onClick={() => setEditing(block)}><PencilSimple size={14} /></button>
-                    <button
-                      type="button"
-                      className="btn-icon danger h-8 w-8"
-                      aria-label="Xóa"
-                      onClick={() => window.confirm(`Xóa khối "${block.title}"?`) && saveKnowledge(blocks.filter((b) => b.id !== block.id), 'Đã xóa khối.')}
-                    >
-                      <Trash size={14} />
-                    </button>
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${block.enabled ? 'bg-vivugo-mint-500' : 'bg-vivugo-neutral-300'}`} />
+                    <p className="min-w-[120px] flex-1 truncate text-sm font-bold text-vivugo-neutral-900">{block.title}</p>
+                    <div className="flex items-center gap-2">
+                      <span className="badge badge-slate">~{tokens(block.content)} tokens</span>
+                      <Toggle checked={block.enabled} label={`Bật/tắt ${block.title}`} onChange={(enabled) => saveKnowledge(blocks.map((b) => (b.id === block.id ? { ...b, enabled } : b)), enabled ? 'Đã bật khối.' : 'Đã tắt khối.')} />
+                      <button type="button" className="btn-icon h-8 w-8" aria-label="Sửa" onClick={() => setEditing(block)}><PencilSimple size={14} /></button>
+                      <button
+                        type="button"
+                        className="btn-icon danger h-8 w-8"
+                        aria-label="Xóa"
+                        onClick={() => window.confirm(`Xóa khối "${block.title}"?`) && saveKnowledge(blocks.filter((b) => b.id !== block.id), 'Đã xóa khối.')}
+                      >
+                        <Trash size={14} />
+                      </button>
+                    </div>
                   </div>
                   <pre className="mt-3 line-clamp-4 max-h-28 overflow-hidden whitespace-pre-wrap rounded-xl bg-vivugo-neutral-50 p-3 font-mono text-xs text-vivugo-neutral-600">{block.content}</pre>
                 </li>

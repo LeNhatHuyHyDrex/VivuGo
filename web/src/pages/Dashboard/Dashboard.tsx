@@ -26,6 +26,7 @@ import { nearestTrip, tripPlanFromSaved } from "./tripPlan";
 import { apiErrorMessage } from "../../utils/apiError";
 import { toast } from "react-toastify";
 import { Link, useSearchParams } from "react-router-dom";
+import { List } from "@phosphor-icons/react";
 
 type DashboardTab = "itineraries" | "favorites" | "reviews" | "weather";
 type TripFilter = "all" | "upcoming" | "completed";
@@ -44,6 +45,7 @@ const Dashboard: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTab>("itineraries");
   const [filter, setFilter] = useState<TripFilter>("all");
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
@@ -155,9 +157,26 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className={`${styles.dashboardLayout} ${isSidebarCollapsed ? styles.collapsed : ""}`}>
-      <Sidebar isCollapsed={isSidebarCollapsed} onToggle={toggleSidebar} />
+      <Sidebar
+        isCollapsed={isSidebarCollapsed}
+        onToggle={toggleSidebar}
+        isMobileOpen={isMobileSidebarOpen}
+        onMobileClose={() => setIsMobileSidebarOpen(false)}
+      />
 
       <main className={styles.mainContent}>
+        <div className={styles.mobileTopBar}>
+          <button
+            type="button"
+            className={styles.mobileMenuBtn}
+            onClick={() => setIsMobileSidebarOpen(true)}
+            aria-label="Mở menu điều hướng"
+          >
+            <List size={22} weight="bold" />
+            <span>Menu</span>
+          </button>
+          <span className={styles.mobileBrand}>DASHBOARD</span>
+        </div>
         <div className={`${styles.pageContent} ${activeTab === "weather" ? styles.weatherPage : ""}`}>
           {activeTab === "itineraries" && (
             <>

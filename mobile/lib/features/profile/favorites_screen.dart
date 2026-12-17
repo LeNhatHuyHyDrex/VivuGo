@@ -96,7 +96,9 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(favoriteRefsProvider);
-        await ref.read(favoriteRefsProvider.future);
+        await ref
+            .read(favoriteRefsProvider.future)
+            .catchError((_) => const <FavoriteRef>[]);
       },
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),

@@ -41,15 +41,9 @@ export class ChatService {
     if (!question) {
       return { reply: 'Bạn hỏi gì về chuyến đi nào?', sources: [], provider: null };
     }
-    const keywords = this.keywords(question);
     let grounded: any[] = [];
     try {
-      const result = await this.tools.execute<any[]>('catalog.search', {
-        city: undefined,
-        q: keywords || undefined,
-        limit: 8,
-      });
-      grounded = (result.data ?? []).slice(0, 6);
+      grounded = await this.ground(question);
     } catch (error) {
       this.logger.warn(`chat grounding failed: ${error instanceof Error ? error.message : 'unknown'}`);
     }
@@ -110,13 +104,59 @@ export class ChatService {
     };
   }
 
-  private keywords(question: string): string {
+  /**
+   * Picks catalog rows for the prompt. A whole sentence never matches as one substring, so
+   * filter by the city/type named in the question and rank that pool by word overlap.
+   * No `city`/`q` is passed down: it would call the paid map providers on every message.
+   */
+  private async ground(question: string): Promise<any[]> {
+    const text = this.plain(question);
+    const city = ['da nang', 'hoi an', 'hue'].find((name) => new RegExp(`\\b${name}\\b`).test(text));
+    const type = /\b(khach san|homestay|resort|cho o|phong nghi|luu tru)\b/.test(text)
+      ? 'ACCOMMODATION'
+      : /\b(an gi|an o dau|quan an|nha hang|hai san|am thuc|cafe|ca phe)\b/.test(text)
+        ? 'RESTAURANT'
+        : /\b(di dau|choi gi|di choi|dia diem|tham quan|canh dep)\b/.test(text)
+          ? 'PLACE'
+          : undefined;
+    const result = await this.tools.execute<any[]>('catalog.search', { type, all: true });
+    let pool = result.data ?? [];
+    if (city) {
+      pool = pool.filter((item) =>
+        this.plain(`${item.location?.city ?? ''} ${item.location?.addressLine ?? ''}`).includes(city)
+      );
+    }
+    const words = this.keywords(question);
+    const score = (item: any) => {
+      const name = ` ${this.plain(item.name ?? '')} `;
+      const about = ` ${this.plain(item.description ?? '')} `;
+      return words.reduce(
+        (sum, word) => sum + (name.includes(` ${word} `) ? 3 : 0) + (about.includes(` ${word} `) ? 1 : 0),
+        0
+      );
+    };
+    // Array sort is stable, so ties keep the catalog ranking order.
+    return [...pool].sort((a, b) => score(b) - score(a)).slice(0, 6);
+  }
+
+  private plain(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/gi, 'd')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  private keywords(question: string): string[] {
     return question
       .toLowerCase()
       .replace(/[^\p{L}\p{N}\s]/gu, ' ')
       .split(/\s+/)
-      .filter((word) => word.length > 2 && !VI_STOPWORDS.has(word))
-      .slice(0, 6)
-      .join(' ');
+      .filter((word) => word.length > 1 && !VI_STOPWORDS.has(word))
+      .map((word) => this.plain(word))
+      .filter((word) => word.length > 1);
   }
 }

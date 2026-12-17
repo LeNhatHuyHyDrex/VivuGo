@@ -323,7 +323,7 @@ class _SurveyFlowState extends ConsumerState<_SurveyFlow> {
       );
     }
     final item = _deck[_index];
-    final ratingText = item.rating == null
+    final ratingText = item.rating == null || item.rating! <= 0
         ? 'Chưa có đánh giá'
         : '★ ${item.rating!.toStringAsFixed(1)}'
             '${item.reviewCount != null && item.reviewCount! > 0 ? ' (${item.reviewCount} đánh giá)' : ''}'

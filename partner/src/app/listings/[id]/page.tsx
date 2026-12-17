@@ -50,6 +50,7 @@ function ListingDetail() {
   }, [refresh]);
 
   const go = (next: TabKey) => {
+    setSaveError('');
     setTab(next);
     router.replace(`/listings/${id}?tab=${next}`, { scroll: false });
   };
@@ -88,7 +89,7 @@ function ListingDetail() {
     );
   }
 
-  const status = LISTING_STATUS[listing.status];
+  const status = LISTING_STATUS[listing.status] ?? { label: listing.status, tone: 'badge-slate' };
   const blocking = readiness.failedRules.filter((r) => r.key !== 'VERIFIED_PARTNER').length;
 
   return (
@@ -104,7 +105,7 @@ function ListingDetail() {
             <span className="badge badge-teal">{typeLabel(listing.type)}</span>
           </div>
           <h1 className="page-title mt-2 truncate">{listing.name}</h1>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-vivugo-neutral-500"><MapPin size={14} /> {listing.address}, {listing.city}</p>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-vivugo-neutral-500"><MapPin size={14} className="shrink-0" /> <span className="min-w-0 break-words">{listing.address}, {listing.city}</span></p>
         </div>
         <div className="text-sm font-semibold text-vivugo-neutral-500">
           {listing.status === 'ACTIVE' || listing.status === 'PENDING_REVIEW' ? null : blocking === 0 ? <span className="text-vivugo-mint-700">✓ Đủ điều kiện gửi duyệt</span> : <span>Còn {blocking} mục cần hoàn thiện</span>}

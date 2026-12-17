@@ -188,7 +188,8 @@ class _TripMapPageState extends State<TripMapPage> {
             left: 0,
             right: 0,
             bottom: MediaQuery.paddingOf(context).bottom + VSpace.md,
-            height: 120,
+            height: (56 + MediaQuery.textScalerOf(context).scale(14) * 5.2)
+                .clamp(128.0, 220.0),
             child: PageView.builder(
               controller: _pager,
               itemCount: widget.stops.length,
@@ -208,24 +209,27 @@ class _TripMapPageState extends State<TripMapPage> {
                           showPlaceholderLabel: false),
                       const SizedBox(width: VSpace.sm),
                       Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                  '${i + 1} · ${p.time}${p.endTime != null ? ' – ${p.endTime}' : ''}',
-                                  style: context.tt.labelSmall
-                                      ?.copyWith(color: stopColor(p.type))),
-                              Text(p.name,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.tt.titleSmall),
-                              Text(
-                                  p.hasCoords
-                                      ? priceLabel(p)
-                                      : 'Chưa có tọa độ',
-                                  style: context.tt.bodySmall),
-                            ]),
+                        child: SingleChildScrollView(
+                          child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                    '${i + 1} · ${p.time}${p.endTime != null ? ' – ${p.endTime}' : ''}',
+                                    style: context.tt.labelSmall
+                                        ?.copyWith(color: stopColor(p.type))),
+                                Text(p.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.tt.titleSmall),
+                                Text(
+                                    p.hasCoords
+                                        ? priceLabel(p)
+                                        : 'Chưa có tọa độ',
+                                    style: context.tt.bodySmall),
+                              ]),
+                        ),
                       ),
                       if (p.hasCoords)
                         VIconButton(

@@ -1,0 +1,339 @@
+{
+ "ms": 15938,
+ "status": 201,
+ "data": {
+  "version": 1,
+  "request": {
+   "destination": "Đà Nẵng",
+   "startDate": "2026-11-20",
+   "endDate": "2026-11-22",
+   "travelers": 2,
+   "budgetMinor": 4000000,
+   "currency": "VND",
+   "preferences": [
+    "CULTURE",
+    "FOOD"
+   ],
+   "transport": "MOTORBIKE"
+  },
+  "lodging": {
+   "entityId": "385bca49-ea9b-4bb3-863f-80a2393ff26e",
+   "title": "Monarque Hotel Danang",
+   "address": "238 Võ Nguyên Giáp",
+   "city": "Da Nang",
+   "lat": 16.066096,
+   "lng": 108.244886,
+   "imageUrl": "https://res.cloudinary.com/dcxiqfxbi/image/upload/v1791713739/vivugo/demo-hotels/monarque-hotel-danang-1.jpg",
+   "rating": null,
+   "slug": "monarque-hotel-danang",
+   "nights": 1,
+   "rooms": 1,
+   "checkInDate": "2026-11-20",
+   "checkOutDate": "2026-11-21",
+   "pricePerNightMinor": 1250000,
+   "totalMinor": 1250000,
+   "costSource": "VND_CATALOG",
+   "isPartner": true,
+   "canBook": true,
+   "source": {
+    "source": "VIVUGO",
+    "freshness": "FRESH",
+    "fetchedAt": "2026-10-11T10:23:27.437Z",
+    "providerRef": "demo-partner-monarque-hotel-danang"
+   }
+  },
+  "days": [
+   {
+    "date": "2026-11-20",
+    "theme": "Biểu tượng Đà Nẵng & Sơn Trà",
+    "rationale": "Các điểm gần nhau ở khu trung tâm và Sơn Trà, phù hợp khám phá văn hóa gắn với ẩm thực địa phương.",
+    "weather": {
+     "condition": "drizzle",
+     "temperatureC": 24.5,
+     "precipitationProbability": 88,
+     "source": {
+      "source": "OPEN_METEO",
+      "freshness": "FRESH",
+      "fetchedAt": "2026-11-11T02:52:08.992Z"
+     }
+    },
+    "items": [
+     {
+      "hours": "Mở cả ngày",
+      "openStatus": "UNKNOWN",
+      "rationale": "Điểm gần chỗ ở nhất trong cụm của ngày (1.9 km)",
+      "entityId": "serpapi-ChIJL1GKWJYZQjERLrEGqlK2kwQ",
+      "title": "Cầu Rồng",
+      "type": "PLACE",
+      "date": "2026-11-20",
+      "startTime": "10:11",
+      "endTime": "11:56",
+      "durationMinutes": 105,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 16.0611042,
+      "lng": 108.2276926,
+      "address": "An Hải, Đà Nẵng 550000, Việt Nam",
+      "city": "Đà Nẵng 550000",
+      "rating": 4.5,
+      "slug": "serpapi-chijl1gkwjyzqjerlregqlk2kwq",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLcoSDf6A0O-PnOCBfHrCgX7IhqWuEsmUUTgjUrOanVUbeej3j-W_JbNC2Nc9JYqapeFnlNnc1-P5imfTBGEOENG_fZQJRJMGAVJZZXzm-E8lrojE250cMQ6PLjqFhCzyxvntLqyr0c1sneK=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 11,
+      "distanceMetersFromPrevious": 1919,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-11T02:52:37.186Z",
+       "providerRef": "ChIJL1GKWJYZQjERLrEGqlK2kwQ"
+      }
+     },
+     {
+      "openStatus": "UNKNOWN",
+      "rationale": "Gần Cầu Rồng (3.1 km) · đúng khung giờ ăn",
+      "entityId": "f08a89b0-4c2c-4d22-9229-8ea4a117bcca",
+      "title": "Bếp Mây Hải Sản Sơn Trà",
+      "type": "RESTAURANT",
+      "date": "2026-11-20",
+      "startTime": "12:11",
+      "endTime": "13:26",
+      "durationMinutes": 75,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 16.0821,
+      "lng": 108.2468,
+      "address": "48 Hoàng Sa, Mân Thái, Sơn Trà",
+      "city": "Đà Nẵng",
+      "rating": null,
+      "slug": "bep-may-hai-san-son-tra-f08a89b0",
+      "imageUrl": "https://res.cloudinary.com/dcxiqfxbi/image/upload/v1791742800/vivugo/restaurants/gumnnvamcb3e2fggop9f.jpg",
+      "travelMinutesFromPrevious": 15,
+      "distanceMetersFromPrevious": 3101,
+      "source": {
+       "source": "VIVUGO",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-10-11T18:20:57.075Z"
+      }
+     },
+     {
+      "hours": "Đang mở cửa · Đóng cửa vào 18:00",
+      "openStatus": "UNKNOWN",
+      "rationale": "Cách Bếp Mây Hải Sản Sơn Trà 1.5 km — gom cùng khu vực",
+      "entityId": "serpapi-ChIJcVJkUPcXQjERsA8_dfySw5E",
+      "title": "Bảo tàng 3D Art In Paradise",
+      "type": "PLACE",
+      "date": "2026-11-20",
+      "startTime": "13:36",
+      "endTime": "15:21",
+      "durationMinutes": 105,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 16.0954282,
+      "lng": 108.2431088,
+      "address": "Lô 10 Trần Nhân Tông, Sơn Trà, Đà Nẵng, Việt Nam",
+      "city": "Đà Nẵng",
+      "rating": 4.4,
+      "slug": "serpapi-chijcvjkupcxqjersa8-dfysw5e",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLdeCZXwTd2F9IhA42J2o6qgZIRv1xB-NhjPTc_zd6u-ggWoFr4yJVHgRhkAPRRfUfU3fUsxayo-YkwR4vT9njaBICBSW2EKfiEqB1EwxViLLQWw-Mq4dR7cH-tWUrp3IQNXBm7X=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 10,
+      "distanceMetersFromPrevious": 1534,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-11T02:52:37.186Z",
+       "providerRef": "ChIJcVJkUPcXQjERsA8_dfySw5E"
+      }
+     },
+     {
+      "hours": "17:00–00:00",
+      "openStatus": "OPEN",
+      "rationale": "Gần Bảo tàng 3D Art In Paradise (4.2 km) · đúng khung giờ ăn",
+      "entityId": "fa640c04-e18e-4f94-8805-d8461485e9c8",
+      "title": "Quán Nhậu Cà Rài",
+      "type": "RESTAURANT",
+      "date": "2026-11-20",
+      "startTime": "18:00",
+      "endTime": "19:15",
+      "durationMinutes": 75,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 16.057587,
+      "lng": 108.242278,
+      "address": "42 An Hải Đông 1, An Hải, Đà Nẵng 550000, Việt Nam",
+      "city": "Da Nang",
+      "rating": 5,
+      "slug": "gm-chijrvfpoqaxqjeriya8ybmftwq",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLfe6Xu-B7l3oPbaxeYqZBeOtYqRDkFlcqoHC9M7K1nCss6v-yMM4-GT9GCfVbJLqvE3Wbl15c0kktdtMDeQKBxRobJ6hpwAb3FeEy8ZrPO_3DVODFd_ueyHsibq0TY2pfGjqfsTtevb81uN=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 19,
+      "distanceMetersFromPrevious": 4209,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJRVfPOQAXQjERIYa8YBmFTWQ"
+      }
+     }
+    ],
+    "returnToLodging": {
+     "minutes": 9,
+     "meters": 986
+    }
+   },
+   {
+    "date": "2026-11-21",
+    "theme": "Văn hóa phố cổ Hội An",
+    "rationale": "Cụm điểm ở Hội An gần nhau, thuận tiện cho trải nghiệm văn hóa và ẩm thực đặc sản.",
+    "weather": {
+     "condition": "drizzle",
+     "temperatureC": 24.5,
+     "precipitationProbability": 75,
+     "source": {
+      "source": "OPEN_METEO",
+      "freshness": "FRESH",
+      "fetchedAt": "2026-11-11T02:52:38.148Z"
+     }
+    },
+    "items": [
+     {
+      "openStatus": "UNKNOWN",
+      "rationale": "Điểm gần chỗ ở nhất trong cụm của ngày (23.0 km)",
+      "entityId": "60dd6c8a-6606-4440-8596-f80363193cb0",
+      "title": "Chợ vải Hội An",
+      "type": "PLACE",
+      "date": "2026-11-21",
+      "startTime": "09:47",
+      "endTime": "11:32",
+      "durationMinutes": 105,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 15.877594,
+      "lng": 108.332344,
+      "address": "V8GJ+XXF, 01 Trần Phú, Old Town, Hội An, Đà Nẵng, Việt Nam",
+      "city": "Hoi An",
+      "rating": 5,
+      "slug": "gm-chijpch-yh8oqjer5lgbszx37by",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLcRsEe5y7rZJHlTvS-t0Rwqb2G_iQ82g02XUOueeynJWnrVayhyOGc0TQ9zlUHl8rBdaErZnJIzL85Pab7FKOPS6AKX13BwEI-WLqoLHk8Xs-xG9NJ6TE3Q6ufmS8RFjrlPX69G=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 77,
+      "distanceMetersFromPrevious": 22951,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJpcH-YH8OQjER5lGBsZx37bY"
+      }
+     },
+     {
+      "hours": "10:00–22:00",
+      "openStatus": "OPEN",
+      "rationale": "Gần Chợ vải Hội An (1.2 km) · đúng khung giờ ăn",
+      "entityId": "87fe250c-5d93-437b-b290-19c3532b6553",
+      "title": "ĐẶC SẢN HỘI AN , QUẢNG NAM :Bánh xèo....",
+      "type": "RESTAURANT",
+      "date": "2026-11-21",
+      "startTime": "11:41",
+      "endTime": "12:56",
+      "durationMinutes": 75,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 15.878595,
+      "lng": 108.320723,
+      "address": "12 18 Tháng 8, Hội An, Đà Nẵng 51000, Việt Nam",
+      "city": "Hoi An",
+      "rating": 5,
+      "slug": "gm-chijnbrkdqapqjer77aqhpsih8s",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLeBb7NpGwOj-vVq9dMbJ6VYrnvFh4WcqwNWBTIhdmjMzBgMzt75z50wq7QAjaHps0eGZrHc2E_odaoOE_UKPt25x-pW0n44F2VL6vFPBJrwfA75aBYEtMUA4Nzbxzvrxqh2VYumjWCb_3SC=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 9,
+      "distanceMetersFromPrevious": 1248,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJnbRKDQAPQjER77aqHpSIH8s"
+      }
+     },
+     {
+      "openStatus": "UNKNOWN",
+      "rationale": "Cách ĐẶC SẢN HỘI AN , QUẢNG NAM :Bánh xèo.... 1.4 km — gom cùng khu vực",
+      "entityId": "e56e586a-c3cc-466a-bd0c-26bcee56efb0",
+      "title": "Giếng cổ Hội an",
+      "type": "PLACE",
+      "date": "2026-11-21",
+      "startTime": "13:06",
+      "endTime": "14:51",
+      "durationMinutes": 105,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 15.876797,
+      "lng": 108.333277,
+      "address": "36 Trần Quý Cáp, Hội An, Đà Nẵng, Việt Nam",
+      "city": "Hoi An",
+      "rating": 5,
+      "slug": "gm-chijmbsyscmpqjerxe2msww-s-s",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLd6x90QcXG41tTfuGeN3XgtGFbiq0r6HSI6omtqIGhMSCIxzezAJ_oEBBGl-6TsFRaN0lG4OmF4cU61EmsRn8h6jZiyfk7q8nxE_GeoRJGakSrTfwQITbkj-NYfygHIYce184c=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 10,
+      "distanceMetersFromPrevious": 1357,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJMbsySCMPQjERXE2MsWw_S-s"
+      }
+     },
+     {
+      "hours": "08:00–22:00",
+      "openStatus": "OPEN",
+      "rationale": "Gần Giếng cổ Hội an (0.9 km) · đúng khung giờ ăn",
+      "entityId": "4ec0984c-0bd2-4e7c-8ae1-0f8119bbfecd",
+      "title": "Đi Chợ",
+      "type": "RESTAURANT",
+      "date": "2026-11-21",
+      "startTime": "18:00",
+      "endTime": "19:15",
+      "durationMinutes": 75,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 15.875763,
+      "lng": 108.324676,
+      "address": "24C La Hối, An Hội, Hội An, Đà Nẵng 563000, Việt Nam",
+      "city": "Hoi An",
+      "rating": 5,
+      "slug": "gm-chijmcjdkgapqjer8p60d71sqoq",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLe_8z8ncpYRon80qA0QvhzzqKZptpZFX8CBemK5yrZppzVMf1v6OcU_jlYZiRvaMujFlgbSVDzlNc7Vg5-OICp2BKG2grFVzvmXKj0bZO7oZocpe8RhsNR8e2hr3NCu1xA8fLfJPpg4gQ=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 8,
+      "distanceMetersFromPrevious": 927,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJmcJDKgAPQjER8P60D71SqoQ"
+      }
+     }
+    ],
+    "returnToLodging": {
+     "minutes": 77,
+     "meters": 22818
+    }
+   }
+  ],
+  "totalEstimatedCostMinor": 1250000,
+  "costBreakdown": {
+   "accommodationMinor": 1250000,
+   "foodMinor": 0,
+   "activitiesMinor": 0,
+   "totalMinor": 1250000
+  },
+  "warnings": [
+   "Ngày 1: khả năng mưa 88% — đã ưu tiên địa điểm trong nhà khi có thể.",
+   "Ngày 2: khả năng mưa 75% — đã ưu tiên địa điểm trong nhà khi có thể.",
+   "Một số mục chưa có giá catalog nên tổng chi phí chỉ là ước tính một phần."
+  ],
+  "generatedAt": "2026-11-11T02:52:49.151Z"
+ }
+}

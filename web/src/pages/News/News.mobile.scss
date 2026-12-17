@@ -19,7 +19,7 @@
 
   @media (max-width: 768px) {
     .pageHeader {
-      padding: 60px 0;
+      padding: calc(72px + 24px) 0 60px;
       h1 {
         font-size: 40px;
       }

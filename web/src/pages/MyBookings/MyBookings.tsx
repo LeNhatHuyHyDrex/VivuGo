@@ -180,7 +180,7 @@ const MyBookings: React.FC = () => {
         ) : anyPaid ? (
           <div className={`${styles.banner} ${styles.success}`} role="status">
             <CheckCircle size={22} weight="fill" />
-            <div><strong>Thanh toán thành công!</strong>Cảm ơn bạn. Đặt phòng đã được ghi nhận và sẽ sớm được đối tác xác nhận.</div>
+            <div><strong>Thanh toán thành công!</strong>Cảm ơn bạn. Đặt phòng đã được xác nhận.</div>
           </div>
         ) : null)}
         {paymentParam === "cancel" && (
@@ -254,6 +254,7 @@ const MyBookings: React.FC = () => {
                 <span className={styles.chip} data-tone={chipTone}>
                   <StatusIcon tone={chipTone} /> {holdExpired ? "Hết hạn giữ phòng" : BOOKING_STATUS_LABEL[booking.status] ?? booking.status}
                 </span>
+                {booking.demoPayment && <span className={styles.chip} data-tone="pending">Thanh toán thử · không trừ tiền</span>}
               </div>
 
               <div className={styles.meta}>

@@ -88,18 +88,17 @@ export default function AdminRestaurantsPage() {
   }, [load]);
 
   useEffect(() => {
-    if (view !== 'reservations' || reservations) return;
     apiClient
       .get<{ data: Reservation[] }>('/admin/reservations')
       .then((r) => setReservations(r.data))
-      .catch((caught) => {
+      .catch(() => {
         setReservations([]);
-        setError(describe(caught, 'Không tải được đơn đặt bàn.'));
       });
-  }, [view, reservations]);
+  }, []);
 
   const open = async (id: string) => {
     setReason('');
+    setError('');
     try {
       setDetail((await apiClient.get<{ data: Detail }>(`/admin/restaurants/${id}`)).data);
     } catch (caught) {
@@ -145,9 +144,9 @@ export default function AdminRestaurantsPage() {
       <PageHeader title="Nhà hàng & đặt bàn" subtitle="Duyệt nhà hàng đối tác trước khi họ nhận đặt bàn, và theo dõi mọi yêu cầu đặt bàn." />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Chờ duyệt" value={counts.PENDING_REVIEW ?? 0} icon={<Clock size={18} weight="fill" />} tone="amber" onClick={() => { setView('restaurants'); setStatus('PENDING_REVIEW'); }} active={view === 'restaurants' && status === 'PENDING_REVIEW'} />
-        <StatCard label="Đang nhận khách" value={counts.ACTIVE ?? 0} icon={<SealCheck size={18} weight="fill" />} tone="green" onClick={() => { setView('restaurants'); setStatus('ACTIVE'); }} active={view === 'restaurants' && status === 'ACTIVE'} />
-        <StatCard label="Nháp / từ chối" value={(counts.DRAFT ?? 0) + (counts.REJECTED ?? 0)} icon={<Prohibit size={18} weight="bold" />} tone="slate" onClick={() => { setView('restaurants'); setStatus('DRAFT'); }} active={view === 'restaurants' && status === 'DRAFT'} />
+        <StatCard label="Chờ duyệt" value={data ? (counts.PENDING_REVIEW ?? 0) : '—'} icon={<Clock size={18} weight="fill" />} tone="amber" onClick={() => { setView('restaurants'); setStatus('PENDING_REVIEW'); }} active={view === 'restaurants' && status === 'PENDING_REVIEW'} />
+        <StatCard label="Đang nhận khách" value={data ? (counts.ACTIVE ?? 0) : '—'} icon={<SealCheck size={18} weight="fill" />} tone="green" onClick={() => { setView('restaurants'); setStatus('ACTIVE'); }} active={view === 'restaurants' && status === 'ACTIVE'} />
+        <StatCard label="Nháp / từ chối" value={data ? (counts.DRAFT ?? 0) + (counts.REJECTED ?? 0) : '—'} icon={<Prohibit size={18} weight="bold" />} tone="slate" onClick={() => { setView('restaurants'); setStatus((counts.DRAFT ?? 0) > 0 || (counts.REJECTED ?? 0) === 0 ? 'DRAFT' : 'REJECTED'); }} active={view === 'restaurants' && (status === 'DRAFT' || status === 'REJECTED')} />
         <StatCard label="Đơn đặt bàn" value={reservations ? reservations.length : '—'} icon={<ForkKnife size={18} weight="fill" />} tone="violet" onClick={() => setView('reservations')} active={view === 'reservations'} />
       </div>
 
@@ -166,7 +165,7 @@ export default function AdminRestaurantsPage() {
               <button type="button" className="seg-item" aria-pressed={status === ''} onClick={() => setStatus('')}>Tất cả</button>
               {(['PENDING_REVIEW', 'ACTIVE', 'DRAFT', 'REJECTED', 'SUSPENDED'] as Status[]).map((s) => <button key={s} type="button" className="seg-item" aria-pressed={status === s} onClick={() => setStatus(s)}>{STATUS[s].text}</button>)}
             </div>
-            <form className="relative min-w-[240px] flex-1" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
+            <form className="relative min-w-0 flex-1 sm:min-w-[240px]" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
               <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
               <input className="input-field pl-10" placeholder="Tên nhà hàng hoặc thành phố… (Enter)" value={q} onChange={(e) => setQ(e.target.value)} />
             </form>
@@ -254,7 +253,7 @@ export default function AdminRestaurantsPage() {
                   {detail.media.some((m) => m.moderationState === 'PENDING') && <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={() => void moderate(detail.media.filter((m) => m.moderationState === 'PENDING').map((m) => m.id), 'APPROVED')}><CheckCircle size={14} weight="fill" /> Duyệt tất cả ảnh chờ</button>}
                 </div>
                 {detail.media.length === 0 ? <p className="rounded-2xl border border-dashed border-vivugo-neutral-300 p-6 text-center text-sm text-vivugo-neutral-500">Chưa có ảnh</p> : (
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
                     {detail.media.map((m) => (
                       <div key={m.id} className="relative aspect-[4/3] overflow-hidden rounded-xl bg-vivugo-neutral-100">
                         <img src={m.url} alt="" className="h-full w-full object-cover" />

@@ -197,6 +197,51 @@ describe('CatalogService', () => {
     }
   });
 
+  it('does not spend a paid search when our own data already answers', async () => {
+    const previousKey = process.env.SERPAPI_API_KEY;
+    process.env.SERPAPI_API_KEY = 'test-key';
+    const fetchMock = jest.spyOn(global, 'fetch');
+    const place = (n: number) => ({
+      id: `place-${n}`, slug: `bien-${n}`, name: `Biển ${n}`, description: '', lat: 16, lng: 108,
+      addressLine: `Đường ${n}`, city: 'Da Nang', source: 'MANUAL_IMPORT', externalId: `p${n}`,
+      sourceFetchedAt: new Date(), freshness: 'FRESH', ratingAvg: null, ratingCount: null,
+      status: 'ACTIVE', deletedAt: null,
+    });
+    const prismaMock = {
+      place: { findMany: jest.fn().mockResolvedValue([place(1), place(2), place(3)]) },
+      restaurant: { findMany: jest.fn().mockResolvedValue([]) },
+      accommodation: { findMany: jest.fn().mockResolvedValue([]) },
+      mediaAsset: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+
+    try {
+      const response = await new CatalogService(prismaMock as never).listPersisted({ city: 'Đà Nẵng' });
+      expect(response.data).toHaveLength(3);
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      fetchMock.mockRestore();
+      if (previousKey === undefined) delete process.env.SERPAPI_API_KEY;
+      else process.env.SERPAPI_API_KEY = previousKey;
+    }
+  });
+
+  it('pauses paid search after the provider refuses (quota used up)', async () => {
+    const previousKey = process.env.SERPAPI_API_KEY;
+    process.env.SERPAPI_API_KEY = 'test-key';
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: false, status: 429 } as Response);
+
+    try {
+      const catalog = new CatalogService();
+      await catalog.listPersisted({ q: 'zzz khong co 1' });
+      await catalog.listPersisted({ q: 'zzz khong co 2' });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      fetchMock.mockRestore();
+      if (previousKey === undefined) delete process.env.SERPAPI_API_KEY;
+      else process.env.SERPAPI_API_KEY = previousKey;
+    }
+  });
+
   it('maps explicit SerpApi prices to reference pricing without converting', async () => {
     const previousKey = process.env.SERPAPI_API_KEY;
     process.env.SERPAPI_API_KEY = 'test-key';

@@ -662,6 +662,9 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen> {
                     setState(() => _day = d);
                   },
                   background: context.vc.bg,
+                  extent:
+                      (26 + MediaQuery.textScalerOf(context).scale(14) * 3.6)
+                          .clamp(76.0, 180.0),
                 ),
               ),
               SliverPadding(
@@ -925,7 +928,8 @@ class _Header extends StatelessWidget {
     final total = totalTripCost(state);
     final over = m.budget > 0 && total > m.budget;
     final top = MediaQuery.paddingOf(context).top;
-    const expanded = 210.0;
+    final expanded = (164.0 + MediaQuery.textScalerOf(context).scale(14) * 6.0)
+        .clamp(248.0, 340.0);
     return SliverAppBar(
       pinned: true,
       expandedHeight: expanded,
@@ -973,13 +977,17 @@ class _Header extends StatelessWidget {
               Positioned(
                 left: VSpace.gutter,
                 right: VSpace.gutter,
+                top: top + kToolbarHeight,
                 bottom: VSpace.md,
                 child: Opacity(
                   opacity: t,
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+                  child: SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    reverse: true,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                         Wrap(spacing: 6, runSpacing: 6, children: [
                           if (!saved)
                             const _HeaderPill(
@@ -1049,6 +1057,7 @@ class _Header extends StatelessWidget {
                           ),
                         ),
                       ]),
+                  ),
                 ),
               ),
           ]),
@@ -1073,20 +1082,25 @@ class _DaysBar extends SliverPersistentHeaderDelegate {
       {required this.state,
       required this.day,
       required this.onDay,
-      required this.background});
+      required this.background,
+      required this.extent});
   final ItineraryState state;
   final int day;
   final ValueChanged<int> onDay;
   final Color background;
+  final double extent;
 
   @override
-  double get minExtent => 76;
+  double get minExtent => extent;
   @override
-  double get maxExtent => 76;
+  double get maxExtent => extent;
 
   @override
   bool shouldRebuild(_DaysBar old) =>
-      old.state != state || old.day != day || old.background != background;
+      old.state != state ||
+      old.day != day ||
+      old.background != background ||
+      old.extent != extent;
 
   @override
   Widget build(

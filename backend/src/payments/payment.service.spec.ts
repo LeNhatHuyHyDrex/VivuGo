@@ -50,7 +50,7 @@ function paymentRow(over: Record<string, unknown> = {}) {
 
 describe('PaymentService (Prisma-backed)', () => {
   let prisma: Record<string, any>;
-  let bookings: { get: jest.Mock; markPaid: jest.Mock };
+  let bookings: { get: jest.Mock; markPaid: jest.Mock; confirm: jest.Mock };
   let payments: PaymentService;
 
   const sign = (raw: string) => createHmac('sha256', CHECKSUM_KEY).update(raw).digest('hex');
@@ -63,7 +63,9 @@ describe('PaymentService (Prisma-backed)', () => {
         findMany: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      systemSetting: { findUnique: jest.fn().mockResolvedValue(null), upsert: jest.fn() },
       paymentWebhookEvent: {
         create: jest.fn(),
         update: jest.fn(),
@@ -74,6 +76,7 @@ describe('PaymentService (Prisma-backed)', () => {
     bookings = {
       get: jest.fn().mockResolvedValue(booking()),
       markPaid: jest.fn().mockResolvedValue(booking({ status: 'PAID' })),
+      confirm: jest.fn().mockResolvedValue(booking({ status: 'CONFIRMED' })),
     };
     payments = new PaymentService(
       config({ PAYOS_CHECKSUM_KEY: CHECKSUM_KEY, PAYMENT_ENVIRONMENT: 'mock' }),
@@ -364,6 +367,79 @@ describe('PaymentService (Prisma-backed)', () => {
     });
   });
 
+  describe('payment mode and demo checkout', () => {
+    const view = (over: Record<string, unknown> = {}) => paymentRow({ provider: 'MOCK', ...over });
+    const tokenFrom = async () => {
+      prisma.payment.findFirst.mockResolvedValueOnce(null);
+      prisma.payment.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) =>
+        paymentRow({ ...data, amountMinor: 2500000n })
+      );
+      const created = await payments.create({ bookingId: 'booking-1', userId: USER_ID }, 'k');
+      return { created, token: new URL(created.checkoutUrl!).searchParams.get('t')! };
+    };
+
+    it('defaults to DEMO and hands out a demo checkout instead of PayOS', async () => {
+      const fetchSpy = jest.spyOn(global, 'fetch');
+      const { created } = await tokenFrom();
+
+      expect(await payments.getMode()).toBe('DEMO');
+      expect(created.provider).toBe('MOCK');
+      expect(created.checkoutUrl).toContain('/demo-pay/');
+      expect(created.qrPayload).toContain('scan=1');
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    });
+
+    it('pays the booking once the signed demo link is confirmed', async () => {
+      const { created, token } = await tokenFrom();
+      prisma.payment.findUnique.mockResolvedValue(view({ id: created.id }));
+
+      await payments.demoConfirm(created.id, token);
+
+      expect(bookings.markPaid).toHaveBeenCalledWith('booking-1', 'demo:1234567890');
+      expect(bookings.confirm).toHaveBeenCalledWith('booking-1');
+    });
+
+    it('rejects a forged demo link', async () => {
+      await expect(payments.demoConfirm('payment-1', 'guess')).rejects.toThrow('không hợp lệ');
+      expect(prisma.payment.findUnique).not.toHaveBeenCalled();
+      expect(bookings.markPaid).not.toHaveBeenCalled();
+    });
+
+    it('stops accepting demo confirmations once real payment is switched on', async () => {
+      const { created, token } = await tokenFrom();
+      prisma.payment.findUnique.mockResolvedValue(view({ id: created.id }));
+      prisma.systemSetting.findUnique.mockResolvedValue({ value: { mode: 'REAL' } });
+
+      await expect(payments.demoConfirm(created.id, token)).rejects.toThrow(ConflictException);
+      expect(bookings.markPaid).not.toHaveBeenCalled();
+    });
+
+    it('does not settle twice when two confirmations race', async () => {
+      const { created, token } = await tokenFrom();
+      prisma.payment.findUnique.mockResolvedValue(view({ id: created.id }));
+      prisma.payment.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      await payments.demoConfirm(created.id, token);
+
+      expect(bookings.markPaid).not.toHaveBeenCalled();
+    });
+
+    it('refuses to switch to REAL without PayOS keys', async () => {
+      await expect(payments.setMode('REAL', USER_ID)).rejects.toThrow('PayOS');
+      expect(prisma.systemSetting.upsert).not.toHaveBeenCalled();
+    });
+
+    it('stores the switch and audits it', async () => {
+      await payments.setMode('DEMO', USER_ID);
+
+      expect(prisma.systemSetting.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { key: 'payment.mode' } })
+      );
+      expect(prisma.auditLog.create).toHaveBeenCalled();
+    });
+  });
+
   describe('PayOS provider', () => {
     let payos: PaymentService;
     const fetchMock = jest.fn();
@@ -372,6 +448,7 @@ describe('PaymentService (Prisma-backed)', () => {
 
     beforeEach(() => {
       fetchMock.mockReset();
+      prisma.systemSetting.findUnique.mockResolvedValue({ value: { mode: 'REAL' } });
       jest.spyOn(global, 'fetch').mockImplementation(fetchMock as unknown as typeof fetch);
       payos = new PaymentService(
         config({
@@ -417,6 +494,29 @@ describe('PaymentService (Prisma-backed)', () => {
 
       expect(result?.status).toBe('SUCCESS');
       expect(bookings.markPaid).toHaveBeenCalledWith('booking-1', 'payos:1234567890');
+      expect(bookings.confirm).toHaveBeenCalledWith('booking-1');
+    });
+
+    it('settles held orders from the background poll', async () => {
+      prisma.payment.findMany.mockResolvedValueOnce([paymentRow()]);
+      reply({ status: 'PAID' });
+      prisma.payment.update.mockResolvedValue(paymentRow({ status: 'SUCCESS' }));
+
+      await payos.syncPending();
+
+      expect(bookings.confirm).toHaveBeenCalledWith('booking-1');
+    });
+
+    it('accepts a webhook signed the way PayOS signs it', async () => {
+      const data = { orderCode: 1234567890, amount: 2500000, code: '00', desc: 'success', reference: 'FT1', counterAccountName: null };
+      const signature = sign('amount=2500000&code=00&counterAccountName=&desc=success&orderCode=1234567890&reference=FT1');
+      prisma.paymentWebhookEvent.create.mockResolvedValue({ id: 'event-1' });
+      prisma.payment.findFirst.mockResolvedValueOnce(paymentRow());
+      prisma.payment.update.mockResolvedValue(paymentRow({ status: 'SUCCESS' }));
+
+      await expect(payos.payosWebhook(data, signature)).resolves.toEqual({ status: 'ok' });
+      expect(bookings.markPaid).toHaveBeenCalledWith('booking-1', 'FT1');
+      await expect(payos.payosWebhook(data, 'bad')).rejects.toThrow(UnauthorizedException);
     });
 
     it('marks the payment failed when the customer cancels at PayOS', async () => {

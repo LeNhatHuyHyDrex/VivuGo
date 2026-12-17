@@ -226,7 +226,8 @@ export async function cloudinaryUpload(
   options: UploadOptions = {}
 ): Promise<CloudinaryUploadResult> {
   if (file.size > ticket.maxBytes) throw new Error('Ảnh vượt quá dung lượng cho phép.');
-  const format = file.name.split('.').pop()?.toLowerCase();
+  const rawFormat = file.name.split('.').pop()?.toLowerCase();
+  const format = rawFormat === 'jpeg' && !ticket.allowedFormats.includes('jpeg') && ticket.allowedFormats.includes('jpg') ? 'jpg' : rawFormat;
   if (!format || !ticket.allowedFormats.includes(format)) throw new Error('Định dạng ảnh chưa được hỗ trợ.');
   const formData = new FormData();
   formData.append('file', file);

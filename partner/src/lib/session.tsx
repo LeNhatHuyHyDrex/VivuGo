@@ -93,16 +93,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<SessionProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
+  const sessionSeq = useRef(0);
 
-  const establishSession = useCallback(async () => {
+  const establishSession = useCallback(async (seq: number) => {
     try {
       const payload = await apiClient.post<{ data: SessionProfile }>('/auth/session');
-      if (!mounted.current) return;
+      if (!mounted.current || seq !== sessionSeq.current) return;
       setProfile(payload.data);
       setError(null);
       setStatus('authenticated');
     } catch (caught) {
-      if (!mounted.current) return;
+      if (!mounted.current || seq !== sessionSeq.current) return;
       setProfile(null);
       setError(describeSessionError(caught));
       setStatus('error');
@@ -113,6 +114,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     mounted.current = true;
     const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
       if (!mounted.current) return;
+      const seq = ++sessionSeq.current;
       if (!user) {
         setProfile(null);
         setError(null);
@@ -122,7 +124,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       setError(null);
       setStatus('loading');
-      void establishSession();
+      void establishSession(seq);
     });
     return () => {
       mounted.current = false;
@@ -152,10 +154,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOutNow = useCallback(async () => {
-    await signOut(firebaseAuth);
+    sessionSeq.current += 1;
+    try {
+      await signOut(firebaseAuth);
+    } finally {
+      if (mounted.current) {
+        setProfile(null);
+        setError(null);
+        setStatus('unauthenticated');
+      }
+    }
   }, []);
 
   const reload = useCallback(async () => {
+    const seq = ++sessionSeq.current;
     if (!firebaseAuth.currentUser) {
       setProfile(null);
       setError(null);
@@ -164,7 +176,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     setStatus('loading');
     setError(null);
-    await establishSession();
+    await establishSession(seq);
   }, [establishSession]);
 
   const value = useMemo<SessionContextValue>(

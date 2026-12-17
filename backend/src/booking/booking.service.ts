@@ -51,6 +51,7 @@ const DEMO_ROOM_FALLBACK = {
 const BOOKING_INCLUDE = {
   statusEvents: { orderBy: { createdAt: 'asc' } },
   accommodation: { select: { name: true, slug: true } },
+  payments: { where: { status: 'SUCCESS' }, select: { provider: true } },
 } satisfies Prisma.BookingInclude;
 
 type BookingRow = Prisma.BookingGetPayload<{ include: typeof BOOKING_INCLUDE }>;
@@ -613,6 +614,7 @@ export class BookingService implements OnModuleInit, OnModuleDestroy {
       completedAt: row.completedAt?.toISOString(),
       cancelledAt: row.cancelledAt?.toISOString(),
       cancelReason: row.cancelReason ?? undefined,
+      demoPayment: row.payments?.some((payment) => payment.provider === 'MOCK') ?? false,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };

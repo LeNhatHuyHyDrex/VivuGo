@@ -283,7 +283,7 @@ const Planner: React.FC = () => {
         <div className={styles.badge}>AI-Powered Travel</div>
         <h1>Thiết kế hành trình <br/><span>cá nhân hóa</span></h1>
         <p>
-          Hệ thống AI thông minh sẽ phân tích hàng triệu dữ liệu để tạo ra 
+          Hệ thống AI thông minh sẽ phân tích dữ liệu địa điểm, thời tiết và sở thích của bạn để tạo ra 
           lịch trình du lịch hoàn hảo nhất dành riêng cho bạn.
         </p>
       </header>
@@ -430,8 +430,8 @@ const Planner: React.FC = () => {
             </VoltageButton>
             <div className={styles.trustRow}>
               <span><ShieldCheck size={18} weight="fill" /> Bảo mật thông tin</span>
-              <span><Clock size={18} weight="fill" /> Tiết kiệm 2 giờ tìm kiếm</span>
-              <span><Sparkle size={18} weight="fill" /> 100% Cá nhân hóa</span>
+              <span><Clock size={18} weight="fill" /> Lên kế hoạch nhanh gọn</span>
+              <span><Sparkle size={18} weight="fill" /> Cá nhân hóa theo sở thích</span>
             </div>
           </div>
         </main>

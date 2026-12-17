@@ -13,7 +13,7 @@ const AUTH_CONFIG: AuthConfig = {
     features: [
       { icon: <Sparkle weight="duotone" />, text: "Lên kế hoạch chuyến đi chỉ trong giây lát" },
       { icon: <UsersThree weight="duotone" />, text: "Chia sẻ và lưu trữ hành trình cá nhân" },
-      { icon: <ShieldCheck weight="duotone" />, text: "Nhận gợi ý địa điểm chính xác từ chuyên gia AI" },
+      { icon: <ShieldCheck weight="duotone" />, text: "Nhận gợi ý địa điểm hợp sở thích từ trợ lý AI" },
     ]
   },
   login: {

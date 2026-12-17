@@ -60,9 +60,9 @@ export function StatCard({
     >
       <div className="flex items-start justify-between gap-3">
         <p className="label">{label}</p>
-        {icon && <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${TONE[tone]}`}>{icon}</span>}
+        {icon && <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${TONE[tone]}`}>{icon}</span>}
       </div>
-      <p className="-mt-2 text-[2.1rem] font-extrabold leading-none tracking-tight text-vivugo-neutral-900">{value}</p>
+      <p className="mt-3 break-words text-2xl font-extrabold leading-none tracking-tight text-vivugo-neutral-900 sm:text-[1.75rem] 2xl:text-[2.1rem]">{value}</p>
       {(chip || hint) && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {chip}
@@ -114,6 +114,9 @@ export function Toggle({ checked, onChange, disabled, label }: { checked: boolea
 
 /** Grouped bar chart (SVG, no dependency). Series values align with `labels`. */
 export function BarChart({ labels, series, height = 220 }: { labels: string[]; series: Array<{ name: string; color: string; values: number[] }>; height?: number }) {
+  if (labels.length === 0) {
+    return <p className="py-12 text-center text-sm text-vivugo-neutral-500">Chưa có dữ liệu biểu đồ.</p>;
+  }
   const max = Math.max(1, ...series.flatMap((s) => s.values));
   const step = Math.ceil(max / 4);
   const top = step * 4;
@@ -130,8 +133,8 @@ export function BarChart({ labels, series, height = 220 }: { labels: string[]; s
           const y = 8 + plotH - (plotH * i) / 4;
           return (
             <g key={i}>
-              <line x1={left} x2={width} y1={y} y2={y} stroke="#EEF2F7" strokeDasharray={i === 0 ? undefined : '3 4'} />
-              <text x={left - 8} y={y + 3} textAnchor="end" fontSize="10" fill="#94A3B8">{step * i}</text>
+              <line x1={left} x2={width} y1={y} y2={y} stroke="rgb(var(--n-200))" strokeDasharray={i === 0 ? undefined : '3 4'} />
+              <text x={left - 8} y={y + 3} textAnchor="end" fontSize="10" fill="rgb(var(--n-400))">{step * i}</text>
             </g>
           );
         })}
@@ -149,7 +152,7 @@ export function BarChart({ labels, series, height = 220 }: { labels: string[]; s
                 );
               })}
               {(labels.length <= 14 ? i % 2 === 0 : i % 4 === 0) && (
-                <text x={left + i * groupW + groupW / 2} y={height - 6} textAnchor="middle" fontSize="10" fill="#94A3B8">{label}</text>
+                <text x={left + i * groupW + groupW / 2} y={height - 6} textAnchor="middle" fontSize="10" fill="rgb(var(--n-400))">{label}</text>
               )}
             </g>
           );
@@ -175,7 +178,7 @@ export function Donut({ parts, size = 180, center, caption }: { parts: Array<{ l
   return (
     <div className="relative mx-auto" style={{ width: size, height: size }}>
       <svg viewBox="0 0 180 180" className="h-full w-full -rotate-90">
-        <circle cx="90" cy="90" r={r} fill="none" stroke="#EEF2F7" strokeWidth="22" />
+        <circle cx="90" cy="90" r={r} fill="none" stroke="rgb(var(--n-100))" strokeWidth="22" />
         {total > 0 &&
           parts.map((p) => {
             const len = (p.value / total) * c;
@@ -184,8 +187,8 @@ export function Donut({ parts, size = 180, center, caption }: { parts: Array<{ l
             return el;
           })}
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-2xl font-extrabold text-vivugo-neutral-900">{center}</span>
+      <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+        <span className="max-w-full truncate text-xl font-extrabold text-vivugo-neutral-900">{center}</span>
         {caption && <span className="text-[0.5625rem] font-extrabold uppercase tracking-[0.14em] text-vivugo-neutral-400">{caption}</span>}
       </div>
     </div>

@@ -655,9 +655,19 @@ class _LocationCard extends StatelessWidget {
                   compact: true,
                   variant: VButtonVariant.outline,
                   onPressed: () {
-                    final w = item.website!;
-                    _open(context,
-                        Uri.parse(w.startsWith('http') ? w : 'https://$w'));
+                    final raw = item.website!.trim();
+                    final parsed = Uri.tryParse(raw);
+                    final uri = (parsed != null && parsed.hasScheme)
+                        ? parsed
+                        : Uri.tryParse('https://$raw');
+                    if (uri == null ||
+                        (uri.scheme != 'https' && uri.scheme != 'http') ||
+                        uri.host.isEmpty) {
+                      showSnack(context, 'Không mở được liên kết.',
+                          error: true);
+                      return;
+                    }
+                    _open(context, uri);
                   },
                 ),
             ]),

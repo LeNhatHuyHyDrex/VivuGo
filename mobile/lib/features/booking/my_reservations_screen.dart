@@ -64,7 +64,12 @@ class _List extends ConsumerWidget {
                   ])
             : ListView.separated(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(VSpace.gutter),
+                padding: EdgeInsets.fromLTRB(
+                  VSpace.gutter,
+                  VSpace.gutter,
+                  VSpace.gutter,
+                  VSpace.gutter + MediaQuery.paddingOf(context).bottom,
+                ),
                 itemCount: list.length,
                 separatorBuilder: (_, __) => const SizedBox(height: VSpace.sm),
                 itemBuilder: (_, i) {
@@ -192,8 +197,27 @@ class _ReservationCardState extends ConsumerState<ReservationCard> {
                 icon: Icons.call_rounded,
                 compact: true,
                 variant: VButtonVariant.ghost,
-                onPressed: () =>
-                    launchUrl(Uri(scheme: 'tel', path: r.restaurantPhone)),
+                onPressed: () async {
+                  final phone =
+                      r.restaurantPhone!.replaceAll(RegExp(r'[^\d+]'), '');
+                  if (phone.isEmpty) {
+                    showSnack(context, 'Không mở được ứng dụng gọi điện.',
+                        error: true);
+                    return;
+                  }
+                  try {
+                    final ok = await launchUrl(Uri(scheme: 'tel', path: phone));
+                    if (!ok && context.mounted) {
+                      showSnack(context, 'Không mở được ứng dụng gọi điện.',
+                          error: true);
+                    }
+                  } catch (_) {
+                    if (context.mounted) {
+                      showSnack(context, 'Không mở được ứng dụng gọi điện.',
+                          error: true);
+                    }
+                  }
+                },
               ),
             if (r.canCancel)
               VButton(

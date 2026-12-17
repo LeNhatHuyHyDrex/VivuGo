@@ -106,24 +106,6 @@ export class BookingController {
     return { data: await this.bookingService.list(user.id) };
   }
 
-  @Post('bookings/:id/pay')
-  @ApiBearerAuth()
-  @UseGuards(FirebaseAuthGuard)
-  @RequirePermissions('payment.create.own')
-  async paid(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    await this.bookingService.get(id, user.id);
-    return { data: await this.bookingService.markPaid(id) };
-  }
-
-  @Post('bookings/:id/confirm')
-  @ApiBearerAuth()
-  @UseGuards(FirebaseAuthGuard)
-  @RequirePermissions('booking.read.own')
-  async confirm(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    await this.bookingService.get(id, user.id);
-    return { data: await this.bookingService.confirm(id) };
-  }
-
   @Post('bookings/:id/cancel')
   @ApiBearerAuth()
   @UseGuards(FirebaseAuthGuard)

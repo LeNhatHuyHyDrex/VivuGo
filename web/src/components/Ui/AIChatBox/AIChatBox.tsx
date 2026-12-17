@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../../context/SessionContext';
 import { useSiteSettings } from '../../../context/SiteSettingsContext';
 import styles from './AIChatBox.module.scss';
@@ -145,6 +146,7 @@ const AILogo: React.FC<{ size?: number; className?: string }> = ({ size = 28, cl
 );
 
 const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) => {
+  const navigate = useNavigate();
   const { chatbotGreeting } = useSiteSettings();
   // Greeting text is managed in Admin → Trung tâm AI / Thương hiệu & nội dung.
   const WELCOME = useMemo<Message>(() => ({ ...WELCOME_MESSAGE, text: chatbotGreeting || WELCOME_MESSAGE.text }), [chatbotGreeting]);
@@ -617,7 +619,17 @@ const AIChatBox: React.FC<AIChatBoxProps> = ({ itineraryId: propItineraryId }) =
                                 <div className={styles.hContent}>
                                   <strong>{h.name}</strong>
                                   <p>{h.address || "Địa chỉ đang được cập nhật..."}</p>
-                                  <button className={styles.viewHBtn}>Xem chi tiết</button>
+                                  <button
+                                    type="button"
+                                    className={styles.viewHBtn}
+                                    onClick={() => {
+                                      if (h.slug) navigate(`/catalog/${encodeURIComponent(h.slug)}`);
+                                      else navigate(`/stays?q=${encodeURIComponent(h.name || '')}`);
+                                      setIsOpen(false);
+                                    }}
+                                  >
+                                    Xem chi tiết
+                                  </button>
                                 </div>
                               </div>
                             ))}

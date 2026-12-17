@@ -37,7 +37,7 @@
 
   &:hover:not(.active) {
     background: var(--surface-2);
-    color: #2d3748;
+    color: var(--text);
   }
 
   &.active {

@@ -1002,3 +1002,48 @@ Remaining items from this entry were completed in C-2026-10-12-PARTNER-PORTAL be
 - Redeploy backend: tar backend (no node_modules/dist/.env) → /opt/vivugo/backend → npm install, npx prisma generate, npm run build, pm2 restart vivugo-api. Frontends: `vercel deploy --prod` in web/, admin/, partner/.
 - Release APK built with API_BASE_URL=https://api.103-241-43-26.sslip.io (docs/release/, gitignored).
 - Owner TODO: Firebase Auth authorized domains (+ Google OAuth origins) for the 3 vercel.app domains; AI provider reachable from VPS (9Router runs only on the laptop); optional nightly pg_dump backup.
+
+## 2026-11-11 — Báo cáo DACN2 3 chương + slide (Claude Code)
+- `docs/BaoCao_word/Bao-cao-DACN2-VivuGo-3chuong.docx` (+ .pdf, 62 trang): Chương 1 cơ sở lý thuyết, Chương 2 phân tích thiết kế, Chương 3 triển khai (3.2 xây dựng AI: Planner, ranker, độ chính xác, kiểm thử thực tế; 3.3 web + mobile; 3.4 kiểm thử; 3.5 triển khai). Dựng bằng `build_report.py` từ bản gốc (giữ bìa, mục lục, ảnh chụp màn hình), cập nhật mục lục/danh mục bằng `update_fields.ps1` (Word COM). Bản gốc `Bao-cao-DACN2-VivuGo.docx` không bị sửa.
+- Sơ đồ vẽ lại tại `docs/BaoCao_word/diagrams_v2/` (HTML+SVG engine `src/diagram.js` + Mermaid, render bằng Edge qua Playwright, chữ ~9–10pt khi in): use case tách 2 hình, ERD tách 2 hình, lớp tách 2 hình. Các file `diagrams/*.drawio` cũ bị lưu hỏng dấu thành "?" — không dùng nữa.
+- Sửa sai lệch so với bản cũ: C được chọn là 10 (không phải 0,1); triển khai thực tế là PM2 + Caddy trên VPS (không phải Docker + Nginx), pg_dump hằng đêm là tùy chọn.
+- Kiểm thử thực tế phần AI trên production (`diagrams_v2/realtest/`): recommendations clear/rain, ảnh hưởng hồ sơ (văn hóa: hạng TB 19 → 9,1), AI Planner 2 ngày Đà Nẵng 15,9 s. Test: backend 602/602, Flutter 156/156, pytest 22/22.
+- Slide: `docs/BaoCao_word/Slide-DACN2-VivuGo.pptx` (18 slide, `build_slides.js`, pptxgenjs).
+- Còn lại: `ml/vivugo_ml/pipeline.py:131` có nhãn tier bị hỏng dấu "R2 (ng??i d?ng VivuGo)".
+
+## 2026-11-27 — Làm lại slide DACN2 theo mẫu người dùng đưa (Claude Code)
+
+- `docs/BaoCao_word/Slide-DACN2-VivuGo.pptx`: dựng lại 20 slide theo phong cách deck mẫu (nền sáng, logo VKU, thẻ trắng, sơ đồ vẽ bằng shape sửa được).
+- Dựng lại: `python make_slide_assets.py` rồi `node build_slides.js` (NODE_PATH có pptxgenjs 3.12.0, APPLY_THEME của skill pptx).
+- Kiểm tra: validate.py đạt; xuất ảnh bằng PowerPoint và xem đủ 20 slide.
+- Chưa có slide phân công nhóm vì báo cáo không ghi phân công. Chưa commit.
+
+## 2026-12-16 — Kiểm tra trước bảo vệ (Claude Code)
+- Backend đang chạy ở VPS heli (103.130.219.114): https://api.103-130-219-114.sslip.io (địa chỉ 103.241.43.26 cũ đã tắt). APK mới docs/release/VivuGo-1.1.apk trỏ đúng địa chỉ; bản 1.0 không dùng được nữa.
+- Sửa (CHƯA deploy VPS/Vercel): bỏ POST /bookings/:id/pay và /confirm (người dùng tự đánh dấu đã trả tiền); poller hỏi PayOS 10s + tự CONFIRMED; webhook đúng định dạng PayOS; chat trợ lý lấy được dữ liệu cho câu hỏi tự nhiên; app gọi /payments/sync khi quay lại.
+- Chưa kiểm: khóa WeatherAPI dự phòng, số dư DeepSeek, APK trên máy thật, thanh toán thật đầu-cuối.
+- Sổ tay học đăng tại https://claude.ai/artifact/5dACmsPxkdipSStHCrLmDX (riêng tư cho tới khi chủ tài khoản bấm Share).
+
+## 2026-12-16 (tối) — Công tắc Demo/Thật, sửa lỗi và triển khai (Claude Code)
+- ĐÃ deploy VPS heli (pm2 vivugo-api) và 3 site Vercel; thay cho ghi chú "CHƯA deploy" ở mục trên. APK mới nhất: docs/release/VivuGo-1.3.apk.
+- Thanh toán: system_settings `payment.mode` (DEMO mặc định / REAL = PayOS), đổi ở Admin → Đặt phòng & thanh toán (quyền payment.reconcile.global, có audit). Demo: trang web /demo-pay/{paymentId}?t=…; doanh thu loại đơn demo.
+- Sửa: trust proxy sau Caddy (trước đây mọi người dùng chung một hạn mức 120/phút); hạn mức 600/phút, AI 30/phút; SerpApi chỉ gọi khi CSDL có dưới 3 kết quả, cache 24h; trang demo-pay ngừng hỏi lại khi liên kết sai; tiêu đề/lang web.
+- Script mới: backend/scripts/check-services.js (hạn mức dịch vụ ngoài), export-db.js (xuất CSDL ra JSON; gói Supabase free không tự sao lưu). Bản xuất trước deploy: backups/ (gitignore).
+- Kiểm: backend 617/617, flutter 156/156 + analyze sạch, build web/admin/partner đạt. `web` npm run lint còn 399 lỗi kiểu cũ (chưa sửa).
+- Chưa kiểm: thanh toán PayOS thật đầu-cuối, luồng cần đăng nhập trên bản live, điện thoại thật, iOS. Chưa có hoàn tiền tự động. Chưa commit.
+- Báo cáo 3 chương + slide đã sửa số liệu (63 bảng, 617 test) và phần sao lưu/thanh toán; PDF xuất lại.
+- Sau khi chạy thử máy ảo: thay logo/icon/splash còn chữ "LOCALGO AI" (web/app); bản đồ có máy chủ dự phòng tile.openstreetmap.de (DNS mạng VNPT không phân giải openstreetmap.org); web Khám phá mặc định bật bản đồ; trang Đối tác không còn trỏ localhost. Đã deploy web.
+- CÒN MỞ: ảnh Google của 437 địa điểm/quán (SerpApi, lấy ngày 10/11) đã hết hạn (403). Khôi phục cần tra lại từng nơi (tốn lượt SerpApi) + lưu Cloudinary + sửa CSDL: chờ chủ dự án đồng ý. Logo cấu hình trong Admin → Website vẫn là ảnh "LOCALGO AI" (file thay thế: docs/release/vivugo-logo.png).
+- Logo web: đã gỡ ảnh LOCALGO AI trong system_settings website.settings (logoUrl → null) để web/app dùng logo VivuGo đi kèm mã. Hoàn tác: đặt lại logoUrl = https://res.cloudinary.com/dcxiqfxbi/image/upload/v1791732091/vivugo/branding/logo-1791732089.png
+- 16/12 đã khôi phục 49 ảnh (Cloudinary vivugo/places), còn 379 mục, SerpApi còn 194. Chạy tiếp 50: ssh heli "cd /opt/vivugo/backend && node --env-file=.env scripts/restore-images.js 50". Link cũ lưu ở backups/anh-khoi-phuc.log.
+
+## 2026-12-17 (đêm) — Claude Code: rà giao diện web + app trước ngày bảo vệ
+
+Chi tiết và phần chưa kiểm được: `docs/release/BAO-CAO-KIEM-TRA.md`.
+
+- Web: sửa lỗi đè/cắt, chế độ tối, bố cục điện thoại, nút không hoạt động, đăng xuất ở Dashboard; gỡ số liệu và nội dung bịa. Đã `vercel deploy --prod`.
+- App 1.4.0+5: 30 lỗi do Antigravity (model neon) rà + thanh trên Trang chủ + lưới lối tắt. `flutter analyze` sạch, 156/156 test. APK `docs/release/VivuGo-1.4.apk`.
+- Backend: CORS từ chối origin lạ thay vì trả 500 (`main.ts`); khóa SerpApi dự phòng; 617/617 test. Đã triển khai lên VPS.
+- Dữ liệu: khôi phục ảnh hết hạn (log `backups/anh-khoi-phuc.log`); xoá ảnh chết của "HD Game".
+- Quản trị + đối tác: Antigravity sửa lỗi tải/trống, đăng xuất, chế độ tối, điện thoại; không đổi lời gọi API. Build + hooks lint sạch, đã `vercel deploy --prod`; chưa chạy thật khi đã đăng nhập.
+- Chưa commit.

@@ -1,15 +1,16 @@
 import React from "react";
 import styles from "./FilterSection.module.scss";
 import type { FilterState } from "../../types";
-import { MapPin, Wallet, Users, MagnifyingGlass } from "@phosphor-icons/react";
+import { MapPin, Wallet, MagnifyingGlass } from "@phosphor-icons/react";
 import CustomDropdown from "../../../../components/Ui/CustomDropdown/CustomDropdown";
 
 interface Props {
   onFilterChange: (newFilters: FilterState) => void;
   filters: FilterState;
+  onSubmit?: () => void;
 }
 
-const FilterSection: React.FC<Props> = ({ onFilterChange, filters }) => {
+const FilterSection: React.FC<Props> = ({ onFilterChange, filters, onSubmit }) => {
   const locationOptions = [
     { value: "all", label: "Tất cả địa điểm" },
     { value: "1", label: "Huế" },
@@ -37,14 +38,6 @@ const FilterSection: React.FC<Props> = ({ onFilterChange, filters }) => {
         [name]: value,
       });
     }
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    onFilterChange({
-      ...filters,
-      [name]: parseInt(value) || undefined,
-    });
   };
 
   return (
@@ -88,31 +81,12 @@ const FilterSection: React.FC<Props> = ({ onFilterChange, filters }) => {
           </div>
         </div>
 
-        <div className={styles.divider} />
-
-        {/* Số khách */}
-        <div className={styles.searchField}>
-          <div className={styles.fieldIcon}>
-            <Users size={24} weight="bold" color="#14b8a6" />
-          </div>
-          <div className={styles.fieldContent}>
-            <label>SỐ KHÁCH</label>
-            <div className={styles.inputWrapper}>
-              <input
-                type="number"
-                name="people"
-                min="1"
-                max="20"
-                value={filters.people}
-                onChange={handleInputChange}
-                className={styles.guestInput}
-              />
-              <span className={styles.unitText}>Khách</span>
-            </div>
-          </div>
-        </div>
-
-        <button className={styles.btnSearchSubmit} title="Tìm kiếm">
+        <button
+          type="button"
+          className={styles.btnSearchSubmit}
+          title="Tìm kiếm"
+          onClick={() => onSubmit?.()}
+        >
           <MagnifyingGlass size={26} weight="bold" color="#fff" />
         </button>
       </div>

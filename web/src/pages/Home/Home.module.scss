@@ -38,7 +38,7 @@ vars.$bg-main */
   gap: 10px;
   display: flex;
   flex-direction: row;
-  color: #11182b;
+  color: var(--text);
   font-size: 2rem;
   font-weight: 700;
   margin-bottom: 20px;
@@ -87,7 +87,7 @@ vars.$bg-main */
   &:hover {
     background: transparent;
     border-color: var(--accent);
-    color: #11182b;
+    color: var(--text);
   }
 }
 
@@ -231,10 +231,10 @@ vars.$bg-main */
 }
 
 .glassCard {
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--surface);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--border);
   border-radius: 32px;
   padding: 40px 30px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
@@ -244,7 +244,7 @@ vars.$bg-main */
   cursor: pointer;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.7);
+    background: var(--surface-2);
     box-shadow: 0 20px 50px rgba(51, 215, 209, 0.15);
     
     .glassIcon {
@@ -340,7 +340,7 @@ vars.$bg-main */
     font-size: 1.5rem;
     margin-bottom: 8px;
     line-height: 1.2;
-    color: vars.$text-dark;
+    color: var(--text);
   }
 
   .sectionDescription {
@@ -364,7 +364,7 @@ vars.$bg-main */
     align-items: center;
     gap: 4px;
     font-size: 0.8rem;
-    color: vars.$text-dark;
+    color: var(--text);
 
     .featureIcon {
       color: #10b981; // Giữ màu xanh lá cho icon check

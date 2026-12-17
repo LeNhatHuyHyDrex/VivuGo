@@ -61,23 +61,29 @@ export default function AdminDashboardPage() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [pulse, setPulse] = useState<Pulse | null>(null);
   const [weather, setWeather] = useState<ProviderStatus[]>([]);
+  const [weatherLoading, setWeatherLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
+    setWeatherLoading(true);
     setError('');
     // Weather status probes external providers and is the slowest call: don't let it hold back the
     // DB-backed cards, which render as soon as their own request lands.
     void apiClient
       .get<{ data: ProviderStatus[] }>('/admin/weather/status', { params: { lat: 16.0544, lng: 108.2022 } })
       .then((w) => setWeather(w.data))
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setWeatherLoading(false));
     const [o, p] = await Promise.allSettled([
       apiClient.get<{ data: AdminOverview }>('/admin/overview').then((r) => (setOverview(r.data), r)),
       apiClient.get<{ data: Pulse }>('/admin/pulse').then((r) => (setPulse(r.data), r)),
     ]);
-    if (o.status === 'rejected' && p.status === 'rejected') setError(errorText(o.reason, 'Không tải được số liệu từ backend.'));
+    if (o.status === 'rejected' || p.status === 'rejected') {
+      const reason = o.status === 'rejected' ? o.reason : (p as PromiseRejectedResult).reason;
+      setError(errorText(reason, 'Không tải được đầy đủ số liệu từ backend.'));
+    }
     setLoading(false);
   }, []);
 
@@ -115,7 +121,7 @@ export default function AdminDashboardPage() {
             {queueTotal > 0 ? `Có ${queueTotal} việc đang chờ bạn xử lý.` : 'Không có việc nào đang chờ — mọi thứ đều ổn.'}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-2 rounded-xl border border-vivugo-neutral-200 bg-white px-4 py-2.5 text-xs font-bold text-vivugo-neutral-700">
             <CalendarCheck size={16} /> 14 ngày qua
           </span>
@@ -142,8 +148,10 @@ export default function AdminDashboardPage() {
               hint={overview.bookings.pendingPayment ? `${overview.bookings.pendingPayment} chờ thanh toán` : undefined}
             />
           </>
-        ) : (
+        ) : loading ? (
           [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40" />)
+        ) : (
+          <div className="card p-6 text-sm text-vivugo-neutral-500 sm:col-span-2 xl:col-span-4">Không có dữ liệu tổng quan. Hãy thử tải lại.</div>
         )}
       </div>
 
@@ -151,19 +159,21 @@ export default function AdminDashboardPage() {
         {q ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {queues.map((item) => (
-              <Link key={item.label} href={item.href} className="group flex items-center gap-4 rounded-2xl border border-vivugo-neutral-200 bg-vivugo-neutral-50/60 p-4 transition hover:-translate-y-0.5 hover:border-vivugo-neutral-300 hover:bg-white hover:shadow-lift">
-                <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.tone}`}>{item.icon}</span>
+              <Link key={item.label} href={item.href} className="group flex items-center gap-4 rounded-2xl border border-vivugo-neutral-200 bg-vivugo-neutral-50/60 p-4 transition hover:-translate-y-0.5 hover:border-vivugo-neutral-300 hover:bg-vivugo-neutral-0 hover:shadow-lift">
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.tone}`}>{item.icon}</span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-vivugo-neutral-800">{item.label}</p>
                   <p className="text-xs text-vivugo-neutral-500">{item.value > 0 ? 'Cần xử lý' : 'Đã xử lý hết'}</p>
                 </div>
                 <span className={`text-2xl font-extrabold ${item.value > 0 ? 'text-vivugo-neutral-900' : 'text-vivugo-neutral-300'}`}>{item.value}</span>
-                <ArrowRight size={16} className="text-vivugo-neutral-400 transition group-hover:translate-x-0.5 group-hover:text-vivugo-sky-600" />
+                <ArrowRight size={16} className="shrink-0 text-vivugo-neutral-400 transition group-hover:translate-x-0.5 group-hover:text-vivugo-sky-600" />
               </Link>
             ))}
           </div>
-        ) : (
+        ) : loading ? (
           <div className="grid gap-3 sm:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-20" />)}</div>
+        ) : (
+          <p className="py-8 text-center text-sm text-vivugo-neutral-500">Không tải được danh sách việc cần xử lý.</p>
         )}
       </Panel>
 
@@ -178,8 +188,10 @@ export default function AdminDashboardPage() {
                 { name: 'Đặt phòng', color: '#84CC16', values: pulse.trends.bookings },
               ]}
             />
-          ) : (
+          ) : loading ? (
             <Skeleton className="h-60" />
+          ) : (
+            <p className="py-12 text-center text-sm text-vivugo-neutral-500">Chưa tải được dữ liệu xu hướng.</p>
           )}
         </Panel>
         <Panel title="Điểm đến được lên lịch nhiều nhất" subtitle="Theo số lịch trình đã tạo">
@@ -202,8 +214,10 @@ export default function AdminDashboardPage() {
             ) : (
               <p className="py-10 text-center text-sm text-vivugo-neutral-500">Chưa có lịch trình nào.</p>
             )
-          ) : (
+          ) : loading ? (
             <Skeleton className="h-60" />
+          ) : (
+            <p className="py-10 text-center text-sm text-vivugo-neutral-500">Chưa tải được dữ liệu điểm đến.</p>
           )}
         </Panel>
       </div>
@@ -216,7 +230,7 @@ export default function AdminDashboardPage() {
             ) : (
               <ul className="divide-y divide-vivugo-neutral-100">
                 {pulse.activity.map((a) => (
-                  <li key={`${a.kind}-${a.id}`} className="flex items-center gap-4 py-3">
+                  <li key={`${a.kind}-${a.id}`} className="flex items-center gap-3 py-3 sm:gap-4">
                     <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${a.kind === 'USER' ? 'bg-vivugo-sky-50 text-vivugo-sky-600' : a.kind === 'TRIP' ? 'bg-vivugo-purple-50 text-vivugo-purple-600' : 'bg-vivugo-mint-50 text-vivugo-mint-600'}`}>
                       {a.kind === 'USER' ? <UserPlus size={18} weight="bold" /> : a.kind === 'TRIP' ? <MapTrifold size={18} weight="bold" /> : <CalendarCheck size={18} weight="bold" />}
                     </span>
@@ -224,23 +238,27 @@ export default function AdminDashboardPage() {
                       <p className="truncate text-sm font-bold text-vivugo-neutral-800">{a.title}</p>
                       <p className="truncate text-xs text-vivugo-neutral-500">{a.detail}</p>
                     </div>
-                    {a.amountMinor ? <span className="text-sm font-bold text-vivugo-neutral-700">{formatVnd(a.amountMinor)}</span> : null}
-                    <span className="w-24 shrink-0 text-right text-xs text-vivugo-neutral-400">{timeAgo(a.at)}</span>
+                    <div className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-4">
+                      {a.amountMinor ? <span className="whitespace-nowrap text-xs font-bold text-vivugo-neutral-700 sm:text-sm">{formatVnd(a.amountMinor)}</span> : null}
+                      <span className="whitespace-nowrap text-right text-xs text-vivugo-neutral-400 sm:w-24">{timeAgo(a.at)}</span>
+                    </div>
                   </li>
                 ))}
               </ul>
             )
-          ) : (
+          ) : loading ? (
             <Skeleton className="h-64" />
+          ) : (
+            <p className="py-8 text-center text-sm text-vivugo-neutral-500">Chưa tải được hoạt động gần đây.</p>
           )}
         </Panel>
 
         <Panel title="Sức khỏe tích hợp" subtitle="Kiểm tra trực tiếp khi tải trang">
           <ul className="space-y-3">
-            {weather.length === 0 && <li className="text-sm text-vivugo-neutral-500">{loading ? 'Đang kiểm tra…' : 'Chưa đọc được trạng thái thời tiết.'}</li>}
+            {weather.length === 0 && <li className="text-sm text-vivugo-neutral-500">{weatherLoading ? 'Đang kiểm tra…' : 'Chưa đọc được trạng thái thời tiết.'}</li>}
             {weather.map((w) => (
               <li key={w.provider} className="flex items-center gap-3 rounded-2xl border border-vivugo-neutral-200 p-3.5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-vivugo-sky-50 text-vivugo-sky-600"><CloudSun size={20} weight="duotone" /></span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vivugo-sky-50 text-vivugo-sky-600"><CloudSun size={20} weight="duotone" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-vivugo-neutral-800">{w.provider === 'OPEN_METEO' ? 'Open-Meteo' : 'WeatherAPI'}</p>
                   <p className="truncate text-xs text-vivugo-neutral-500">{w.reason ?? (w.responseTimeMs !== undefined ? `${w.responseTimeMs} ms` : 'Chưa cấu hình')}</p>
@@ -250,16 +268,18 @@ export default function AdminDashboardPage() {
                 </span>
               </li>
             ))}
-            <li>
-              <Link href="/ai-control" className="flex items-center gap-3 rounded-2xl border border-vivugo-neutral-200 p-3.5 transition hover:border-vivugo-purple-200 hover:bg-vivugo-purple-50/40">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-vivugo-purple-50 text-vivugo-purple-600"><ChatCircleDots size={20} weight="duotone" /></span>
-                <div className="flex-1">
-                  <p className="text-sm font-bold text-vivugo-neutral-800">Trung tâm AI</p>
-                  <p className="text-xs text-vivugo-neutral-500">Nhà cung cấp, prompt, lịch sử và token</p>
-                </div>
-                <ArrowRight size={16} className="text-vivugo-neutral-400" />
-              </Link>
-            </li>
+            {profile?.roles?.includes('OWNER') && (
+              <li>
+                <Link href="/ai-control" className="flex items-center gap-3 rounded-2xl border border-vivugo-neutral-200 p-3.5 transition hover:border-vivugo-purple-200 hover:bg-vivugo-purple-50/40">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vivugo-purple-50 text-vivugo-purple-600"><ChatCircleDots size={20} weight="duotone" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-vivugo-neutral-800">Trung tâm AI</p>
+                    <p className="text-xs text-vivugo-neutral-500">Nhà cung cấp, prompt, lịch sử và token</p>
+                  </div>
+                  <ArrowRight size={16} className="shrink-0 text-vivugo-neutral-400" />
+                </Link>
+              </li>
+            )}
           </ul>
         </Panel>
       </div>

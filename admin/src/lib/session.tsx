@@ -93,16 +93,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<SessionProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
+  const sessionSeq = useRef(0);
 
   const establishSession = useCallback(async () => {
+    const seq = ++sessionSeq.current;
     try {
       const payload = await apiClient.post<{ data: SessionProfile }>('/auth/session');
-      if (!mounted.current) return;
+      if (!mounted.current || seq !== sessionSeq.current) return;
       setProfile(payload.data);
       setError(null);
       setStatus('authenticated');
     } catch (caught) {
-      if (!mounted.current) return;
+      if (!mounted.current || seq !== sessionSeq.current) return;
       setProfile(null);
       setError(describeSessionError(caught));
       setStatus('error');
@@ -114,6 +116,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
       if (!mounted.current) return;
       if (!user) {
+        sessionSeq.current += 1;
         setProfile(null);
         setError(null);
         setStatus('unauthenticated');
@@ -152,7 +155,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOutNow = useCallback(async () => {
-    await signOut(firebaseAuth);
+    sessionSeq.current += 1;
+    try {
+      await signOut(firebaseAuth);
+    } finally {
+      if (mounted.current) {
+        setProfile(null);
+        setError(null);
+        setStatus('unauthenticated');
+      }
+    }
   }, []);
 
   const reload = useCallback(async () => {

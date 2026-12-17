@@ -9,42 +9,10 @@ import {
 } from "../../../../services/testimonialService";
 import StatusState from "../../../../components/Ui/StatusState/StatusState";
 
-const Testimonials: React.FC = () => {
-  const [reviews, setReviews] = useState<TestimonialItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<boolean>(false);
+const TestimonialCard: React.FC<{ rev: TestimonialItem }> = ({ rev }) => {
+  const [imgFailed, setImgFailed] = useState(false);
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      setError(false);
-      // Lấy nhiều đánh giá hơn để chạy marquee mượt hơn (ví dụ 20 cái)
-      const res = await getTestimonials();
-      if (res && res.data && res.data.status === 200) {
-        const paginatedData = res.data.data;
-        if (paginatedData) {
-          setReviews(paginatedData.content || []);
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching testimonials:", error);
-      setReviews([]);
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  // Two rows only once there is enough feedback; otherwise one row so no marquee renders empty.
-  const twoRows = reviews.length >= 6;
-  const firstColumn = twoRows ? reviews.slice(0, Math.ceil(reviews.length / 2)) : reviews;
-  const secondColumn = twoRows ? reviews.slice(Math.ceil(reviews.length / 2)) : [];
-
-  const TestimonialCard = ({ rev }: { rev: TestimonialItem }) => (
+  return (
     <div className={styles.testimonialCard}>
       <div className={styles.cardHeader}>
         <div className={styles.headerLeft}>
@@ -80,18 +48,17 @@ const Testimonials: React.FC = () => {
             styles[rev.color as keyof typeof styles] || ""
           }`}
         >
-          {rev.avatarUrl ? (
+          {rev.avatarUrl && !imgFailed ? (
             <img 
               src={rev.avatarUrl} 
               alt={rev.name} 
               loading="lazy"
               style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = 'none';
-              }}
+              onError={() => setImgFailed(true)}
             />
-          ) : null}
-          <span style={{ display: rev.avatarUrl ? 'none' : 'block' }}>{rev.initial}</span>
+          ) : (
+            <span>{rev.initial}</span>
+          )}
         </div>
         <div className={styles.userText}>
           <h4>{rev.name}</h4>
@@ -102,6 +69,42 @@ const Testimonials: React.FC = () => {
       </div>
     </div>
   );
+};
+
+const Testimonials: React.FC = () => {
+  const [reviews, setReviews] = useState<TestimonialItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<boolean>(false);
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      setError(false);
+      // Lấy nhiều đánh giá hơn để chạy marquee mượt hơn (ví dụ 20 cái)
+      const res = await getTestimonials();
+      if (res && res.data && res.data.status === 200) {
+        const paginatedData = res.data.data;
+        if (paginatedData) {
+          setReviews(paginatedData.content || []);
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching testimonials:", error);
+      setReviews([]);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // Two rows only once there is enough feedback; otherwise one row so no marquee renders empty.
+  const twoRows = reviews.length >= 6;
+  const firstColumn = twoRows ? reviews.slice(0, Math.ceil(reviews.length / 2)) : reviews;
+  const secondColumn = twoRows ? reviews.slice(Math.ceil(reviews.length / 2)) : [];
 
   return (
     <section className={styles.testimonials} id="testimonials-section">
@@ -111,7 +114,7 @@ const Testimonials: React.FC = () => {
             Khách hàng <span className={styles.gradientText}>Nói gì?</span>
           </h2>
           <p className={styles.sectionDescription}>
-            Hàng ngàn chuyến đi thành công đã được lên kế hoạch một cách hoàn hảo.
+            Chia sẻ của người dùng VivuGo sau khi dùng ứng dụng cho chuyến đi.
           </p>
         </div>
 
@@ -127,6 +130,13 @@ const Testimonials: React.FC = () => {
               title="Lỗi tải đánh giá"
               onRetry={() => fetchData()}
             />
+          ) : reviews.length > 0 && reviews.length < 3 ? (
+            // too few to scroll: a marquee would repeat the same review side by side
+            <div className={styles.staticRow}>
+              {reviews.map((rev) => (
+                <TestimonialCard key={rev.id} rev={rev} />
+              ))}
+            </div>
           ) : reviews.length > 0 ? (
             <div className={styles.marqueeContent}>
               <Marquee pauseOnHover duration="40s" className={styles.marqueeRow}>

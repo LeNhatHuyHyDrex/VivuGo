@@ -70,7 +70,7 @@ export default function AdminSampleItinerariesPage() {
           <button type="button" className="seg-item" aria-pressed={filter === 'pinned'} onClick={() => setFilter('pinned')}>Đã ghim</button>
           <button type="button" className="seg-item" aria-pressed={filter === 'candidates'} onClick={() => setFilter('candidates')}>Có thể ghim</button>
         </div>
-        <form className="relative min-w-[240px] flex-1" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
+        <form className="relative min-w-0 flex-1 sm:min-w-[240px]" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
           <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
           <input className="input-field pl-10" placeholder="Tên lịch trình hoặc điểm đến… (Enter)" value={q} onChange={(e) => setQ(e.target.value)} />
         </form>

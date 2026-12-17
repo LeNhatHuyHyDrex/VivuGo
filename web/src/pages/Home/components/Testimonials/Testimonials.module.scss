@@ -51,6 +51,18 @@
   justify-content: center;
 }
 
+.staticRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 30px;
+  padding: 20px 0;
+
+  > * {
+    max-width: 100%;
+  }
+}
+
 .marqueeRow {
   width: 100%;
   --gap: 30px;
@@ -67,12 +79,12 @@
 
 .fadeLeft {
   left: 0;
-  background: linear-gradient(to right, white 0%, transparent 100%);
+  background: linear-gradient(to right, var(--surface-2) 0%, transparent 100%);
 }
 
 .fadeRight {
   right: 0;
-  background: linear-gradient(to left, white 0%, transparent 100%);
+  background: linear-gradient(to left, var(--surface-2) 0%, transparent 100%);
 }
 
 .loadingWrapper, .noResults {

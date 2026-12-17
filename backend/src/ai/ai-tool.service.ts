@@ -65,7 +65,9 @@ export class AiToolService {
     if (city) request.city = city;
     if (query) request.q = query;
     if (type) request.type = type;
-    const data = (await this.catalog.listPersisted(request)).data;
+    // `all` returns every match, so a caller can filter by city itself without paid discovery.
+    const list = input.all === true ? this.catalog.listAllPersisted(request) : this.catalog.listPersisted(request);
+    const data = (await list).data;
     return {
       tool: 'catalog.search',
       data,

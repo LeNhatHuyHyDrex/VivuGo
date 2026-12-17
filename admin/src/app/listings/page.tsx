@@ -102,6 +102,7 @@ function ListingsView() {
       setData(res.data);
       setError('');
     } catch (caught) {
+      setData({ data: [], counts: {} });
       setError(describe(caught, 'Không tải được danh sách cơ sở.'));
     }
   }, [status, query]);
@@ -112,6 +113,7 @@ function ListingsView() {
 
   const open = async (id: string) => {
     setReason('');
+    setError('');
     try {
       const res = await apiClient.get<{ data: Detail }>(`/admin/listings/${id}`);
       setDetail(res.data);
@@ -163,10 +165,10 @@ function ListingsView() {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Chờ duyệt" value={counts.PENDING_REVIEW ?? 0} icon={<Clock size={18} weight="fill" />} tone="amber" onClick={() => setStatus('PENDING_REVIEW')} active={status === 'PENDING_REVIEW'} />
-        <StatCard label="Đang mở bán" value={counts.ACTIVE ?? 0} icon={<SealCheck size={18} weight="fill" />} tone="green" onClick={() => setStatus('ACTIVE')} active={status === 'ACTIVE'} />
-        <StatCard label="Nháp của đối tác" value={counts.DRAFT ?? 0} icon={<Bed size={18} weight="fill" />} tone="sky" onClick={() => setStatus('DRAFT')} active={status === 'DRAFT'} />
-        <StatCard label="Từ chối / tạm ngưng" value={(counts.REJECTED ?? 0) + (counts.SUSPENDED ?? 0)} icon={<Prohibit size={18} weight="bold" />} tone="red" onClick={() => setStatus('SUSPENDED')} active={status === 'SUSPENDED' || status === 'REJECTED'} />
+        <StatCard label="Chờ duyệt" value={data ? (counts.PENDING_REVIEW ?? 0) : '—'} icon={<Clock size={18} weight="fill" />} tone="amber" onClick={() => setStatus('PENDING_REVIEW')} active={status === 'PENDING_REVIEW'} />
+        <StatCard label="Đang mở bán" value={data ? (counts.ACTIVE ?? 0) : '—'} icon={<SealCheck size={18} weight="fill" />} tone="green" onClick={() => setStatus('ACTIVE')} active={status === 'ACTIVE'} />
+        <StatCard label="Nháp của đối tác" value={data ? (counts.DRAFT ?? 0) : '—'} icon={<Bed size={18} weight="fill" />} tone="sky" onClick={() => setStatus('DRAFT')} active={status === 'DRAFT'} />
+        <StatCard label="Từ chối / tạm ngưng" value={data ? (counts.REJECTED ?? 0) + (counts.SUSPENDED ?? 0) : '—'} icon={<Prohibit size={18} weight="bold" />} tone="red" onClick={() => setStatus((counts.SUSPENDED ?? 0) > 0 || (counts.REJECTED ?? 0) === 0 ? 'SUSPENDED' : 'REJECTED')} active={status === 'SUSPENDED' || status === 'REJECTED'} />
       </div>
 
       <section className="card flex flex-wrap items-center gap-3 p-4">
@@ -176,14 +178,14 @@ function ListingsView() {
             <button key={s} type="button" className="seg-item" aria-pressed={status === s} onClick={() => setStatus(s)}>{STATUS[s].text}</button>
           ))}
         </div>
-        <form className="relative min-w-[240px] flex-1" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
+        <form className="relative min-w-0 flex-1 sm:min-w-[240px]" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
           <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
           <input className="input-field pl-10" placeholder="Tìm theo tên cơ sở hoặc thành phố… (Enter)" value={q} onChange={(e) => setQ(e.target.value)} />
         </form>
       </section>
 
       {notice && <div className="alert alert-ok">{notice}</div>}
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && !detail && <div className="alert alert-error">{error}</div>}
 
       {!data ? (
         <Skeleton className="h-72" />
@@ -230,7 +232,9 @@ function ListingsView() {
               <div>
                 <span className={`badge badge-dot ${STATUS[detail.status].badge}`}>{STATUS[detail.status].text}</span>
                 <h2 className="mt-2 text-2xl font-extrabold text-vivugo-neutral-900">{detail.name}</h2>
-                <p className="text-sm text-vivugo-neutral-500">{TYPE[detail.type] ?? detail.type} · {detail.addressLine}, {detail.city} · đối tác {detail.partner?.businessName}</p>
+                <p className="text-sm text-vivugo-neutral-500">
+                  {[TYPE[detail.type] ?? detail.type, [detail.addressLine, detail.city].filter(Boolean).join(', '), detail.partner?.businessName ? `đối tác ${detail.partner.businessName}` : ''].filter(Boolean).join(' · ')}
+                </p>
               </div>
               <div className="flex gap-2">
                 {detail.status === 'ACTIVE' && <a className="btn-icon" href={`${WEB_URL}/catalog/${detail.slug}`} target="_blank" rel="noreferrer" aria-label="Xem trên web"><ArrowSquareOut size={16} /></a>}
@@ -239,6 +243,7 @@ function ListingsView() {
             </div>
 
             <div className="space-y-6 p-6">
+              {error && <div className="alert alert-error" role="alert">{error}</div>}
               <section>
                 <p className="label mb-3">Điều kiện duyệt</p>
                 <ul className="grid gap-2 sm:grid-cols-2">
@@ -262,7 +267,7 @@ function ListingsView() {
                 {detail.media.length === 0 ? (
                   <p className="rounded-2xl border border-dashed border-vivugo-neutral-300 p-6 text-center text-sm text-vivugo-neutral-500"><ImageSquare size={22} className="mx-auto mb-1" /> Chưa có ảnh</p>
                 ) : (
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
                     {detail.media.map((m) => (
                       <div key={m.id} className="relative aspect-[4/3] overflow-hidden rounded-xl bg-vivugo-neutral-100">
                         <img src={m.url} alt="" className="h-full w-full object-cover" />

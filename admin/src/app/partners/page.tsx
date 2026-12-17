@@ -71,6 +71,7 @@ export default function PartnersPage() {
       setData(res.data);
       setError('');
     } catch (caught) {
+      setData({ data: [], counts: {} });
       setError(describe(caught, 'Không tải được danh sách đối tác.'));
     }
   }, [status, query]);
@@ -114,10 +115,10 @@ export default function PartnersPage() {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Chờ duyệt" value={counts.PENDING ?? 0} icon={<Clock size={18} weight="fill" />} tone="amber" onClick={() => setStatus('PENDING')} active={status === 'PENDING'} />
-        <StatCard label="Đang hoạt động" value={counts.ACTIVE ?? 0} icon={<CheckCircle size={18} weight="fill" />} tone="green" onClick={() => setStatus('ACTIVE')} active={status === 'ACTIVE'} />
-        <StatCard label="Đã từ chối" value={counts.REJECTED ?? 0} icon={<X size={18} weight="bold" />} tone="red" onClick={() => setStatus('REJECTED')} active={status === 'REJECTED'} />
-        <StatCard label="Tạm ngưng" value={counts.SUSPENDED ?? 0} icon={<Prohibit size={18} weight="bold" />} tone="slate" onClick={() => setStatus('SUSPENDED')} active={status === 'SUSPENDED'} />
+        <StatCard label="Chờ duyệt" value={data ? (counts.PENDING ?? 0) : '—'} icon={<Clock size={18} weight="fill" />} tone="amber" onClick={() => setStatus('PENDING')} active={status === 'PENDING'} />
+        <StatCard label="Đang hoạt động" value={data ? (counts.ACTIVE ?? 0) : '—'} icon={<CheckCircle size={18} weight="fill" />} tone="green" onClick={() => setStatus('ACTIVE')} active={status === 'ACTIVE'} />
+        <StatCard label="Đã từ chối" value={data ? (counts.REJECTED ?? 0) : '—'} icon={<X size={18} weight="bold" />} tone="red" onClick={() => setStatus('REJECTED')} active={status === 'REJECTED'} />
+        <StatCard label="Tạm ngưng" value={data ? (counts.SUSPENDED ?? 0) : '—'} icon={<Prohibit size={18} weight="bold" />} tone="slate" onClick={() => setStatus('SUSPENDED')} active={status === 'SUSPENDED'} />
       </div>
 
       <section className="card flex flex-wrap items-center gap-3 p-4">
@@ -127,14 +128,14 @@ export default function PartnersPage() {
             <button key={s} type="button" className="seg-item" aria-pressed={status === s} onClick={() => setStatus(s)}>{STATUS[s].text}</button>
           ))}
         </div>
-        <form className="relative min-w-[240px] flex-1" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
+        <form className="relative min-w-0 flex-1 sm:min-w-[240px]" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
           <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
           <input className="input-field pl-10" placeholder="Tìm theo tên, email, số điện thoại… (Enter)" value={q} onChange={(e) => setQ(e.target.value)} />
         </form>
       </section>
 
       {notice && <div className="alert alert-ok">{notice}</div>}
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && !selected && <div className="alert alert-error">{error}</div>}
 
       {!data ? (
         <Skeleton className="h-72" />
@@ -174,7 +175,7 @@ export default function PartnersPage() {
                   <td className="text-xs">{p.listings} cơ sở{p.claims ? ` · ${p.claims} hồ sơ` : ''}</td>
                   <td><span className={`badge badge-dot ${STATUS[p.status]?.badge ?? 'badge-slate'}`}>{STATUS[p.status]?.text ?? p.status}</span></td>
                   <td className="text-xs text-vivugo-neutral-500">{p.submittedAt ? timeAgo(p.submittedAt) : timeAgo(p.createdAt)}</td>
-                  <td className="text-right"><button type="button" className="btn-secondary text-xs" onClick={() => { setSelected(p); setReason(''); }}>Xem & duyệt</button></td>
+                  <td className="text-right"><button type="button" className="btn-secondary text-xs" onClick={() => { setSelected(p); setReason(''); setError(''); }}>Xem & duyệt</button></td>
                 </tr>
               ))}
             </tbody>
@@ -189,10 +190,12 @@ export default function PartnersPage() {
               <div>
                 <span className={`badge badge-dot ${STATUS[selected.status].badge}`}>{STATUS[selected.status].text}</span>
                 <h2 className="mt-2 text-2xl font-extrabold text-vivugo-neutral-900">{selected.businessName}</h2>
-                <p className="text-sm text-vivugo-neutral-500">{TYPE[selected.businessType ?? ''] ?? 'Chưa rõ loại hình'} · {selected.city}</p>
+                <p className="text-sm text-vivugo-neutral-500">{TYPE[selected.businessType ?? ''] ?? 'Chưa rõ loại hình'}{selected.city ? ` · ${selected.city}` : ''}</p>
               </div>
               <button type="button" className="btn-icon" onClick={() => setSelected(null)} aria-label="Đóng"><X size={16} /></button>
             </div>
+
+            {error && <div className="alert alert-error mt-4" role="alert">{error}</div>}
 
             <dl className="mt-6 grid gap-4 rounded-2xl bg-vivugo-neutral-50 p-5 text-sm sm:grid-cols-2">
               {[

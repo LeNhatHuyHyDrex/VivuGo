@@ -75,9 +75,9 @@ function Inbox() {
     <div>
       <PageHeader title="Yêu cầu đặt bàn" subtitle="Xác nhận sớm để khách yên tâm — khách nhận thông báo ngay trên VivuGo." actions={<button type="button" className="btn-secondary" onClick={() => void load()}><ArrowClockwise size={16} /> Tải lại</button>} />
       <div className="mb-6 grid gap-5 sm:grid-cols-3">
-        <StatCard label="Chờ xác nhận" value={rows ? all.filter((r) => r.status === 'PENDING').length : '—'} icon={<NotePencil size={20} />} tone="amber" />
-        <StatCard label="Hôm nay" value={rows ? all.filter((r) => r.date === today && (r.status === 'CONFIRMED' || r.status === 'PENDING')).length : '—'} icon={<ForkKnife size={20} />} />
-        <StatCard label="Khách hôm nay" value={rows ? all.filter((r) => r.date === today && r.status === 'CONFIRMED').reduce((s, r) => s + r.partySize, 0) : '—'} icon={<Users size={20} />} tone="sky" />
+        <StatCard label="Chờ xác nhận" value={rows && !error ? all.filter((r) => r.status === 'PENDING').length : '—'} icon={<NotePencil size={20} />} tone="amber" />
+        <StatCard label="Hôm nay" value={rows && !error ? all.filter((r) => r.date === today && (r.status === 'CONFIRMED' || r.status === 'PENDING')).length : '—'} icon={<ForkKnife size={20} />} />
+        <StatCard label="Khách hôm nay" value={rows && !error ? all.filter((r) => r.date === today && r.status === 'CONFIRMED').reduce((s, r) => s + r.partySize, 0) : '—'} icon={<Users size={20} />} tone="sky" />
       </div>
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
@@ -94,7 +94,7 @@ function Inbox() {
 
       {rows === null ? (
         <Skeleton className="h-72" />
-      ) : visible.length === 0 ? (
+      ) : error && rows.length === 0 ? null : visible.length === 0 ? (
         <EmptyState icon={<ForkKnife size={26} />} title="Không có yêu cầu nào" text={restaurants.length === 0 ? 'Thêm nhà hàng và chờ được duyệt để bắt đầu nhận đặt bàn.' : 'Yêu cầu đặt bàn mới sẽ hiện ở đây.'} />
       ) : (
         <div className="space-y-8">
@@ -103,7 +103,7 @@ function Inbox() {
               <p className="label mb-3">{date === today ? 'Hôm nay · ' : ''}{fmtDate(date)} · {items.reduce((s, r) => s + r.partySize, 0)} khách</p>
               <ul className="space-y-3">
                 {items.map((r) => {
-                  const st = RESERVATION_STATUS[r.status];
+                  const st = RESERVATION_STATUS[r.status] ?? { label: r.status, tone: 'badge-slate' };
                   return (
                     <li key={r.id} className="card flex flex-col gap-4 p-5 md:flex-row md:items-center">
                       <div className="flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-vivugo-teal-50 text-vivugo-teal-800">
@@ -114,13 +114,13 @@ function Inbox() {
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="font-extrabold text-vivugo-neutral-900">{r.guestName}</p>
                           <span className={`badge ${st.tone}`}>{st.label}</span>
-                          <span className="font-mono text-[11px] text-vivugo-neutral-400">{r.code}</span>
+                          <span className="font-mono text-[11px] text-vivugo-neutral-500">{r.code}</span>
                         </div>
                         <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-vivugo-neutral-500">
                           <a className="inline-flex items-center gap-1 font-semibold text-vivugo-teal-700 hover:underline" href={`tel:${r.guestPhone}`}><Phone size={12} /> {r.guestPhone}</a>
                           <span>{r.restaurantName}</span>
                         </p>
-                        {r.note && <p className="mt-2 rounded-xl bg-vivugo-amber-50 px-3 py-2 text-xs text-vivugo-amber-700">“{r.note}”</p>}
+                        {r.note && <p className="mt-2 break-words rounded-xl bg-vivugo-amber-50 px-3 py-2 text-xs text-vivugo-amber-700">“{r.note}”</p>}
                         {r.partnerNote && <p className="mt-2 text-xs text-vivugo-neutral-500">Ghi chú của bạn: {r.partnerNote}</p>}
                       </div>
                       <div className="flex flex-wrap gap-2">

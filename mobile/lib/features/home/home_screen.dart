@@ -55,7 +55,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.invalidate(testimonialsProvider);
     ref.invalidate(catalogListProvider);
     ref.invalidate(forYouProvider);
-    await ref.read(siteSettingsProvider.future);
+    await ref
+        .read(siteSettingsProvider.future)
+        .catchError((_) => const SiteSettings());
   }
 
   @override
@@ -134,7 +136,7 @@ class _TopBar extends ConsumerWidget {
       padding:
           EdgeInsets.fromLTRB(VSpace.gutter, topInset + 8, VSpace.gutter, 8),
       decoration: BoxDecoration(
-        color: c.bg.withValues(alpha: progress * 0.96),
+        color: c.bg.withValues(alpha: progress),
         border: Border(
             bottom: BorderSide(color: c.border.withValues(alpha: progress))),
       ),

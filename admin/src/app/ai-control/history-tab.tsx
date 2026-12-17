@@ -40,15 +40,15 @@ export default function HistoryTab({ hub }: { hub: Hub }) {
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Lượt gọi (đang lọc)" value={fmt(list.length)} hint="tối đa 100 gần nhất" tone="sky" />
-        <StatCard label="Thành công" value={fmt(ok)} tone="green" />
-        <StatCard label="Lỗi từ mô hình" value={fmt(failed)} tone="red" />
-        <StatCard label="Bị chặn / tắt / thiếu AI" value={fmt(blocked)} tone="amber" />
+        <StatCard label="Lượt gọi (đang lọc)" value={logs ? fmt(list.length) : '—'} hint="tối đa 100 gần nhất" tone="sky" />
+        <StatCard label="Thành công" value={logs ? fmt(ok) : '—'} tone="green" />
+        <StatCard label="Lỗi từ mô hình" value={logs ? fmt(failed) : '—'} tone="red" />
+        <StatCard label="Bị chặn / tắt / thiếu AI" value={logs ? fmt(blocked) : '—'} tone="amber" />
       </div>
 
       <section className="card flex flex-wrap items-center gap-3 p-4">
         <form
-          className="relative min-w-[240px] flex-1"
+          className="relative min-w-0 flex-1 sm:min-w-[240px]"
           onSubmit={(e) => {
             e.preventDefault();
             setQuery(q.trim());
@@ -57,15 +57,15 @@ export default function HistoryTab({ hub }: { hub: Hub }) {
           <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
           <input className="input-field pl-10" placeholder="Tìm trong câu hỏi / câu trả lời / model… (Enter)" value={q} onChange={(e) => setQ(e.target.value)} />
         </form>
-        <select className="input-field w-auto" value={feature} onChange={(e) => setFeature(e.target.value)}>
+        <select className="input-field w-full sm:w-auto" value={feature} onChange={(e) => setFeature(e.target.value)}>
           <option value="">Mọi tính năng</option>
           {hub.features.filter((f) => f.kind !== 'RULES').map((f) => <option key={f.key} value={f.key}>{f.name}</option>)}
         </select>
-        <select className="input-field w-auto" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select className="input-field w-full sm:w-auto" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">Mọi trạng thái</option>
           {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v.text}</option>)}
         </select>
-        <select className="input-field w-auto" value={source} onChange={(e) => setSource(e.target.value)}>
+        <select className="input-field w-full sm:w-auto" value={source} onChange={(e) => setSource(e.target.value)}>
           <option value="">Mọi nguồn</option>
           <option value="WEB">Người dùng trên web</option>
           <option value="PLAYGROUND">Playground admin</option>
@@ -96,12 +96,12 @@ export default function HistoryTab({ hub }: { hub: Hub }) {
               <div className="grid gap-2 text-sm">
                 <div className="flex gap-3">
                   <span className="w-14 shrink-0 pt-2 text-xs font-bold text-vivugo-neutral-500">Vào:</span>
-                  <p className="flex-1 whitespace-pre-wrap rounded-xl bg-vivugo-neutral-50 px-3.5 py-2.5 text-vivugo-neutral-700">{log.inputPreview || '—'}</p>
+                  <p className="min-w-0 flex-1 whitespace-pre-wrap break-words rounded-xl bg-vivugo-neutral-50 px-3.5 py-2.5 text-vivugo-neutral-700">{log.inputPreview || '—'}</p>
                 </div>
                 {(log.outputPreview || log.error) && (
                   <div className="flex gap-3">
                     <span className="w-14 shrink-0 pt-2 text-xs font-bold text-vivugo-mint-600">AI:</span>
-                    <p className={`flex-1 whitespace-pre-wrap rounded-xl border px-3.5 py-2.5 ${log.outputPreview ? 'border-vivugo-mint-100 bg-vivugo-mint-50/60 text-vivugo-neutral-800' : 'border-vivugo-red-100 bg-vivugo-red-50 text-vivugo-red-700'}`}>
+                    <p className={`min-w-0 flex-1 whitespace-pre-wrap break-words rounded-xl border px-3.5 py-2.5 ${log.outputPreview ? 'border-vivugo-mint-100 bg-vivugo-mint-50/60 text-vivugo-neutral-800' : 'border-vivugo-red-100 bg-vivugo-red-50 text-vivugo-red-700'}`}>
                       {log.outputPreview ?? log.error}
                     </p>
                   </div>

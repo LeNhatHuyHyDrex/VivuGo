@@ -7,7 +7,7 @@
   background: 
     radial-gradient(circle at 80% 20%, rgba(20, 184, 166, 0.08) 0%, transparent 40%),
     radial-gradient(circle at 20% 80%, rgba(30, 58, 138, 0.05) 0%, transparent 40%),
-    linear-gradient(135deg, #f0f9ff 0%, #ffffff 50%, #f1f5f9 100%);
+    linear-gradient(135deg, var(--surface-2) 0%, var(--surface) 50%, var(--surface-2) 100%);
   padding: 100px 0 80px;
   overflow: hidden;
 
@@ -76,12 +76,12 @@
 }
 
 .glassCard {
-  background: rgba(255, 255, 255, 0.75);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   padding: 50px 60px;
   border-radius: 40px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border);
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.06);
   max-width: 850px; // Wider to fit one line
   margin-right: 0;
@@ -135,7 +135,7 @@
 
 .heroDescription {
   font-size: 1.1rem;
-  color: #4b5563; // Darker gray for better readability
+  color: var(--text-muted);
   line-height: 1.8;
   margin-bottom: 40px;
   font-weight: 600; // Increased weight as requested
@@ -253,7 +253,7 @@
 
 .floatingBadge {
   position: absolute;
-  background: rgba(255, 255, 255, 0.9);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
   backdrop-filter: blur(8px);
   padding: 12px 20px;
   border-radius: 16px;
@@ -286,7 +286,7 @@
 
 .floatingCard {
   position: absolute;
-  background: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
   backdrop-filter: blur(16px);
   padding: 12px 18px;
   border-radius: 18px;
@@ -374,4 +374,16 @@
 @keyframes mainFloat {
   0%, 100% { transform: translateY(0) rotate(0deg); }
   50% { transform: translateY(-10px) rotate(1deg); }
+}
+
+/* Phones: the floating labels would sit on top of each other; show the picture alone. */
+@media (max-width: 768px) {
+  .floatingBadge,
+  .floatingCard {
+    display: none;
+  }
+}
+
+:global([data-theme="dark"]) .illustrationWrapper .mainImg {
+  mix-blend-mode: normal;
 }

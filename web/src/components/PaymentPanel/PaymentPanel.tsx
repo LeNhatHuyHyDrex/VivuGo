@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CheckCircle, Clock, CreditCard, LockKey, QrCode, ShieldCheck } from "@phosphor-icons/react";
 import {
   bookingErrorMessage,
   createPayment,
+  getPaymentMode,
   simulatePaymentSuccess,
+  type PaymentMode,
   type PaymentRecord,
 } from "../../services/bookingService";
 import styles from "./PaymentPanel.module.scss";
@@ -35,13 +37,20 @@ const PaymentPanel: React.FC<Props> = ({ bookingId, amountMinor, expiresAt, onPa
   const [busy, setBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<PaymentMode | null>(null);
   const until = holdUntil(expiresAt);
+  const demo = mode === "DEMO";
+
+  useEffect(() => {
+    getPaymentMode().then(setMode).catch(() => setMode(null));
+  }, []);
 
   async function start() {
     setBusy(true);
     setError("");
     try {
-      const created = payment ?? (await createPayment(bookingId));
+      // Always ask the backend: it returns the open payment, or a new one if the mode changed.
+      const created = await createPayment(bookingId);
       setPayment(created);
       if (created.status === "SUCCESS") return onPaid();
       if (created.checkoutUrl) {
@@ -84,18 +93,21 @@ const PaymentPanel: React.FC<Props> = ({ bookingId, amountMinor, expiresAt, onPa
         )}
       </div>
 
-      {payment?.provider === "MOCK" && (
-        <p className={styles.mock}>Môi trường thử nghiệm: thanh toán giả lập, không trừ tiền thật.</p>
+      {demo && (
+        <p className={styles.mock}><strong>CHẾ ĐỘ DEMO — không trừ tiền thật.</strong> Đừng chuyển khoản thật.</p>
+      )}
+      {mode === "REAL" && (
+        <p className={styles.real}><strong>Thanh toán THẬT</strong> — tiền sẽ được trừ khỏi tài khoản của bạn.</p>
       )}
       {error && <p role="alert" className={styles.error}>{error}</p>}
 
       <button type="button" className={styles.payButton} onClick={() => void start()} disabled={busy}>
         {payment?.status === "SUCCESS" ? <CheckCircle size={20} weight="fill" /> : <CreditCard size={20} weight="bold" />}
-        {busy ? "Đang xử lý…" : "Thanh toán an toàn"}
+        {busy ? "Đang xử lý…" : demo ? "Thanh toán thử (demo)" : "Thanh toán an toàn"}
       </button>
 
       <div className={styles.trust}>
-        <span><ShieldCheck size={14} weight="fill" /> Cổng thanh toán PayOS</span>
+        <span><ShieldCheck size={14} weight="fill" /> {demo ? "Cổng demo VivuGo" : "Cổng thanh toán PayOS"}</span>
         <span><QrCode size={14} weight="fill" /> Quét QR ngân hàng</span>
         <span><LockKey size={14} weight="fill" /> Mã hóa & bảo mật</span>
       </div>
@@ -105,7 +117,7 @@ const PaymentPanel: React.FC<Props> = ({ bookingId, amountMinor, expiresAt, onPa
           <div className={styles.redirectCard}>
             <div className={styles.ring} aria-hidden="true" />
             <h3>Đang chuyển tới cổng thanh toán</h3>
-            <p>Bạn sẽ được đưa tới PayOS để hoàn tất. Sau khi thanh toán, VivuGo tự xác nhận đặt phòng cho bạn.</p>
+            <p>{demo ? "Bạn sẽ được đưa tới trang quét QR thử, không trừ tiền." : "Bạn sẽ được đưa tới PayOS để hoàn tất."} Sau khi thanh toán, VivuGo tự xác nhận đặt phòng cho bạn.</p>
           </div>
         </div>
       )}

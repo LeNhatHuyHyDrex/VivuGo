@@ -9,6 +9,7 @@ import VideoHome from "../../assets/video/Da_Nang.mp4";
 
 import CategoryTabs from "./components/CategoryTabs/CategoryTabs";
 import FilterBar from "./components/FilterBar/FilterBar";
+import TravelCard from "./components/TravelCard/TravelCard";
 import ForYouSection from "../../components/ForYou/ForYouSection";
 import SkeletonCard from "../../components/Ui/SkeletonCard/SkeletonCard";
 import ExploreMap from "./components/ExploreMap/ExploreMap";
@@ -246,7 +247,21 @@ const Explore: React.FC = () => {
       {viewMode === 'grid' && <TrendingSection surface="explore" />}
 
       <main className={styles.mainContainer}>
-        <label> Sắp xếp: <select value={sortBy} onChange={e => setSortBy(e.target.value)}><option value="rating">Đánh giá cao</option><option value="for_you">Phù hợp với bạn</option></select></label>
+        {viewMode === 'grid' && (
+          <div className={styles.gridToolbar}>
+            <CategoryTabs
+              activeCategory={activeCategory}
+              onCategoryChange={handleCategoryChange}
+            />
+            <FilterBar
+              searchTerm={searchTerm} activeTab={activeCategory} onSearchChange={handleSearchChange}
+              provinceValue={filterProvince} categoryValue={filterSubCategory} priceValue={filterPriceRange}
+              onProvinceChange={setFilterProvince} onCategoryChange={setFilterSubCategory} onPriceRangeChange={setFilterPriceRange}
+              selectedTags={selectedTags} onTagToggle={handleTagToggle}
+            />
+            <label className={styles.sortBar}><span>Sắp xếp</span><select className={styles.sortSelect} value={sortBy} onChange={e => setSortBy(e.target.value)}><option value="rating">Đánh giá cao</option><option value="for_you">Phù hợp với bạn</option></select></label>
+          </div>
+        )}
         {viewMode === 'grid' && error && (
           <StatusState
             type="error"
@@ -264,17 +279,43 @@ const Explore: React.FC = () => {
           />
         )}
         {viewMode === 'grid' && !error && displayedData.length > 0 && (
-          <div className={styles.loadMoreBar}>
-            <span>
-              Đang hiển thị {displayedData.length}
-              {totalCount !== null ? ` / ${totalCount}` : ""} địa điểm
-            </span>
-            {canLoadMore && (
-              <button type="button" onClick={() => void loadMore()} disabled={isLoadingMore}>
-                {isLoadingMore ? "Đang tải…" : "Xem thêm"}
-              </button>
-            )}
-          </div>
+          <>
+            <div className={styles.placesGrid}>
+              {displayedData.map((place, idx) => (
+                <TravelCard
+                  key={place.id}
+                  impression={{
+                    entityType: place.type === "food" ? "RESTAURANT" : place.type === "bed" ? "ACCOMMODATION" : "PLACE",
+                    entityId: place.id,
+                    surface: "explore",
+                    city: place.city,
+                    position: idx,
+                  }}
+                  image={place.imageUrl}
+                  title={place.name}
+                  rating={place.rating}
+                  location={place.location}
+                  description={place.description}
+                  isHot={place.isHot}
+                  price={place.averagePrice}
+                  onDetail={() => navigate(`/catalog/${encodeURIComponent(place.slug)}`)}
+                  onAddToItinerary={() => handleToggleRouteSelection(place)}
+                  isInItinerary={selectedRoutePoints.some((p) => p.id === place.id)}
+                />
+              ))}
+            </div>
+            <div className={styles.loadMoreBar}>
+              <span>
+                Đang hiển thị {displayedData.length}
+                {totalCount !== null ? ` / ${totalCount}` : ""} địa điểm
+              </span>
+              {canLoadMore && (
+                <button type="button" onClick={() => void loadMore()} disabled={isLoadingMore}>
+                  {isLoadingMore ? "Đang tải…" : "Xem thêm"}
+                </button>
+              )}
+            </div>
+          </>
         )}
         {viewMode === 'map' && (
           <div className={styles.mapViewWrapper}>

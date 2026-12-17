@@ -1,0 +1,228 @@
+{
+ "ms": 12147,
+ "status": 201,
+ "data": {
+  "version": 1,
+  "request": {
+   "destination": "Da Nang",
+   "startDate": "2026-11-20",
+   "endDate": "2026-11-21",
+   "travelers": 2,
+   "budgetMinor": 4000000,
+   "currency": "VND",
+   "preferences": [
+    "CULTURE",
+    "FOOD"
+   ],
+   "transport": "MOTORBIKE"
+  },
+  "lodging": null,
+  "days": [
+   {
+    "date": "2026-11-20",
+    "theme": "Di sản phố cổ và ẩm thực Hội An",
+    "rationale": "Cụm điểm tham quan và quán ăn ở Hội An gần nhau, phù hợp sở thích văn hóa và ẩm thực trong một ngày.",
+    "weather": {
+     "condition": "drizzle",
+     "temperatureC": 24.5,
+     "precipitationProbability": 88,
+     "source": {
+      "source": "OPEN_METEO",
+      "freshness": "FRESH",
+      "fetchedAt": "2026-11-11T02:52:08.992Z"
+     }
+    },
+    "items": [
+     {
+      "openStatus": "UNKNOWN",
+      "entityId": "e56e586a-c3cc-466a-bd0c-26bcee56efb0",
+      "title": "Giếng cổ Hội an",
+      "type": "PLACE",
+      "date": "2026-11-20",
+      "startTime": "10:00",
+      "endTime": "11:45",
+      "durationMinutes": 105,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 15.876797,
+      "lng": 108.333277,
+      "address": "36 Trần Quý Cáp, Hội An, Đà Nẵng, Việt Nam",
+      "city": "Hoi An",
+      "rating": 5,
+      "slug": "gm-chijmbsyscmpqjerxe2msww-s-s",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLd6x90QcXG41tTfuGeN3XgtGFbiq0r6HSI6omtqIGhMSCIxzezAJ_oEBBGl-6TsFRaN0lG4OmF4cU61EmsRn8h6jZiyfk7q8nxE_GeoRJGakSrTfwQITbkj-NYfygHIYce184c=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": null,
+      "distanceMetersFromPrevious": null,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJMbsySCMPQjERXE2MsWw_S-s"
+      }
+     },
+     {
+      "openStatus": "UNKNOWN",
+      "rationale": "Cách Giếng cổ Hội an 0.1 km — gom cùng khu vực",
+      "entityId": "60dd6c8a-6606-4440-8596-f80363193cb0",
+      "title": "Chợ vải Hội An",
+      "type": "PLACE",
+      "date": "2026-11-20",
+      "startTime": "11:51",
+      "endTime": "13:36",
+      "durationMinutes": 105,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 15.877594,
+      "lng": 108.332344,
+      "address": "V8GJ+XXF, 01 Trần Phú, Old Town, Hội An, Đà Nẵng, Việt Nam",
+      "city": "Hoi An",
+      "rating": 5,
+      "slug": "gm-chijpch-yh8oqjer5lgbszx37by",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLcRsEe5y7rZJHlTvS-t0Rwqb2G_iQ82g02XUOueeynJWnrVayhyOGc0TQ9zlUHl8rBdaErZnJIzL85Pab7FKOPS6AKX13BwEI-WLqoLHk8Xs-xG9NJ6TE3Q6ufmS8RFjrlPX69G=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 6,
+      "distanceMetersFromPrevious": 133,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJpcH-YH8OQjER5lGBsZx37bY"
+      }
+     },
+     {
+      "hours": "10:00–22:00",
+      "openStatus": "OPEN",
+      "rationale": "Gần Chợ vải Hội An (1.2 km) · đúng khung giờ ăn",
+      "entityId": "87fe250c-5d93-437b-b290-19c3532b6553",
+      "title": "ĐẶC SẢN HỘI AN , QUẢNG NAM :Bánh xèo....",
+      "type": "RESTAURANT",
+      "date": "2026-11-20",
+      "startTime": "13:45",
+      "endTime": "15:00",
+      "durationMinutes": 75,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 15.878595,
+      "lng": 108.320723,
+      "address": "12 18 Tháng 8, Hội An, Đà Nẵng 51000, Việt Nam",
+      "city": "Hoi An",
+      "rating": 5,
+      "slug": "gm-chijnbrkdqapqjer77aqhpsih8s",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLeBb7NpGwOj-vVq9dMbJ6VYrnvFh4WcqwNWBTIhdmjMzBgMzt75z50wq7QAjaHps0eGZrHc2E_odaoOE_UKPt25x-pW0n44F2VL6vFPBJrwfA75aBYEtMUA4Nzbxzvrxqh2VYumjWCb_3SC=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 9,
+      "distanceMetersFromPrevious": 1248,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJnbRKDQAPQjER77aqHpSIH8s"
+      }
+     },
+     {
+      "hours": "08:00–17:00",
+      "openStatus": "OPEN",
+      "rationale": "Cách ĐẶC SẢN HỘI AN , QUẢNG NAM :Bánh xèo.... 1.9 km — gom cùng khu vực",
+      "entityId": "eda79090-0a6e-4b70-9ae7-a62244bf7e32",
+      "title": "Hoi An Food Tour",
+      "type": "PLACE",
+      "date": "2026-11-20",
+      "startTime": "15:11",
+      "endTime": "16:56",
+      "durationMinutes": 105,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 15.877404,
+      "lng": 108.33824,
+      "address": "119 Trần Quang Khải, St, Hội An Đông, Đà Nẵng, Việt Nam",
+      "city": "Hoi An",
+      "rating": 5,
+      "slug": "gm-chij0bxaw3soqjer5fdobwbplrs",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLfF2d9_VpOZBS2eajDuV385p_T0r8lj9QbozXdmHbRdFe2jsTdtBkj52nPwX_inDmVJzuKkypVCKmtG8NilBL_3bTKCZTMphbrW258vEdnNLe3luoLHdP3kFBuMTGFkqAoE86YO=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 11,
+      "distanceMetersFromPrevious": 1878,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJ0bxaw3sOQjER5fdobwBPLrs"
+      }
+     },
+     {
+      "openStatus": "UNKNOWN",
+      "rationale": "Cách Hoi An Food Tour 20.8 km — gom cùng khu vực",
+      "entityId": "878bb006-2286-452f-8e7c-f90c205a97b2",
+      "title": "Bia Di tích Chi bộ Phan Bôi",
+      "type": "PLACE",
+      "date": "2026-11-20",
+      "startTime": "18:06",
+      "endTime": "19:51",
+      "durationMinutes": 105,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 15.9788,
+      "lng": 108.174594,
+      "address": "X5HF+GR8, Hòa Tiến, Đà Nẵng, Việt Nam",
+      "city": "Da Nang",
+      "rating": 5,
+      "slug": "gm-chijeaf0bkcbqjerwqb5nn0s-ks",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLc0VC09jybP1mg6Eyc_msykf8HeUfZFW-7eiC5rT16WvLklLoPYT0LcBZdyDaPhFU3xxqAzjTZEv-oqZ94JAzHmDVVFMY7IxeaM9QooA3qWoawFoPGvU63wYeioS3fcvIlAM6sX=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 70,
+      "distanceMetersFromPrevious": 20816,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJeaf0bKcbQjERWQB5Nn0s-Ks"
+      }
+     },
+     {
+      "openStatus": "UNKNOWN",
+      "rationale": "Gần Bia Di tích Chi bộ Phan Bôi (20.2 km) · đúng khung giờ ăn",
+      "entityId": "bfdc446f-cf50-47ab-a3b3-dc3beda4a99a",
+      "title": "Quầy Ẩm Thực Trần Thị Kim Liên",
+      "type": "RESTAURANT",
+      "date": "2026-11-20",
+      "startTime": "21:00",
+      "endTime": "22:15",
+      "durationMinutes": 75,
+      "estimatedCostMinor": 0,
+      "costSource": "UNKNOWN",
+      "costNote": "Chưa có giá",
+      "lat": 15.877161,
+      "lng": 108.331295,
+      "address": "V8GJ+VG7, Khu Ẩm Thực Chợ, Hội An, Đà Nẵng, Việt Nam",
+      "city": "Hoi An",
+      "rating": 5,
+      "slug": "gm-chijeyrrnb8pqjer5-hqs7889ti",
+      "imageUrl": "https://lh3.googleusercontent.com/grass-cs/AABkmLcrtcbaZ50zsfSswq15UtUDqbCsTw0a_3BI_wPslxK3gmuQ67TbY9pGB2-VgifubICrGFcjGF_kSrby7kqx6UUBbCQPTPOqcNNdA1Akx-ffnEX4kBzVnvG5z-vfZaKHX03d5zFI=w1000-h1000-c-n",
+      "travelMinutesFromPrevious": 69,
+      "distanceMetersFromPrevious": 20211,
+      "source": {
+       "source": "GOOGLE_PLACES",
+       "freshness": "FRESH",
+       "fetchedAt": "2026-11-10T13:11:22.552Z",
+       "providerRef": "ChIJeyrRnB8PQjER5-Hqs7889TI"
+      }
+     }
+    ],
+    "returnToLodging": null
+   }
+  ],
+  "totalEstimatedCostMinor": 0,
+  "costBreakdown": {
+   "accommodationMinor": 0,
+   "foodMinor": 0,
+   "activitiesMinor": 0,
+   "totalMinor": 0
+  },
+  "warnings": [
+   "Ngày 1: khả năng mưa 88% — đã ưu tiên địa điểm trong nhà khi có thể.",
+   "Một số mục chưa có giá catalog nên tổng chi phí chỉ là ước tính một phần."
+  ],
+  "generatedAt": "2026-11-11T02:52:17.848Z"
+ }
+}

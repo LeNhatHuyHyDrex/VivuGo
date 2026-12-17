@@ -73,7 +73,11 @@ const ExploreHero: React.FC = () => {
                 <span>{activePlace.location}</span>
               </div>
               <p className={styles.description}>{activePlace.description}</p>
-              <button className={styles.seeMoreBtn}>
+              <button
+                type="button"
+                className={styles.seeMoreBtn}
+                onClick={() => window.scrollBy({ top: window.innerHeight, behavior: "smooth" })}
+              >
                 <span>XEM THÊM</span>
                 <CaretRight size={20} />
               </button>

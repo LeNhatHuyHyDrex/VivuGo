@@ -109,15 +109,15 @@ class ChipRow extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 40,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: padding,
-          itemCount: children.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (_, i) => children[i],
-        ),
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: padding,
+        child: Row(children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            children[i],
+          ],
+        ]),
       );
 }
 
@@ -151,9 +151,13 @@ class VBadge extends StatelessWidget {
           Icon(icon, size: 12, color: fg),
           const SizedBox(width: 4)
         ],
-        Text(label,
-            style:
-                context.tt.labelSmall?.copyWith(color: fg, letterSpacing: 0.1)),
+        Flexible(
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.labelSmall
+                  ?.copyWith(color: fg, letterSpacing: 0.1)),
+        ),
       ]),
     );
   }
@@ -169,7 +173,7 @@ class RatingPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (rating == null) return const SizedBox.shrink();
+    if (rating == null || rating! <= 0) return const SizedBox.shrink();
     final c = context.vc;
     return Row(mainAxisSize: MainAxisSize.min, children: [
       const Icon(Icons.star_rounded, size: 16, color: VBrand.star),

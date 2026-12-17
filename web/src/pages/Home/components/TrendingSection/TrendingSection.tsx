@@ -75,7 +75,7 @@ const TrendingSection: React.FC<{ surface?: "home" | "explore" }> = ({ surface =
     const fetchData = async () => {
       try {
         const response = await getFeaturedAttractions(20);
-        const data = response.data?.data || [];
+        const data = (response.data?.data || []).filter((item: any) => item.media?.[0]?.url || item.imageUrl);
         if (cancelled) return;
         if (data.length > 0) {
           setTrendingData(data.map((item: any) => ({
@@ -83,7 +83,7 @@ const TrendingSection: React.FC<{ surface?: "home" | "explore" }> = ({ surface =
             slug: item.slug,
             name: item.name,
             type: item.type,
-            imageUrl: item.media?.[0]?.url || item.imageUrl || "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=800&q=80",
+            imageUrl: item.media?.[0]?.url || item.imageUrl,
             location: typeof item.location === "string" ? item.location : item.location?.addressLine || item.location?.city || "Việt Nam"
           })));
         } else {

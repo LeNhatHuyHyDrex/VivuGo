@@ -25,6 +25,12 @@ interface RouteCase {
 
 const ADMIN_ROUTES: RouteCase[] = [
   {
+    route: 'PUT /v1/admin/payments/mode',
+    controller: AdminPaymentController,
+    handler: 'setMode',
+    permission: 'payment.reconcile.global',
+  },
+  {
     route: 'GET /v1/admin/overview',
     controller: AdminOverviewController,
     handler: 'overview',

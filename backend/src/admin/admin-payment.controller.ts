@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser, RequirePermissions } from '../auth/decorators';
@@ -13,6 +13,13 @@ import { PaymentReconcileDto } from './admin.dto';
 @Controller('admin/payments')
 export class AdminPaymentController {
   constructor(private readonly payments: PaymentService) {}
+
+  /** The switch between the practice checkout and real PayOS charging. */
+  @Put('mode')
+  @RequirePermissions('payment.reconcile.global')
+  async setMode(@CurrentUser() user: AuthenticatedUser, @Body() body: { mode: string }) {
+    return { data: await this.payments.setMode(body?.mode, user.id) };
+  }
 
   @Get()
   @RequirePermissions('payment.read.global')

@@ -1,0 +1,70 @@
+{
+ "06-erd-nguoi-dung-catalog": [
+  1000,
+  780
+ ],
+ "07-erd-dat-cho-chuyen-di": [
+  1000,
+  1010
+ ],
+ "08-class-dat-cho": [
+  1000,
+  665
+ ],
+ "09-class-ai": [
+  1015,
+  850
+ ],
+ "10-activity-dat-phong": [
+  960,
+  1250
+ ],
+ "11-activity-ai-planner": [
+  960,
+  1470
+ ],
+ "12-sequence-goi-y": [
+  1108,
+  775
+ ],
+ "13-sequence-thanh-toan": [
+  997,
+  744
+ ],
+ "14-state-booking": [
+  777.0234375,
+  602
+ ],
+ "15-state-dat-ban": [
+  931.4140625,
+  524
+ ],
+ "18-pipeline-hoc-may": [
+  960,
+  810
+ ],
+ "19-trien-khai": [
+  960,
+  880
+ ],
+ "01-usecase-du-khach": [
+  960,
+  1170
+ ],
+ "02-usecase-doi-tac-quan-tri": [
+  960,
+  940
+ ],
+ "03-usecase-dat-phong": [
+  960,
+  1030
+ ],
+ "04-usecase-ai": [
+  985,
+  1080
+ ],
+ "05-kien-truc-tong-the": [
+  960,
+  1165
+ ]
+}

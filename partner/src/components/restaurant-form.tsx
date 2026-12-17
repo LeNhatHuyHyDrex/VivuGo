@@ -57,6 +57,7 @@ function validate(v: RestaurantValues): string | null {
   if (!v.city.trim() || v.address.trim().length < 5) return 'Cần thành phố và địa chỉ cụ thể.';
   if (!/^\+?\d{9,15}$/.test(v.phone.replace(/[\s.-]/g, ''))) return 'Số điện thoại nhận đặt bàn không hợp lệ.';
   if (v.description.trim().length < 20) return 'Mô tả nên có ít nhất 20 ký tự.';
+  if ((v.lat.trim() === '') !== (v.lng.trim() === '')) return 'Nhập đủ cả vĩ độ và kinh độ (hoặc bỏ trống cả hai).';
   return null;
 }
 

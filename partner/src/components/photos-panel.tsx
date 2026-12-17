@@ -23,6 +23,7 @@ export default function PhotosPanel({ listingId, onChanged, onNext, nextLabel = 
   const inputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
+    setError('');
     try {
       setGallery(await partnerApi.media(listingId, ownerType));
     } catch (caught) {
@@ -116,15 +117,34 @@ export default function PhotosPanel({ listingId, onChanged, onNext, nextLabel = 
           />
         </div>
 
-        {error && <p role="alert" className="alert alert-error mt-5">{error}</p>}
+        {error && (
+          <div role="alert" className="alert alert-error mt-5 items-center justify-between">
+            <span>{error}</span>
+            <button type="button" className="btn-secondary btn-sm shrink-0" onClick={() => void load()}>Thử lại</button>
+          </div>
+        )}
 
         {uploads.length > 0 && (
           <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {uploads.map((u) => (
               <div key={u.id} className="relative overflow-hidden rounded-2xl border border-vivugo-neutral-200">
                 <img src={u.preview} alt="" className="aspect-[4/3] w-full object-cover opacity-60" />
-                <div className="absolute inset-x-0 bottom-0 bg-white/90 p-2">
-                  {u.error ? <p className="text-[11px] font-semibold text-vivugo-red-700">{u.error}</p> : (
+                <div className="absolute inset-x-0 bottom-0 bg-white/95 p-2">
+                  {u.error ? (
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[11px] font-semibold text-vivugo-red-700">{u.error}</p>
+                      <button
+                        type="button"
+                        className="shrink-0 text-[11px] font-bold text-vivugo-neutral-600 hover:underline"
+                        onClick={() => {
+                          URL.revokeObjectURL(u.preview);
+                          setUploads((cur) => cur.filter((x) => x.id !== u.id));
+                        }}
+                      >
+                        Đóng
+                      </button>
+                    </div>
+                  ) : (
                     <div className="h-1.5 overflow-hidden rounded-full bg-vivugo-neutral-200"><div className="h-full bg-vivugo-teal-500 transition-[width]" style={{ width: `${u.progress}%` }} /></div>
                   )}
                 </div>
@@ -136,17 +156,17 @@ export default function PhotosPanel({ listingId, onChanged, onNext, nextLabel = 
         <div className="mt-6">
           {gallery === null ? (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-[4/3]" />)}</div>
-          ) : gallery.length === 0 && uploads.length === 0 ? (
+          ) : error && gallery.length === 0 && uploads.length === 0 ? null : gallery.length === 0 && uploads.length === 0 ? (
             <EmptyState title="Chưa có ảnh nào" text={ownerType === 'RESTAURANT' ? 'Cần ít nhất 1 ảnh để gửi duyệt. Nên có ảnh mặt tiền, không gian, món đặc trưng và thực đơn.' : 'Cơ sở cần ít nhất 1 ảnh để gửi duyệt. Nên có 5 ảnh trở lên: mặt tiền, sảnh, phòng ngủ, phòng tắm, tiện ích.'} />
           ) : (
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {gallery.map((asset, index) => {
-                const mod = MODERATION[asset.moderationState];
+                const mod = MODERATION[asset.moderationState] ?? { label: asset.moderationState, tone: 'badge-slate' };
                 return (
                   <li key={asset.id} className="group overflow-hidden rounded-2xl border border-vivugo-neutral-200 bg-white">
                     <div className="relative aspect-[4/3] bg-vivugo-neutral-100">
                       <img src={asset.url} alt={`Ảnh ${index + 1}`} className="h-full w-full object-cover" />
-                      {asset.isCover && <span className="badge badge-teal absolute left-2 top-2 bg-white/95">★ Ảnh bìa</span>}
+                      {asset.isCover && <span className="badge badge-teal absolute bottom-2 left-2 bg-white/95">★ Ảnh bìa</span>}
                       <span className={`badge absolute right-2 top-2 ${mod.tone}`}>{mod.label}</span>
                     </div>
                     {asset.rejectionReason && <p className="px-3 pt-2 text-xs text-vivugo-red-700">{asset.rejectionReason}</p>}

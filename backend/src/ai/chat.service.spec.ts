@@ -25,7 +25,8 @@ describe('ChatService', () => {
     chatText: string | null,
     providerId: string | null = 'provider-claude'
   ) {
-    const catalog = { listPersisted: jest.fn().mockResolvedValue({ data: catalogItems }) } as never;
+    const list = jest.fn().mockResolvedValue({ data: catalogItems });
+    const catalog = { listPersisted: list, listAllPersisted: list } as never;
     const tools = new AiToolService(catalog as never, { weather: jest.fn() } as never);
     // callFeature applies the admin config (prompt, model, limits) and resolves the provider.
     const control = {
@@ -66,7 +67,8 @@ describe('ChatService', () => {
   });
 
   it('says the assistant is paused when the admin switched it off', async () => {
-    const catalog = { listPersisted: jest.fn().mockResolvedValue({ data: catalogItems }) } as never;
+    const list = jest.fn().mockResolvedValue({ data: catalogItems });
+    const catalog = { listPersisted: list, listAllPersisted: list } as never;
     const tools = new AiToolService(catalog as never, { weather: jest.fn() } as never);
     const control = { callFeature: jest.fn().mockResolvedValue({ ok: false, status: 'DISABLED', latencyMs: 0 }) };
     const result = await new ChatService(tools, control as never).chat('Sơn Trà có gì chơi?', []);
@@ -83,5 +85,19 @@ describe('ChatService', () => {
 
     expect(result.sources).toHaveLength(0);
     expect(result.reply).toContain('chưa tìm thấy');
+  });
+
+  it('grounds a natural sentence that matches no item as one substring', async () => {
+    const chat = serviceWith('Bạn ghé Bán đảo Sơn Trà nhé.');
+    const result = await chat.chat('Gợi ý địa điểm ở Đà Nẵng khi trời mưa', []);
+
+    expect(result.sources[0]).toMatchObject({ name: 'Bán đảo Sơn Trà' });
+  });
+
+  it('keeps only the city named in the question', async () => {
+    const chat = serviceWith('unused', null);
+    const result = await chat.chat('Huế có gì chơi?', []);
+
+    expect(result.sources).toHaveLength(0);
   });
 });

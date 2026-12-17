@@ -5,6 +5,7 @@ import styles from "./Timeline.module.scss";
 import dragonBridgeVideo from "../../../../assets/video/DRAGON BRIDGE.mp4";
 import hoiAnVideo from "../../../../assets/video/HOI AN ANCIENT TOWN.mp4";
 import hueVideo from "../../../../assets/video/HUE IMPERIAL CITY.mp4";
+import { Link } from "react-router-dom";
 
 const EXPERIENCES = [
   {
@@ -160,7 +161,7 @@ const Timeline: React.FC = () => {
                   >
                     {exp.desc}
                   </motion.p>
-                  <button className={styles.exploreBtn}>Tìm hiểu thêm</button>
+                  <Link className={styles.exploreBtn} to="/explore">Tìm hiểu thêm</Link>
                 </motion.div>
               </div>
             </div>

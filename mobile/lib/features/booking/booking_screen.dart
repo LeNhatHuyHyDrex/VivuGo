@@ -11,6 +11,7 @@ import '../../core/providers.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/catalog.dart';
 import 'booking_models.dart';
+import 'booking_pay.dart';
 import 'booking_repository.dart';
 import 'booking_widgets.dart';
 
@@ -177,7 +178,7 @@ class _BookingFlowState extends ConsumerState<BookingFlow>
       helpText: 'Chọn ngày nhận và trả phòng',
       saveText: 'Xong',
     );
-    if (picked == null) return;
+    if (!mounted || picked == null) return;
     var end = picked.end;
     if (!end.isAfter(picked.start)) {
       end = picked.start.add(const Duration(days: 1));
@@ -267,10 +268,11 @@ class _BookingFlowState extends ConsumerState<BookingFlow>
           .read(bookingRepositoryProvider)
           .startPayment(booking.id, _paymentKey);
       if (!mounted) return;
+      ref.invalidate(paymentModeProvider);
       setState(() => _payment = payment);
-      final url = payment.checkoutUrl;
+      final url = payment.checkoutUri;
       if (url != null) {
-        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+        await launchUrl(url, mode: LaunchMode.externalApplication);
       }
     } catch (e) {
       if (mounted) {
@@ -318,7 +320,9 @@ class _BookingFlowState extends ConsumerState<BookingFlow>
   Future<void> _refreshBooking() async {
     final booking = _booking;
     if (booking == null) return;
-    final fresh = await ref.read(bookingRepositoryProvider).booking(booking.id);
+    final repo = ref.read(bookingRepositoryProvider);
+    await repo.syncPayment(booking.id);
+    final fresh = await repo.booking(booking.id);
     ref.invalidate(myBookingsProvider);
     if (!mounted) return;
     setState(() {
@@ -686,6 +690,7 @@ class _BookingFlowState extends ConsumerState<BookingFlow>
           child: BookingPriceBreakdown(booking: b),
         ),
         const SizedBox(height: VSpace.md),
+        if (!b.holdLapsed) const PaymentModeNote(),
         if (p != null && !b.holdLapsed)
           SectionCard(
             title: 'Phiên thanh toán',
@@ -695,7 +700,7 @@ class _BookingFlowState extends ConsumerState<BookingFlow>
               InfoRow('Mã giao dịch', p.orderCode.isEmpty ? '—' : p.orderCode),
               InfoRow('Số tiền', formatVnd(p.amount)),
               const SizedBox(height: 8),
-              if (p.isMock) ...[
+              if (p.isMock && p.checkoutUrl == null) ...[
                 Text(
                     'Máy chủ đang ở chế độ thanh toán thử nghiệm. Không có tiền thật được trừ.',
                     style: context.tt.bodySmall),
@@ -710,7 +715,9 @@ class _BookingFlowState extends ConsumerState<BookingFlow>
                 ),
               ] else ...[
                 Text(
-                    'Hoàn tất thanh toán trên cổng thanh toán rồi quay lại đây.',
+                    p.isMock
+                        ? 'Bấm xác nhận trên trang thanh toán thử rồi quay lại đây.'
+                        : 'Hoàn tất thanh toán trên cổng thanh toán rồi quay lại đây.',
                     style: context.tt.bodySmall),
                 const SizedBox(height: VSpace.sm),
                 Row(children: [
@@ -721,8 +728,30 @@ class _BookingFlowState extends ConsumerState<BookingFlow>
                         icon: Icons.open_in_new_rounded,
                         variant: VButtonVariant.outline,
                         compact: true,
-                        onPressed: () => launchUrl(Uri.parse(p.checkoutUrl!),
-                            mode: LaunchMode.externalApplication),
+                        onPressed: () async {
+                          final uri = p.checkoutUri;
+                          if (uri == null) {
+                            showSnack(context,
+                                'Không mở được trang thanh toán.',
+                                error: true);
+                            return;
+                          }
+                          try {
+                            final ok = await launchUrl(uri,
+                                mode: LaunchMode.externalApplication);
+                            if (!ok && mounted) {
+                              showSnack(context,
+                                  'Không mở được trang thanh toán.',
+                                  error: true);
+                            }
+                          } catch (_) {
+                            if (mounted) {
+                              showSnack(context,
+                                  'Không mở được trang thanh toán.',
+                                  error: true);
+                            }
+                          }
+                        },
                       ),
                     ),
                   if (p.checkoutUrl != null) const SizedBox(width: 8),

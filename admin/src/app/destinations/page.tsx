@@ -105,8 +105,8 @@ export default function AdminDestinationsPage() {
         <div className="seg">
           {([['', 'Tất cả'], ['ACTIVE', 'Đang hiển thị'], ['INACTIVE', 'Đã ẩn']] as const).map(([value, label]) => <button key={value} type="button" className="seg-item" aria-pressed={status === value} onClick={() => setStatus(value)}>{label}</button>)}
         </div>
-        <input className="input-field w-44" placeholder="Thành phố" value={city} onChange={(e) => setCity(e.target.value)} />
-        <form className="relative min-w-[240px] flex-1" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
+        <input className="input-field w-full sm:w-44" placeholder="Thành phố" value={city} onChange={(e) => setCity(e.target.value)} />
+        <form className="relative min-w-0 flex-1 sm:min-w-[240px]" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
           <MagnifyingGlass size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-vivugo-neutral-400" />
           <input className="input-field pl-10" placeholder="Tên hoặc địa chỉ… (Enter)" value={q} onChange={(e) => setQ(e.target.value)} />
         </form>

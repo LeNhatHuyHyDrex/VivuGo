@@ -17,22 +17,37 @@ import {
   ChatCircleText
 } from "@phosphor-icons/react";
 import { logo, anhmatdinh } from "../../../../assets/images/img";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../../../redux/store";
 import ProtectedImage from "../../../../components/ProtectedImage/ProtectedImage";
 import { useTheme } from "../../../../context/ThemeContext";
+import { useSession } from "../../../../context/SessionContext";
 
 interface SidebarProps {
   isCollapsed: boolean;
   onToggle: () => void;
+  isMobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
+const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle, isMobileOpen = false, onMobileClose }) => {
   const [isUserOpen, setIsUserOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const { userInfo } = useSelector((state: RootState) => state.user);
   const { theme, toggleTheme } = useTheme();
+  const { signOut } = useSession();
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      onMobileClose?.();
+      navigate("/");
+    } catch (error) {
+      console.error("Lỗi khi đăng xuất:", error);
+    }
+  };
 
   const mainMenuItems = [
     { icon: SquaresFour, label: "Bảng điều khiển", path: "/dashboard" },
@@ -42,7 +57,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
   ];
 
   return (
-    <aside className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ""}`}>
+    <>
+      {isMobileOpen && (
+        <div className={styles.mobileBackdrop} onClick={onMobileClose} aria-hidden="true" />
+      )}
+      <aside className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ""} ${isMobileOpen ? styles.mobileOpen : ""}`}>
       {/* Brand Logo Section removed */}
       <div className={styles.brandContainer}>
         {!isCollapsed && <h1 className={styles.pageTitle}>DASHBOARD</h1>}
@@ -64,6 +83,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
               to={item.path}
               className={`${styles.navItem} ${isActive ? styles.active : ""}`}
               title={isCollapsed ? item.label : ""}
+              onClick={onMobileClose}
             >
               <item.icon size={22} weight={isActive ? "bold" : "regular"} />
               {!isCollapsed && <span>{item.label}</span>}
@@ -87,17 +107,15 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
            {!isCollapsed && <span>Chế độ {theme === "light" ? "Tối" : "Sáng"}</span>}
         </div>
 
-        <Link 
-          to="/auth" 
+        <button
+          type="button"
           className={`${styles.navItem} ${styles.btnLogout}`}
-          onClick={() => {
-            localStorage.clear();
-          }}
+          onClick={() => void handleLogout()}
           title={isCollapsed ? "Đăng xuất" : ""}
         >
           <SignOut size={22} weight="regular" />
           {!isCollapsed && <span>Đăng xuất</span>}
-        </Link>
+        </button>
       </nav>
 
       {/* User Profile Footer */}
@@ -131,16 +149,17 @@ const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggle }) => {
 
         {isUserOpen && !isCollapsed && (
           <div className={styles.dropdownMenu}>
-            <Link to="/profile">Hồ sơ cá nhân</Link>
-            <Link to="/planner">Kế hoạch của tôi</Link>
+            <Link to="/profile" onClick={onMobileClose}>Hồ sơ cá nhân</Link>
+            <Link to="/planner" onClick={onMobileClose}>Kế hoạch của tôi</Link>
             <div className={styles.divider}></div>
-            <Link to="/auth" className={styles.logoutItem} onClick={() => localStorage.clear()}>
+            <button type="button" className={styles.logoutItem} onClick={() => void handleLogout()}>
               Thoát tài khoản
-            </Link>
+            </button>
           </div>
         )}
       </div>
     </aside>
+    </>
   );
 };
 
