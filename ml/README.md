@@ -1,7 +1,7 @@
 # VivuGo Ranker — pipeline ML
 
 Mô hình xếp hạng cá nhân hoá (Logistic Regression pointwise) cho "Dành cho bạn", Explore và AI Planner.
-Đặc tả đầy đủ: [`SPEC.md`](SPEC.md). Thư mục này chứa thu thập dữ liệu và pipeline offline hoàn chỉnh: đặc trưng, chia tập, huấn luyện, đánh giá, báo cáo, xuất JSON phục vụ.
+Thư mục này chứa thu thập dữ liệu và pipeline offline hoàn chỉnh: đặc trưng, chia tập, huấn luyện, đánh giá, báo cáo, xuất JSON phục vụ.
 
 ## Nguồn dữ liệu
 
@@ -129,7 +129,8 @@ Kết quả trước review có self-leakage và trộn nguồn item, đã bị 
   Toàn lịch sử còn 871 dương/39 âm/38 trung tính/458 người; đây không phải số nhãn supervised chính.
 - Giá thiếu 100%: bỏ mọi biến giá/known/gap, budget chỉ luật serving. Không học ngữ cảnh từ R1.
 - `u_style`: Laplace alpha=1 trên 10 nhóm, chỉ lịch sử train trước cặp; log1p(n).
-  Có declared mới blend `(n*hist+3*declared)/(n+3)`, không declared thì hist; cả hai rỗng thì đều.
+  10 cột `u_style_*` **chỉ dùng lịch sử**. Sở thích khai báo (blend `(n*hist+3*declared)/(n+3)`) chỉ đi vào
+  `x_style_match`: lúc train không ai có khai báo, đưa vào `u_style_*` sẽ đẩy mọi điểm lên gần 100%.
   Style không phân biệt hoa/thường, bỏ trùng/không biết, mỗi style chia đều mass cho các nhóm map config.
 - Snapshot: m=20, C=mean rating có nhãn trong train của vòng. Cặp quan sát trừ 1 review và rating
   của nó cả train/val/test; âm lấy mẫu không trừ. v=0 dùng prior; tổng sau trừ clamp [v,5v] vì rounding.
@@ -161,7 +162,7 @@ Kết quả trước review có self-leakage và trộn nguồn item, đã bị 
   không có context labels để bịa ablation ngữ cảnh. Probability balanced/sampled chưa phải CTR hiệu chỉnh.
 - S1:400 persona,15–40 phiên, utility/noise thay đổi theo người, một phần exposure theo popularity;
   chỉ phụ lục sanity, bỏ budget/context không có dữ liệu, không vào R1/release/scaler/graph.
-- Phạm vi chỉ ml/** và JSON models: không sửa board/handoff hoặc TypeScript. Python parity45 ca
+- Python parity 45 ca
   kiểm đến1e-12 với sklearn; TypeScript/Jest/serving overlap vẫn cần integration backend.
 
 ## Kết quả sau sửa leakage — CHÍNH (99 âm đều)

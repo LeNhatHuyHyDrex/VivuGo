@@ -1,196 +1,252 @@
-# VivuGo — AI-Powered Travel Platform
+# VivuGo: Ứng dụng hướng dẫn du lịch tích hợp AI
 
-> Modern travel platform with AI trip planning, booking, community trips, and partner management.
-> Built with Flutter (mobile), Localgo Vite/React (public web), Next.js (admin/partner), and NestJS (backend).
+VivuGo là ứng dụng du lịch đa nền tảng, gồm ứng dụng di động viết bằng Flutter, website cho du khách, cổng đối tác, cổng quản trị và một backend NestJS dùng chung với cơ sở dữ liệu PostgreSQL. Người dùng có thể khám phá địa điểm, nhận gợi ý theo sở thích, lập lịch trình bằng AI, đặt phòng, đặt bàn và chia sẻ chuyến đi.
 
-## Architecture Overview
+**Nhóm thực hiện**
+
+| MSSV | Họ tên |
+|---|---|
+| 23IT102 | Lê Nhật Huy (nhóm trưởng) |
+| 23IT264 | Trần Kim Thịnh |
+| 23IT273 | Nguyễn Thị Thùy Tiến |
+
+**Bản chạy thử**
+
+| Thành phần | Địa chỉ |
+|---|---|
+| Website du khách | https://vivugo.vercel.app |
+| Cổng đối tác | https://vivugo-partner.vercel.app |
+| Cổng quản trị | https://vivugo-admin.vercel.app |
+| API (Swagger) | https://api.103-130-219-114.sslip.io/docs |
+
+<p>
+  <img src="docs/images/mobile-home.png" width="200" alt="Trang chủ trên di động">
+  <img src="docs/images/mobile-explore.png" width="200" alt="Khám phá trên di động">
+  <img src="docs/images/mobile-detail.png" width="200" alt="Chi tiết địa điểm trên di động">
+</p>
+
+## Features
+
+### 1. Khách du lịch (ứng dụng di động và website)
+
+- Đăng ký, đăng nhập bằng email hoặc Google, quên mật khẩu.
+- Khám phá, tìm kiếm, lọc địa điểm, xem trên bản đồ, xem chi tiết và đánh giá.
+- Mục "Dành cho bạn" xếp hạng địa điểm theo sở thích, thời tiết, giờ mở cửa và khoảng cách; khảo sát sở thích; danh sách yêu thích.
+- Lập lịch trình bằng AI, chỉnh sửa lịch trình, trợ lý AI trả lời câu hỏi.
+- Đặt phòng có giữ chỗ 15 phút, thanh toán qua PayOS hoặc chế độ demo; đặt bàn nhà hàng theo khung giờ.
+- Quản lý chuyến đi, lịch trình mẫu, cộng đồng chia sẻ chuyến đi, tin tức.
+- Thông báo đẩy trên di động, chế độ sáng và tối.
+
+### 2. Đối tác
+
+- Đăng ký đối tác, xác nhận quyền sở hữu cơ sở.
+- Quản lý cơ sở lưu trú: loại phòng, giá, lịch trống, chính sách hủy, ảnh.
+- Quản lý nhà hàng, khung giờ và đơn đặt bàn; xem đơn đặt phòng.
+- Viết bài quảng bá, xem doanh thu và gửi yêu cầu rút tiền.
+
+### 3. Quản trị
+
+- Duyệt địa điểm, nhà hàng, cơ sở lưu trú, ảnh, đối tác và yêu cầu sở hữu.
+- Quản lý đơn đặt phòng, thanh toán, chi trả đối tác, người dùng và vai trò.
+- Quản lý tin tức, cộng đồng, nội dung nổi bật, lịch trình mẫu.
+- Cấu hình nhà cung cấp AI, prompt, mô hình gợi ý, thời tiết và thông tin website.
+
+## Technology Stack
+
+### Mobile
+
+- Flutter, Dart
+- Riverpod (quản lý trạng thái), go_router (điều hướng)
+- Firebase Auth, Google Sign-In, Firebase Cloud Messaging
+- flutter_map (OpenStreetMap), geolocator
+- http, shared_preferences, connectivity_plus, cached_network_image
+
+### Web
+
+- Website du khách: React 19, Vite, TypeScript, Redux Toolkit, SCSS, Leaflet
+- Cổng đối tác và quản trị: Next.js 15, Tailwind CSS
+
+### Backend
+
+- Node.js 22, NestJS 11, TypeScript
+- Prisma 6, PostgreSQL và PostGIS (Supabase)
+- Firebase Admin (xác thực token, gửi thông báo)
+- Cloudinary (ảnh), PayOS (thanh toán), Open-Meteo và WeatherAPI (thời tiết), SerpApi (dữ liệu địa điểm)
+- Swagger (tài liệu API)
+
+### Mô hình gợi ý
+
+- Python, pandas, scikit-learn (Logistic Regression). Mô hình huấn luyện xong được xuất ra JSON và chạy trực tiếp trong backend.
+
+## Project Structure
 
 ```
-VivuGo Monorepo
-├── mobile/          # Flutter 3.29+ (Dart, Riverpod, GoRouter)
-├── web/             # Localgo Vite/React public client (glassmorphism + motion preserved)
-├── web-reference-next/ # Preserved Next.js public client for rollback/reference
-├── admin/           # Next.js 15 — admin dashboard
-├── partner/         # Next.js 15 — partner portal
-├── backend/         # NestJS 11 (TypeScript, Prisma, PostgreSQL/PostGIS)
-├── infrastructure/  # Docker, deployment configs
-├── scripts/         # Utility scripts
-└── docs/            # Architecture, ERD, API contract, design tokens
+VivuGo/
+├── mobile/          Ứng dụng di động Flutter
+│   └── lib/
+│       ├── app/        Điều hướng, khung màn hình
+│       ├── core/       API, đăng nhập, thông báo, giao diện dùng chung
+│       └── features/   Mỗi chức năng một thư mục
+├── web/             Website du khách
+├── partner/         Cổng đối tác
+├── admin/           Cổng quản trị
+├── backend/         API NestJS và Prisma
+├── ml/              Thu thập dữ liệu, huấn luyện, đánh giá mô hình gợi ý
+├── database/        File SQL tạo cơ sở dữ liệu
+├── infrastructure/  Cấu hình Docker, Nginx
+└── scripts/         Script kiểm tra và sao lưu
 ```
 
-## Prerequisites
+![Kiến trúc tổng thể](docs/images/architecture.png)
 
-| Tool | Version | Notes |
-|------|---------|-------|
-| Node.js | >=22.15.0 | LTS recommended; use `.nvmrc` or `.node-version` |
-| npm | >=10.9.0 | comes with Node.js 22 |
-| Flutter | >=3.29.0 | stable channel |
-| Dart | >=3.6.0 | bundled with Flutter |
-| PostgreSQL | 15+ with PostGIS | local dev or Supabase |
-| Git | latest | for version control |
+## Testing Instructions
 
-## Quick Start
+### Android
 
-### 1. Clone & install dependencies
+1. Tải file APK trong thư mục Google Drive nộp kèm bài.
+2. Mở file trên điện thoại Android và cho phép cài ứng dụng từ nguồn này.
+3. Mở VivuGo, đăng ký tài khoản bằng email hoặc đăng nhập bằng Google.
+
+Bản APK kết nối sẵn tới backend đang chạy trên máy chủ, không cần cài thêm gì.
+
+### iOS
+
+Mã nguồn Flutter có thư mục `ios/` nhưng nhóm chưa phát hành bản iOS. Trên iPhone có thể dùng website https://vivugo.vercel.app.
+
+### Kiểm thử tự động
 
 ```bash
-git clone <repo-url>
-cd VivuGo
-npm ci          # installs root + workspaces (web, admin, partner, backend)
+cd backend && npx jest                 # 637 kiểm thử
+cd mobile && flutter test              # 156 kiểm thử
+cd ml && python -m pytest              # 23 kiểm thử, cần dữ liệu trong ml/data
 ```
 
-### 2. Environment configuration
+## Backend Setup
 
-**Critical:** Copy the environment templates and fill in your values:
+### Yêu cầu
+
+- Node.js 22.15 trở lên (dưới 23), npm 10.9 trở lên
+- PostgreSQL có PostGIS, hoặc một project Supabase
+- Một project Firebase đã bật đăng nhập Email/Password và Google
+
+### Environment Variables
+
+Tạo file `backend/.env` từ `.env.example`:
+
+| Biến | Bắt buộc | Ý nghĩa |
+|---|---|---|
+| `NODE_ENV` | Có | `development` hoặc `production` |
+| `APP_PORT` | Có | Cổng của backend, ví dụ `3000` |
+| `DATABASE_URL` | Có | Chuỗi kết nối PostgreSQL |
+| `DIRECT_URL` | Có | Chuỗi kết nối trực tiếp, dùng khi thay đổi cấu trúc bảng |
+| `CORS_ORIGINS` | Có | Các địa chỉ web được phép gọi API, cách nhau bằng dấu phẩy |
+| `WEB_URL` | Không | Địa chỉ website, dùng khi quay về sau thanh toán |
+| `FIREBASE_PROJECT_ID` | Khi đăng nhập | Mã project Firebase |
+| `FIREBASE_PRIVATE_KEY_PATH` | Khi đăng nhập | Đường dẫn tới file service account JSON |
+| `CLOUDINARY_CLOUD_NAME` | Khi tải ảnh | Tài khoản Cloudinary |
+| `CLOUDINARY_API_KEY` | Khi tải ảnh | |
+| `CLOUDINARY_API_SECRET` | Khi tải ảnh | |
+| `PAYOS_CLIENT_ID` | Khi thanh toán thật | Thông tin PayOS |
+| `PAYOS_API_KEY` | Khi thanh toán thật | |
+| `PAYOS_CHECKSUM_KEY` | Khi thanh toán thật | |
+| `SERPAPI_API_KEY` | Không | Tìm thêm địa điểm từ Google Maps |
+| `WEATHER_API_KEY` | Không | Nguồn thời tiết dự phòng; Open-Meteo không cần khóa |
+
+Khóa của nhà cung cấp AI không đặt trong file này mà nhập ở trang **Trung tâm AI** của cổng quản trị.
+
+### Database
+
+Tạo một database trống rồi chạy file SQL. File này tạo 66 bảng, các kiểu dữ liệu và trigger.
 
 ```bash
-# Backend (NEVER commit .env.local — it's in .gitignore)
-cp .env.example backend/.env.local
-# Edit backend/.env.local: add DATABASE_URL, SUPABASE_SECRET_KEY, etc.
-
-# Public Localgo web (Vite)
-cp web/.env.example web/.env.local
-
-# Admin and partner portals
-cp .env.example admin/.env.local
-cp .env.example partner/.env.local
-
-# Mobile (Flutter uses dart-define, NOT .env files)
-# mobile/dart_define.dev.json is already generated from cau hinh.txt
-# Run: flutter run --dart-define-from-file=mobile/dart_define.dev.json
+psql "<DIRECT_URL>" -f database/vivugo_schema.sql
 ```
 
-**Environment variable scopes:**
+Với Supabase, có thể dán nội dung file vào **SQL Editor** và bấm Run.
 
-| Scope | File | Contains |
-|-------|------|----------|
-| `[BACKEND]` | `backend/.env.local` | DB connection, Firebase Admin, Cloudinary secret, payment keys, AI key |
-| `[WEB-PUB]` | `web/.env.local` | `VITE_*` only — visible in browser bundle |
-| `[WEB-SRV]` | `admin/.env.local`, `partner/.env.local` | Server-side secrets for those apps |
-| `[MOBILE]` | `mobile/dart_define.dev.json` | Compile-time constants ONLY — no secrets |
-| Source of truth | `cau hinh.txt` + `firebase_cauhinh/` | Local credential store (gitignored) |
-
-Full strategy: see `docs/ENVIRONMENT_STRATEGY.md`.
-
-### 3. Start development servers
+### Starting the Backend
 
 ```bash
-# Terminal 1: Backend (port 3000)
-npm run backend:dev
+npm ci                      # chạy ở thư mục gốc
+cd backend
+npm run prisma:generate
+SEED_DEMO=true npx prisma db seed    # chỉ chạy một lần: tạo quyền của các vai trò và dữ liệu mẫu
+npm run start:dev
+```
 
-# Terminal 2: Web public (port 3001)
-npm run web:dev
+Trên PowerShell, thay dòng seed bằng `$env:SEED_DEMO="true"; npx prisma db seed`.
 
-# Terminal 3: Admin dashboard (port 3002)
-npm run admin:dev
+- API: `http://localhost:3000/v1`
+- Swagger: `http://localhost:3000/docs`
 
-# Terminal 4: Partner portal (port 3003)
-npm run partner:dev
+Để cấp quyền quản trị hoặc đối tác cho một tài khoản đã đăng nhập ít nhất một lần:
 
-# Terminal 5: Mobile (Flutter)
+```bash
+node --env-file=.env scripts/grant-role.mjs <email> ADMIN
+```
+
+## Starting the Frontend
+
+### Ứng dụng di động
+
+Cần Flutter 3.29 trở lên.
+
+1. Tạo ứng dụng Android trong Firebase với package `com.vivugo.app`, tải `google-services.json` vào `mobile/android/app/`. File này không có trong repo.
+2. Nếu dùng project Firebase khác, chạy `flutterfire configure` để tạo lại `lib/firebase_options.dart`.
+3. Chạy ứng dụng:
+
+```bash
 cd mobile
 flutter pub get
-flutter run --dart-define-from-file=dart_define.dev.json
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
 ```
 
-### 4. Database (first time only)
+`10.0.2.2` là địa chỉ máy tính khi chạy trên máy ảo Android. Với điện thoại thật, thay bằng địa chỉ IPv4 của máy tính (xem bằng lệnh `ipconfig`), ví dụ `http://192.168.1.10:3000`.
+
+Tạo file cài đặt:
 
 ```bash
-# Generate Prisma client
-cd backend && npx prisma generate
-
-# Run migrations
-npm run db:migrate
-
-# Seed demo data
-npm run db:seed
-
-# Open Prisma Studio (browser GUI)
-npm run db:studio
+flutter build apk --release --dart-define=API_BASE_URL=<địa chỉ backend>
 ```
 
-## App Ports (local development)
+### Website và các cổng
 
-| App | Port | URL |
-|-----|------|-----|
-| Backend API | 3000 | http://localhost:3000 |
-| Public Web | 3010 | http://localhost:3010 |
-| Admin Dashboard | 3002 | http://localhost:3002 |
-| Partner Portal | 3003 | http://localhost:3003 |
-| Mobile (emulator) | — | uses `10.0.2.2:3000` for API |
+| Ứng dụng | File cấu hình | Nội dung | Lệnh chạy ở thư mục gốc | Địa chỉ |
+|---|---|---|---|---|
+| Website du khách | `web/.env.local` | theo `web/.env.example` | `npm run web:dev` | http://localhost:3010 |
+| Cổng quản trị | `admin/.env.local` | `NEXT_PUBLIC_API_BASE_URL=http://localhost:3000` | `npm run admin:dev` | http://localhost:3002 |
+| Cổng đối tác | `partner/.env.local` | `NEXT_PUBLIC_API_BASE_URL=http://localhost:3000` | `npm run partner:dev` | http://localhost:3003 |
 
-## Testing
+Thêm ba địa chỉ trên vào `CORS_ORIGINS` khi chạy ở chế độ `production`. Ở chế độ `development`, backend tự cho phép `localhost`.
 
-```bash
-# All workspace tests
-npm test
+## API Documentation
 
-# Backend tests with coverage
-cd backend && npm run test:cov
+Tài liệu API được sinh bằng Swagger:
 
-# Flutter tests
-cd mobile && flutter test
+- Bản đang chạy: https://api.103-130-219-114.sslip.io/docs
+- Bản JSON để import vào Postman: https://api.103-130-219-114.sslip.io/docs-json
 
-# Type checking
-npm run typecheck
+Các API cần đăng nhập dùng header `Authorization: Bearer <Firebase ID token>`.
 
-# Lint + format check
-npm run format:check && npm run lint
+## User Manual
 
-# Flutter static analysis
-cd mobile && flutter analyze
-```
+### Du khách
 
-## CI/CD
+1. Đăng ký hoặc đăng nhập.
+2. Làm khảo sát sở thích trong trang hồ sơ để mục "Dành cho bạn" sát hơn.
+3. Vào **Khám phá** để tìm địa điểm, bấm tim để lưu.
+4. Vào **AI Planner**, chọn điểm đến, ngày, ngân sách, phong cách rồi tạo lịch trình. Chỉnh sửa và lưu vào **Chuyến đi**.
+5. Vào **Lưu trú**, chọn nơi có nhãn đặt được, chọn ngày và loại phòng, giữ phòng rồi thanh toán trong 15 phút.
+6. Với nhà hàng nhận đặt bàn, chọn ngày, khung giờ và số người.
 
-GitHub Actions workflow at `.github/workflows/ci.yml` runs on every push/PR to `main`:
+### Đối tác
 
-1. **Secret scan** (gitleaks) — blocks if credentials found
-2. **Lint & format** — Prettier + ESLint
-3. **Type check** — TypeScript strict mode
-4. **Backend tests** — Jest with PostgreSQL service container
-5. **Flutter analysis** — dart analyzer
-6. **Build check** — all 4 Node.js apps compile
+1. Gửi đơn đăng ký đối tác từ website hoặc ứng dụng và chờ quản trị viên duyệt.
+2. Đăng nhập cổng đối tác, tạo cơ sở lưu trú hoặc nhà hàng, nhập phòng, giá, lịch trống.
+3. Theo dõi đơn đặt phòng, xác nhận đặt bàn, gửi yêu cầu rút doanh thu.
 
-## Project Documentation
+### Quản trị viên
 
-| Document | Path | Purpose |
-|----------|------|---------|
-| Project Context | `PROJECT_CONTEXT_VivuGo.md` | Vision, actors, modules, tech stack |
-| Code Roadmap (checklist) | `Lo_trinh_code.md` | 46 sessions, 9 phases, 8 milestones |
-| Code Roadmap (detailed) | `Lo_trinh_code_chi_tiet.md` | Runbook per session with DoD |
-| System Architecture | `docs/architecture/SYSTEM_ARCHITECTURE.md` | Diagrams, boundaries, deployment |
-| State Machines | `docs/architecture/STATE_MACHINES.md` | Booking/payment/inventory lifecycles |
-| AI Architecture | `docs/architecture/AI_ARCHITECTURE.md` | Pipeline, grounding, safety |
-| ERD | `docs/database/ERD.md` | 40+ tables, constraints, indexes |
-| API Contract | `docs/api/API_CONTRACT.md` | Endpoints, errors, pagination |
-| RBAC Matrix | `docs/api/RBAC_MATRIX.md` | 5 roles, permissions, 20 tests |
-| Design Tokens | `docs/design/DESIGN_TOKENS.md` | Colors, typography, motion, components |
-| Screen ID Registry | `docs/ux/SCREEN_ID_REGISTRY.md` | 122 unique screen IDs, 8 prefixes |
-| Env Strategy | `docs/ENVIRONMENT_STRATEGY.md` | Variable scopes, loading, security |
-| ADRs | `docs/architecture/adr/` | Architecture Decision Records |
-| Local RC audit | `docs/LOCAL_RELEASE_CANDIDATE_AUDIT.md` | Evidence-based feature status and remaining blockers |
-| Manual test checklist | `docs/LOCAL_MANUAL_TEST_CHECKLIST.md` | Traveler, admin, partner, mobile, AI, maps, weather and booking checks |
-| Local acceptance harness | `docs/LOCAL_ACCEPTANCE_HARNESS.md` | Automated `npm run acceptance:local` API, RBAC, auth-flow and build checks |
-| Weather Provider Manager | `docs/WEATHER_PROVIDER_MANAGER.md` | Open-Meteo default, WeatherAPI fallback, Admin controls, and local testing |
-
-## Design Reference
-
-- Figma: [VivuGo Design](https://www.figma.com/design/rDNC50BE8vdAhQcPNrAZz9/VivuGo-Design)
-- Rendered frames: `docs/figma-assets/` (16 PNG exports)
-
-## Security Notes
-
-- **Never commit** `.env.local`, `dart_define*.json`, `cau hinh.txt`, or `firebase_cauhinh/`
-- Secret scan runs on every CI pipeline
-- Backend is the **only** component that holds runtime secrets
-- Mobile uses compile-time defines — no secrets at runtime
-- `VITE_*` vars are embedded in the browser bundle — never put secrets there
-
-## Contributing
-
-See `CONTRIBUTING.md` for commit conventions, code style, and PR process.
-
-## License
-
-Proprietary — all rights reserved.
+1. Đăng nhập cổng quản trị bằng tài khoản có vai trò quản trị.
+2. Duyệt đối tác, cơ sở, ảnh và bài viết.
+3. Theo dõi đơn và thanh toán, chuyển giữa chế độ thanh toán demo và thật.

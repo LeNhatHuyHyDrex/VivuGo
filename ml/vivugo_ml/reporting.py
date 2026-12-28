@@ -136,7 +136,6 @@ def write_markdown(metrics):
              '- Âm lấy mẫu là chưa quan sát, không đồng nghĩa không thích. Người có nhiều review tích cực được thu thập có chọn lọc; ước lượng không đại diện cho mọi du khách. Không coi xác suất LR với class_weight balanced là CTR đã hiệu chỉnh.',
              '- Baseline Popularity = rating Bayes × log1p(review count). ItemKNN dùng cùng x_cooc, phá hòa ngẫu nhiên seed cố định. RF 300 cây (leaf tối thiểu 2), HGB 100 vòng/15 lá là cấu hình cố định, không tìm trên test.',
              '- Slice tiếng Việt: >50% review không lưu trú của người có is_vi=1, gồm cả review 3 sao khi xác định slice. Đây là proxy ngôn ngữ, không xác minh quốc tịch.',
-             '- Phạm vi lệnh công việc ưu tiên hơn quy tắc ghi board/handoff: chỉ sửa ml/ và ba JSON được yêu cầu; không sửa backend TypeScript, không chạy Jest backend trong lần này.',
              '## Phụ lục S1 — chỉ kiểm tra pipeline',
              '```json\n' + json.dumps(metrics['S1_appendix'], ensure_ascii=False, indent=2) + '\n```',
              'S1 không đi vào bất kỳ bảng R1, hệ số, scaler, graph hoặc model phát hành nào.',
@@ -399,7 +398,7 @@ Kết quả trước review có self-leakage và trộn nguồn item, đã bị 
   không có context labels để bịa ablation ngữ cảnh. Probability balanced/sampled chưa phải CTR hiệu chỉnh.
 - S1:400 persona,15–40 phiên, utility/noise thay đổi theo người, một phần exposure theo popularity;
   chỉ phụ lục sanity, bỏ budget/context không có dữ liệu, không vào R1/release/scaler/graph.
-- Phạm vi chỉ ml/** và JSON models: không sửa board/handoff hoặc TypeScript. Python parity45 ca
+- Python parity 45 ca
   kiểm đến1e-12 với sklearn; TypeScript/Jest/serving overlap vẫn cần integration backend.
 
 ## Kết quả sau sửa leakage — CHÍNH (99 âm đều)

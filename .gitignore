@@ -2,7 +2,6 @@
 # VivuGo — .gitignore
 # =============================================================================
 # Mục tiêu số 1: KHÔNG BAO GIỜ commit secret.
-# Xem docs/ENVIRONMENT_STRATEGY.md để biết nguồn secret và cách nạp.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -152,28 +151,17 @@ npm-debug.log*
 yarn-error.log*
 
 # -----------------------------------------------------------------------------
-# WorkBuddy / agent runtime
-# -----------------------------------------------------------------------------
-# Giữ .workbuddy-ai/memory và skills; chỉ bỏ cache sinh ra khi chạy.
-.workbuddy-ai/tmp/
-.workbuddy-ai/cache/
-.workbuddy-ai/**/__pycache__/
-
-# -----------------------------------------------------------------------------
 # Tài liệu nội bộ không phát hành
 # -----------------------------------------------------------------------------
 docs/private/
 docs/figma-assets/
 docs/evidence-samples/
 
-# Local WorkBuddy project data and accidental Windows device-name entry.
-.workbuddy-ai/
 /NUL
 
 # Local browser-automation artifacts
 .playwright-mcp/
 .playwright-cli/
-.claude/worktrees/
 /*-current.png
 /home-*.png
 
@@ -190,3 +178,9 @@ docs/release/
 
 # Database exports contain user data
 backups/
+
+# Build and tool caches
+mobile/.gradle/
+.flutter_tool_state
+ml/reports/.ipython/
+ml/reports/.matplotlib/

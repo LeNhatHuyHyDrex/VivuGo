@@ -3,7 +3,6 @@ node_modules
 package-lock.json
 next
 **/.next
-.workbuddy-ai
 dist
 build
 .env*
