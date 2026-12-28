@@ -28,7 +28,10 @@ export function userStyle(history: HistoryItem[], declaredStyles: string[]): num
   return hist.map((h, i) => (history.length * h + 3 * declared[i]) / (history.length + 3));
 }
 export function computeFeatures(history: HistoryItem[], declaredStyles: string[], item: FeatureItem, neighbours: Neighbours, priorC: number, priorM = 20): number[] {
-  const style = userStyle(history, declaredStyles);
+  // u_* use history only: training never saw a declared style, so feeding one in pushed every score near 100%.
+  const style = userStyle(history, []);
+  // Declared styles act through x_style_match only, which is what tells matching places apart.
+  const taste = userStyle(history, declaredStyles);
   const group = validGroup(item.group);
   const kind = item.type || ({food: 'RESTAURANT', cafe: 'RESTAURANT', nightlife: 'RESTAURANT', stay: 'ACCOMMODATION'} as Record<string, string>)[group] || 'PLACE';
   const count = Math.max(0, Number(item.reviews_count || 0));
@@ -39,10 +42,10 @@ export function computeFeatures(history: HistoryItem[], declaredStyles: string[]
   const other = history.filter(h => canonical(h.itemKey) !== key);
   const cooc = other.length ? other.reduce((sum, h) => sum + (links.get(canonical(h.itemKey)) || 0), 0) / other.length : 0;
   const sameCity = history.length ? history.filter(h => !!item.city && h.city === item.city).length / history.length : 0;
-  const norm = Math.sqrt(style.reduce((sum, x) => sum + x * x, 0));
+  const norm = Math.sqrt(taste.reduce((sum, x) => sum + x * x, 0));
   return [...style, Math.log1p(history.length), ...GROUPS.map(g => Number(group === g)),
     ...['PLACE', 'RESTAURANT', 'ACCOMMODATION'].map(t => Number(kind === t)),
-    bayes, Math.log1p(count), style[GROUPS.indexOf(group as typeof GROUPS[number])] / norm, cooc, sameCity];
+    bayes, Math.log1p(count), taste[GROUPS.indexOf(group as typeof GROUPS[number])] / norm, cooc, sameCity];
 }
 export function standardize(vector: number[], scaler: Scaler): number[] {
   return vector.map((x, i) => (x - scaler.mean[i]) / scaler.scale[i]);

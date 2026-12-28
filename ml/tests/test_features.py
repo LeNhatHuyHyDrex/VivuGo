@@ -20,6 +20,13 @@ class FeatureTests(unittest.TestCase):
         self.assertAlmostEqual(v[1], (2 * 3 / 12) / 5)
         self.assertAlmostEqual(user_style(hist, [])[1], 3 / 12)
 
+    def test_declared_styles_only_change_style_match(self):
+        item = {'key': 'x', 'group': 'culture', 'city': 'Hue', 'rating': 4.5, 'reviews_count': 500}
+        base = dict(zip(FEATURE_ORDER, compute_features([], [], item, {}, 4)))
+        declared = dict(zip(FEATURE_ORDER, compute_features([], ['CULTURE'], item, {}, 4)))
+        self.assertEqual({k for k in base if base[k] != declared[k]}, {'x_style_match'})
+        self.assertEqual(declared['x_style_match'], 1.0)
+
     def test_heldout_review_is_subtracted(self):
         b, v = item_stats({'rating': 4, 'reviews_count': 2}, 3, 20, 5)
         self.assertAlmostEqual(b, (3 + 60) / 21)

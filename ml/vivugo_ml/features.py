@@ -65,7 +65,10 @@ def compute_features(history, declared_styles, item, neighbours, prior_c, prior_
     heldout_rating is offline only; it must never be a serving input.
     Item type is optional and is derived deterministically from group.
     """
-    style = user_style(history, declared_styles)
+    # u_* use history only: training never saw a declared style, so feeding one in pushed every score near 100%.
+    style = user_style(history, [])
+    # Declared styles act through x_style_match only, which is what tells matching places apart.
+    taste = user_style(history, declared_styles)
     group = item.get('group', 'other')
     group = group if group in GROUPS else 'other'
     kind = item.get('type') or item_type(group)
@@ -76,10 +79,10 @@ def compute_features(history, declared_styles, item, neighbours, prior_c, prior_
     cooc = sum(links.get(canonical_key(h.get('itemKey')), 0.0) for h in other) / len(other) if other else 0.0
     same_city = (sum(bool(item.get('city')) and h.get('city') == item['city'] for h in history)
                  / len(history)) if history else 0.0
-    norm = math.sqrt(sum(x * x for x in style))
+    norm = math.sqrt(sum(x * x for x in taste))
     return (style + [math.log1p(len(history))] + [float(group == g) for g in GROUPS] +
             [float(kind == t) for t in TYPES] +
-            [rating, reviews, style[GROUPS.index(group)] / norm, cooc, same_city])
+            [rating, reviews, taste[GROUPS.index(group)] / norm, cooc, same_city])
 
 
 def probability(vector, scaler, coef, intercept):
