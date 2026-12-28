@@ -7,7 +7,7 @@ VivuGo là ứng dụng du lịch đa nền tảng, gồm ứng dụng di độn
 | MSSV | Họ tên |
 |---|---|
 | 23IT102 | Lê Nhật Huy (nhóm trưởng) |
-| 23IT264 | Trần Kim Thịnh |
+| 23IT182 | Lê Hữu Nguyên |
 | 23IT273 | Nguyễn Thị Thùy Tiến |
 
 **Bản chạy thử**
@@ -19,11 +19,21 @@ VivuGo là ứng dụng du lịch đa nền tảng, gồm ứng dụng di độn
 | Cổng quản trị | https://vivugo-admin.vercel.app |
 | API (Swagger) | https://api.103-130-219-114.sslip.io/docs |
 
+**Giao diện ứng dụng di động**
+
 <p>
   <img src="docs/images/mobile-home.png" width="200" alt="Trang chủ trên di động">
   <img src="docs/images/mobile-explore.png" width="200" alt="Khám phá trên di động">
   <img src="docs/images/mobile-detail.png" width="200" alt="Chi tiết địa điểm trên di động">
 </p>
+
+**Giao diện trên máy tính**
+
+| | |
+|:---:|:---:|
+| ![Trang chủ](docs/images/web-home.jpg)<br>Trang chủ | ![Khám phá địa điểm](docs/images/web-explore.jpg)<br>Khám phá địa điểm |
+| ![Tìm và đặt chỗ lưu trú](docs/images/web-stays.jpg)<br>Tìm và đặt chỗ lưu trú | ![Lập lịch trình bằng AI](docs/images/web-planner.jpg)<br>Lập lịch trình bằng AI |
+| ![Cộng đồng](docs/images/web-community.jpg)<br>Cộng đồng | ![Cổng quản trị: Trung tâm AI](docs/images/web-admin.jpg)<br>Cổng quản trị: Trung tâm AI |
 
 ## Features
 
